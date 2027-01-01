@@ -74,6 +74,25 @@ public sealed class CoreTests
     }
 
     [Fact]
+    public void HiddenRgbOfTransparentPixelsDoesNotAffectMatching()
+    {
+        var magenta = new Rgba(255, 0, 255, 0);
+        var buffer = new PixelBuffer(3, 1, Rgba.Transparent)
+        {
+            [1, 0] = magenta,
+            [2, 0] = Rgba.Black
+        };
+
+        SelectionMask selection = SelectionTools.MagicWand(buffer, new PixelPoint(0, 0), 0);
+        ColorPalette palette = PaletteReader.FromPixels(buffer);
+
+        Assert.Equal(magenta, buffer[1, 0]);
+        Assert.Equal(2, selection.Count);
+        Assert.Equal(2, palette.Entries.Count);
+        Assert.Equal(255, magenta.Difference(Rgba.Black));
+    }
+
+    [Fact]
     public void TransformsPreserveExpectedPixels()
     {
         var buffer = new PixelBuffer(2, 3)

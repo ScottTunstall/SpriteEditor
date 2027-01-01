@@ -1,4 +1,3 @@
-using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -17,14 +16,10 @@ public static class ImageFileService
     public static PixelBuffer Load(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        using var image = Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: true);
-        using var bitmap = new Bitmap(image.Width, image.Height, PixelFormat.Format32bppArgb);
-        using (var graphics = Graphics.FromImage(bitmap))
-        {
-            graphics.CompositingMode = CompositingMode.SourceCopy;
-            graphics.DrawImage(image, new Rectangle(0, 0, image.Width, image.Height));
-        }
 
+        // Read the pixels directly. Drawing the image premultiplies alpha, which zeroes the RGB of fully
+        // transparent pixels and rounds the RGB of partly transparent ones.
+        using var bitmap = new Bitmap(stream, useIcm: false);
         return ToBuffer(bitmap);
     }
 

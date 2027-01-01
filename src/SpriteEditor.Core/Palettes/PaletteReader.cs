@@ -207,7 +207,8 @@ public static class PaletteReader
         List<PaletteEntry> entries,
         HashSet<Rgba> seen)
     {
-        if (!seen.Add(color))
+        // Fully transparent pixels look the same, so their hidden RGB must not use up palette entries.
+        if (!seen.Add(color.A == 0 ? Rgba.Transparent : color))
         {
             return;
         }
