@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 /// <summary>Original, paint.net-inspired toolbar and document icons drawn without external assets.</summary>
 public static class AppIcons

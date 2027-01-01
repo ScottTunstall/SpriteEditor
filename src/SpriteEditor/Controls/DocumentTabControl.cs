@@ -1,4 +1,4 @@
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 /// <summary>The main-window document tab strip, with one canvas hosted by each tab page.</summary>
 public sealed class DocumentTabControl : TabControl

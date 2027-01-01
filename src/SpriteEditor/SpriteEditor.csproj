@@ -7,14 +7,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <RootNamespace>SimpleSpriteEditor</RootNamespace>
+    <RootNamespace>SpriteEditor</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\SimpleSpriteEditor.Core\SimpleSpriteEditor.Core.csproj" />
+    <ProjectReference Include="..\SpriteEditor.Core\SpriteEditor.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Resources\Tools\*.png">
-      <LogicalName>SimpleSpriteEditor.Tools.%(Filename)%(Extension)</LogicalName>
+      <LogicalName>SpriteEditor.Tools.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>

@@ -1,7 +1,7 @@
-using SimpleSpriteEditor.Core.Selection;
-using SimpleSpriteEditor.Controls;
+using SpriteEditor.Core.Selection;
+using SpriteEditor.Controls;
 
-namespace SimpleSpriteEditor;
+namespace SpriteEditor;
 
 public sealed partial class MainForm
 {

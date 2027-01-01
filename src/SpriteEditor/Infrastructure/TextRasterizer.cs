@@ -1,9 +1,9 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
-using SimpleSpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Imaging;
 
-namespace SimpleSpriteEditor.Infrastructure;
+namespace SpriteEditor.Infrastructure;
 
 /// <summary>Rasterizes text without anti-aliased glyph edges.</summary>
 public static class TextRasterizer

@@ -1,7 +1,7 @@
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Selection;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Selection;
 
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 public enum EditorTool
 {

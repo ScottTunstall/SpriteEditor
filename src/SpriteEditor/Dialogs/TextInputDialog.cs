@@ -1,4 +1,4 @@
-namespace SimpleSpriteEditor.Dialogs;
+namespace SpriteEditor.Dialogs;
 
 public sealed class TextInputDialog : Form
 {

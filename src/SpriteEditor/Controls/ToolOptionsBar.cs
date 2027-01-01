@@ -1,7 +1,7 @@
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Selection;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Selection;
 
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 /// <summary>The paint.net-like options strip for the active tool.</summary>
 public sealed class ToolOptionsBar : ToolStrip

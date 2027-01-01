@@ -1,8 +1,8 @@
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Palettes;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
 using DrawingColor = System.Drawing.Color;
 
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 /// <summary>Palette swatches and primary/secondary color controls.</summary>
 public sealed class PalettePanel : UserControl

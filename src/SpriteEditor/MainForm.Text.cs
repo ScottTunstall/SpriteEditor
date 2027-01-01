@@ -1,8 +1,8 @@
-using SimpleSpriteEditor.Controls;
-using SimpleSpriteEditor.Dialogs;
-using SimpleSpriteEditor.Infrastructure;
+using SpriteEditor.Controls;
+using SpriteEditor.Dialogs;
+using SpriteEditor.Infrastructure;
 
-namespace SimpleSpriteEditor;
+namespace SpriteEditor;
 
 public sealed partial class MainForm
 {

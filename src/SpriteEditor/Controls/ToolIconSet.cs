@@ -1,9 +1,9 @@
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 /// <summary>Loads the reference tool icons embedded in the Windows application.</summary>
 public sealed class ToolIconSet : IDisposable
 {
-    private const string ResourcePrefix = "SimpleSpriteEditor.Tools.";
+    private const string ResourcePrefix = "SpriteEditor.Tools.";
     private readonly Dictionary<EditorTool, Bitmap> _images = new();
 
     public ToolIconSet()

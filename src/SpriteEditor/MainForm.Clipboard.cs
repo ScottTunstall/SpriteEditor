@@ -1,9 +1,9 @@
-using SimpleSpriteEditor.Core.Geometry;
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Selection;
-using SimpleSpriteEditor.Infrastructure;
+using SpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Selection;
+using SpriteEditor.Infrastructure;
 
-namespace SimpleSpriteEditor;
+namespace SpriteEditor;
 
 public sealed partial class MainForm
 {

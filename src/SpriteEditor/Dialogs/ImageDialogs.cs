@@ -1,6 +1,6 @@
-using SimpleSpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Imaging;
 
-namespace SimpleSpriteEditor.Dialogs;
+namespace SpriteEditor.Dialogs;
 
 public sealed class NewImageDialog : Form
 {

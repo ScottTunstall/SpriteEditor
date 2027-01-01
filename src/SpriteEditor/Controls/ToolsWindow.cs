@@ -1,4 +1,4 @@
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 /// <summary>A floating, two-column tool palette with reference icons and hover tooltips.</summary>
 public sealed class ToolsWindow : Form

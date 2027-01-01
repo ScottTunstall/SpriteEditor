@@ -1,7 +1,7 @@
-using SimpleSpriteEditor.Core.Applications;
-using SimpleSpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Applications;
+using SpriteEditor.Core.Imaging;
 
-namespace SimpleSpriteEditor;
+namespace SpriteEditor;
 
 internal static class Program
 {

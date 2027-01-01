@@ -1,10 +1,10 @@
 using System.Drawing.Printing;
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Palettes;
-using SimpleSpriteEditor.Dialogs;
-using SimpleSpriteEditor.Infrastructure;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
+using SpriteEditor.Dialogs;
+using SpriteEditor.Infrastructure;
 
-namespace SimpleSpriteEditor;
+namespace SpriteEditor;
 
 public sealed partial class MainForm
 {
@@ -303,7 +303,7 @@ public sealed partial class MainForm
     }
 
     private void ShowError(Exception exception) =>
-        MessageBox.Show(this, exception.Message, "SimpleSpriteEditor", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        MessageBox.Show(this, exception.Message, "SpriteEditor", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
     private sealed class PrintJob : IDisposable
     {

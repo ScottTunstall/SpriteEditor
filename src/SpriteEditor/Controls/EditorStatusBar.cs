@@ -1,7 +1,7 @@
 using System.Globalization;
-using SimpleSpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Geometry;
 
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 public sealed class ZoomChangedEventArgs(double zoom) : EventArgs
 {

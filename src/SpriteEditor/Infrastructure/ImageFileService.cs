@@ -2,11 +2,11 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Text;
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Palettes;
-using CoreColorPalette = SimpleSpriteEditor.Core.Palettes.ColorPalette;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
+using CoreColorPalette = SpriteEditor.Core.Palettes.ColorPalette;
 
-namespace SimpleSpriteEditor.Infrastructure;
+namespace SpriteEditor.Infrastructure;
 
 /// <summary>Win32 GDI+ adapter for image and palette files.</summary>
 public static class ImageFileService

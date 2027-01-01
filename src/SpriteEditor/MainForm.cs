@@ -1,10 +1,10 @@
-using SimpleSpriteEditor.Core.Applications;
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Palettes;
-using SimpleSpriteEditor.Controls;
-using SimpleSpriteEditor.Infrastructure;
+using SpriteEditor.Core.Applications;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
+using SpriteEditor.Controls;
+using SpriteEditor.Infrastructure;
 
-namespace SimpleSpriteEditor;
+namespace SpriteEditor;
 
 public sealed partial class MainForm : Form
 {
@@ -28,7 +28,7 @@ public sealed partial class MainForm : Form
     public MainForm(ImageDocument document, DocumentEditor editor)
     {
         _recentFiles = new RecentFilesStore();
-        Text = "SimpleSpriteEditor";
+        Text = "SpriteEditor";
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1100, 760);
         MinimumSize = new Size(700, 500);
@@ -395,7 +395,7 @@ public sealed partial class MainForm : Form
 
         UpdateTab(tab);
         string name = tab.Document.FilePath is { } path ? Path.GetFileName(path) : "Untitled";
-        Text = $"SimpleSpriteEditor - {name}{(_canvas.Document.IsDirty ? " *" : string.Empty)}";
+        Text = $"SpriteEditor - {name}{(_canvas.Document.IsDirty ? " *" : string.Empty)}";
         _statusBar.SetImageSize(_canvas.Document.Pixels.Width, _canvas.Document.Pixels.Height);
         _statusBar.SetZoom(_canvas.Zoom);
         _statusBar.SetCursor(_canvas.CursorPosition);

@@ -1,12 +1,12 @@
 using System.Drawing.Drawing2D;
-using SimpleSpriteEditor.Core.Applications;
-using SimpleSpriteEditor.Core.Geometry;
-using SimpleSpriteEditor.Core.History;
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Selection;
-using SimpleSpriteEditor.Infrastructure;
+using SpriteEditor.Core.Applications;
+using SpriteEditor.Core.Geometry;
+using SpriteEditor.Core.History;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Selection;
+using SpriteEditor.Infrastructure;
 
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 public sealed class TextRequestedEventArgs(PixelPoint location, bool secondary) : EventArgs
 {

@@ -1,4 +1,4 @@
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 /// <summary>An owned floating palette toolbar, independent of the canvas layout.</summary>
 public sealed class PaletteWindow : Form

@@ -1,9 +1,9 @@
-using SimpleSpriteEditor.Core.Geometry;
-using SimpleSpriteEditor.Core.History;
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Selection;
+using SpriteEditor.Core.Geometry;
+using SpriteEditor.Core.History;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Selection;
 
-namespace SimpleSpriteEditor.Controls;
+namespace SpriteEditor.Controls;
 
 public sealed partial class CanvasControl
 {
