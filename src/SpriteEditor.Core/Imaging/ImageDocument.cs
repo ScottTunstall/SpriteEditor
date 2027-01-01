@@ -1,7 +1,7 @@
-using SimpleSpriteEditor.Core.History;
-using SimpleSpriteEditor.Core.Selection;
+using SpriteEditor.Core.History;
+using SpriteEditor.Core.Selection;
 
-namespace SimpleSpriteEditor.Core.Imaging;
+namespace SpriteEditor.Core.Imaging;
 
 /// <summary>Owns one single-layer image, its selection, and its undo history.</summary>
 public sealed class ImageDocument

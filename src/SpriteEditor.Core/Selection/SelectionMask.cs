@@ -1,6 +1,6 @@
-using SimpleSpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Geometry;
 
-namespace SimpleSpriteEditor.Core.Selection;
+namespace SpriteEditor.Core.Selection;
 
 /// <summary>A selection mask and the shape metadata needed to save it as JSON.</summary>
 public sealed class SelectionMask

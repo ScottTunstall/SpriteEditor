@@ -1,4 +1,4 @@
-namespace SimpleSpriteEditor.Core.Imaging;
+namespace SpriteEditor.Core.Imaging;
 
 /// <summary>A non-premultiplied 8-bit red, green, blue, and alpha value.</summary>
 public readonly record struct Rgba(byte R, byte G, byte B, byte A)

@@ -1,6 +1,6 @@
-using SimpleSpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Geometry;
 
-namespace SimpleSpriteEditor.Core.Imaging;
+namespace SpriteEditor.Core.Imaging;
 
 /// <summary>Integer-only rasterization primitives. No anti-aliasing is performed.</summary>
 public static class Rasterizer

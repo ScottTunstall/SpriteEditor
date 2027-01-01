@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace SimpleSpriteEditor.Core.Palettes;
+namespace SpriteEditor.Core.Palettes;
 
 /// <summary>Writes palettes in interchangeable, documented text formats.</summary>
 public static class PaletteWriter

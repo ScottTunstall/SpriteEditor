@@ -1,4 +1,4 @@
-namespace SimpleSpriteEditor.Core.Selection;
+namespace SpriteEditor.Core.Selection;
 
 public enum SelectionShapeKind
 {

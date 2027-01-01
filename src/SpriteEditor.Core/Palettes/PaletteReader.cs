@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Globalization;
-using SimpleSpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Imaging;
 
-namespace SimpleSpriteEditor.Core.Palettes;
+namespace SpriteEditor.Core.Palettes;
 
 /// <summary>Readers for the palette formats documented by LibreSprite.</summary>
 public static class PaletteReader

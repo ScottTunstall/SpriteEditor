@@ -1,4 +1,4 @@
-namespace SimpleSpriteEditor.Core.Geometry;
+namespace SpriteEditor.Core.Geometry;
 
 /// <summary>An integer coordinate in image space.</summary>
 public readonly record struct PixelPoint(int X, int Y)

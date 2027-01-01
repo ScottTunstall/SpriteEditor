@@ -1,7 +1,7 @@
-using SimpleSpriteEditor.Core.Geometry;
-using SimpleSpriteEditor.Core.Selection;
+using SpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Selection;
 
-namespace SimpleSpriteEditor.Core.Imaging;
+namespace SpriteEditor.Core.Imaging;
 
 public enum CanvasAnchor
 {

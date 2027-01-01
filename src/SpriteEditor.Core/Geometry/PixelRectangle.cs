@@ -1,4 +1,4 @@
-namespace SimpleSpriteEditor.Core.Geometry;
+namespace SpriteEditor.Core.Geometry;
 
 /// <summary>An integer rectangle with a half-open right and bottom edge.</summary>
 public readonly record struct PixelRectangle

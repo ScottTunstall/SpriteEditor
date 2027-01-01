@@ -1,6 +1,6 @@
-using SimpleSpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Imaging;
 
-namespace SimpleSpriteEditor.Core.Palettes;
+namespace SpriteEditor.Core.Palettes;
 
 public sealed record PaletteEntry(Rgba Color, string Name);
 

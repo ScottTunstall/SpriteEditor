@@ -1,7 +1,7 @@
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Selection;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Selection;
 
-namespace SimpleSpriteEditor.Core.History;
+namespace SpriteEditor.Core.History;
 
 internal sealed class DocumentSnapshot(PixelBuffer pixels, SelectionMask? selection)
 {

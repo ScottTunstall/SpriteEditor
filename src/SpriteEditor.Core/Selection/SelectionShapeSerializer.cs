@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using SimpleSpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Geometry;
 
-namespace SimpleSpriteEditor.Core.Selection;
+namespace SpriteEditor.Core.Selection;
 
 /// <summary>Serializes a selection shape without serializing image pixels.</summary>
 public static class SelectionShapeSerializer

@@ -1,8 +1,8 @@
-using SimpleSpriteEditor.Core.Geometry;
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.Selection;
+using SpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Selection;
 
-namespace SimpleSpriteEditor.Core.Applications;
+namespace SpriteEditor.Core.Applications;
 
 /// <summary>Application commands for the single-layer document.</summary>
 public sealed class DocumentEditor(ImageDocument document)

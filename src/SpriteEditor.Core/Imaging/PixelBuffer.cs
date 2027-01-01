@@ -1,6 +1,6 @@
-using SimpleSpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Geometry;
 
-namespace SimpleSpriteEditor.Core.Imaging;
+namespace SpriteEditor.Core.Imaging;
 
 /// <summary>A row-major, mutable RGBA pixel buffer.</summary>
 public sealed class PixelBuffer

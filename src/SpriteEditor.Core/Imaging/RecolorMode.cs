@@ -1,4 +1,4 @@
-namespace SimpleSpriteEditor.Core.Imaging;
+namespace SpriteEditor.Core.Imaging;
 
 public enum RecolorMode
 {

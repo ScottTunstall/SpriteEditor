@@ -1,7 +1,7 @@
-using SimpleSpriteEditor.Core.Geometry;
-using SimpleSpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Imaging;
 
-namespace SimpleSpriteEditor.Core.Selection;
+namespace SpriteEditor.Core.Selection;
 
 /// <summary>Creates selection masks using deterministic, hard-edged algorithms.</summary>
 public static class SelectionTools
