@@ -68,7 +68,7 @@ public sealed partial class CanvasControl : Control
             ControlStyles.UserPaint,
             true);
         BackColor = SystemColors.ControlDark;
-        Cursor = Cursors.Cross;
+        RefreshCursor();
         AttachDocument();
     }
 
@@ -124,7 +124,7 @@ public sealed partial class CanvasControl : Control
 
         CancelActiveOperation();
         _tool = tool;
-        Cursor = tool == EditorTool.Pan ? Cursors.Hand : Cursors.Cross;
+        RefreshCursor();
         Invalidate();
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -249,14 +249,7 @@ public sealed partial class CanvasControl : Control
         base.OnPaint(e);
         e.Graphics.Clear(BackColor);
         RectangleF imageRectangle = GetImageRectangle();
-        DrawCheckerboard(e.Graphics, imageRectangle);
-        PixelBuffer buffer = GetPaintBuffer();
-        Bitmap bitmap = GetBitmap(buffer);
-        e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-        e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
-        e.Graphics.SmoothingMode = SmoothingMode.None;
-        e.Graphics.CompositingMode = CompositingMode.SourceOver;
-        e.Graphics.DrawImage(bitmap, imageRectangle);
+        DrawImage(e.Graphics, imageRectangle);
         DrawSelection(e.Graphics);
         DrawPixelGridIfVisible(e.Graphics, imageRectangle);
         DrawZoomRectangleIfNeeded(e.Graphics);
@@ -264,6 +257,24 @@ public sealed partial class CanvasControl : Control
 
         using var border = new Pen(SystemColors.ControlDarkDark);
         e.Graphics.DrawRectangle(border, Rectangle.Round(imageRectangle));
+    }
+
+    /// <summary>Size in pixels of the image as currently shown, including any operation in progress.</summary>
+    public Size ImageSize => new(GetPaintBuffer().Width, GetPaintBuffer().Height);
+
+    /// <summary>Draws the image as currently shown, including any operation in progress, over a checkerboard.</summary>
+    public void DrawImage(Graphics graphics, RectangleF bounds)
+    {
+        ArgumentNullException.ThrowIfNull(graphics);
+        DrawCheckerboard(graphics, bounds);
+        Bitmap bitmap = GetBitmap(GetPaintBuffer());
+        GraphicsState state = graphics.Save();
+        graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+        graphics.PixelOffsetMode = PixelOffsetMode.Half;
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.CompositingMode = CompositingMode.SourceOver;
+        graphics.DrawImage(bitmap, bounds);
+        graphics.Restore(state);
     }
 
     private PixelBuffer GetPaintBuffer() => _previewBuffer ?? _document.Pixels;
@@ -413,7 +424,7 @@ public sealed partial class CanvasControl : Control
         Invalidate();
     }
 
-    private static double NextZoom(double current, int direction) =>
+    internal static double NextZoom(double current, int direction) =>
         direction > 0 ? NextZoomUp(current) : NextZoomDown(current);
 
     private static double NextZoomUp(double current) =>
@@ -432,12 +443,15 @@ public sealed partial class CanvasControl : Control
         GraphicsState state = graphics.Save();
         try
         {
-            graphics.SetClip(rectangle);
+            graphics.SetClip(rectangle, CombineMode.Intersect);
+
+            // Draw only the visible tiles; a zoomed image can extend far beyond the view.
+            RectangleF visible = graphics.VisibleClipBounds;
             using var light = new SolidBrush(Color.FromArgb(238, 238, 238));
             using var dark = new SolidBrush(Color.FromArgb(198, 198, 198));
-            for (float y = rectangle.Top; y < rectangle.Bottom; y += CheckerboardTileSize)
+            for (float y = FirstVisibleTile(rectangle.Top, visible.Top); y < visible.Bottom; y += CheckerboardTileSize)
             {
-                DrawCheckerboardRow(graphics, rectangle, y, light, dark);
+                DrawCheckerboardRow(graphics, rectangle, visible, y, light, dark);
             }
         }
         finally
@@ -446,17 +460,21 @@ public sealed partial class CanvasControl : Control
         }
     }
 
+    private static float FirstVisibleTile(float imageStart, float visibleStart) =>
+        imageStart + MathF.Floor(Math.Max(0, visibleStart - imageStart) / CheckerboardTileSize) * CheckerboardTileSize;
+
     private static bool IsCheckerboardHidden(RectangleF rectangle) =>
         rectangle.IsEmpty || rectangle.Width <= 0 || rectangle.Height <= 0;
 
     private static void DrawCheckerboardRow(
         Graphics graphics,
         RectangleF rectangle,
+        RectangleF visible,
         float y,
         Brush light,
         Brush dark)
     {
-        for (float x = rectangle.Left; x < rectangle.Right; x += CheckerboardTileSize)
+        for (float x = FirstVisibleTile(rectangle.Left, visible.Left); x < visible.Right; x += CheckerboardTileSize)
         {
             bool alternate = ((int)((x - rectangle.Left) / CheckerboardTileSize) +
                               (int)((y - rectangle.Top) / CheckerboardTileSize)) % 2 == 0;

@@ -14,6 +14,7 @@ public sealed partial class CanvasControl
         PixelPoint imagePoint = ViewToImage(e.Location);
         UpdateMouseCursor(imagePoint);
         HandleMouseDown(e, imagePoint);
+        RefreshCursor();
     }
 
     private void InitializeMouseDown(MouseEventArgs e)
@@ -128,6 +129,7 @@ public sealed partial class CanvasControl
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        RefreshCursor();
         PixelPoint imagePoint = ViewToImage(e.Location);
         UpdateMouseCursor(imagePoint);
         if (HandlePanning(e))
@@ -303,6 +305,7 @@ public sealed partial class CanvasControl
         _dragging = false;
         _activeButton = MouseButtons.None;
         Capture = false;
+        RefreshCursor();
         Invalidate();
         NotifyToolStatusChanged();
     }
@@ -333,6 +336,7 @@ public sealed partial class CanvasControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        RefreshCursor();
         if (HandleSpaceKey(e))
         {
             return;
@@ -354,11 +358,7 @@ public sealed partial class CanvasControl
         }
 
         _spacePressed = true;
-        if (!_dragging)
-        {
-            Cursor = Cursors.Hand;
-        }
-
+        RefreshCursor();
         e.Handled = true;
         return true;
     }
@@ -408,6 +408,7 @@ public sealed partial class CanvasControl
         }
 
         CancelActiveOperation();
+        RefreshCursor();
         e.Handled = true;
     }
 
@@ -417,16 +418,37 @@ public sealed partial class CanvasControl
         if (e.KeyCode == Keys.Space)
         {
             _spacePressed = false;
-            if (!_dragging)
-            {
-                Cursor = GetToolCursor();
-            }
-
             e.Handled = true;
         }
+
+        RefreshCursor();
     }
 
-    private Cursor GetToolCursor() => _tool == EditorTool.Pan ? Cursors.Hand : Cursors.Cross;
+    private void RefreshCursor() => Cursor = ToolCursors.Get(GetCursorTool(), GetCursorState());
+
+    // Holding Space pans with any tool.
+    private EditorTool GetCursorTool() =>
+        _panning || (_spacePressed && !_dragging) ? EditorTool.Pan : _tool;
+
+    private ToolCursorState GetCursorState()
+    {
+        if (!_dragging)
+        {
+            return GetModifierCursorState();
+        }
+
+        return _activeButton == MouseButtons.Right ? ToolCursorState.PressedRight : ToolCursorState.Pressed;
+    }
+
+    private static ToolCursorState GetModifierCursorState()
+    {
+        if ((ModifierKeys & Keys.Control) == Keys.Control)
+        {
+            return ToolCursorState.Control;
+        }
+
+        return (ModifierKeys & Keys.Alt) == Keys.Alt ? ToolCursorState.Alt : ToolCursorState.Normal;
+    }
 
     private static bool IsSelectionTool(EditorTool tool) => tool is
         EditorTool.RectangleSelect or EditorTool.LassoSelect or EditorTool.EllipseSelect or EditorTool.MagicWand;
@@ -439,7 +461,6 @@ public sealed partial class CanvasControl
         _dragging = true;
         _panStartClient = e.Location;
         _panStart = _pan;
-        Cursor = Cursors.SizeAll;
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -447,7 +468,7 @@ public sealed partial class CanvasControl
     {
         _panning = false;
         _dragging = false;
-        Cursor = GetToolCursor();
+        RefreshCursor();
     }
 
     private void BeginSelection(PixelPoint point, MouseEventArgs e)

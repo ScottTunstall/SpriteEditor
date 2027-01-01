@@ -20,6 +20,8 @@ public sealed partial class MainForm : Form
     private CanvasControl _canvas = null!;
     private readonly DocumentTabControl _documentTabs;
     private readonly Panel _canvasHost;
+    private readonly SplitContainer _split;
+    private readonly PreviewPane _preview;
     private readonly ImageList _icons;
     private readonly ToolStrip _toolBar;
     private readonly PalettePanel _palette;
@@ -33,6 +35,7 @@ public sealed partial class MainForm : Form
     private char _lastShortcut;
     private DateTime _lastShortcutTime;
     private bool _suspendTabEvents;
+    private bool _splitPositioned;
     private int _nextDocumentId;
 
     public MainForm(ImageDocument document, DocumentEditor editor)
@@ -53,6 +56,10 @@ public sealed partial class MainForm : Form
         _optionsBar = new ToolOptionsBar { Dock = DockStyle.Top };
         _documentTabs = new DocumentTabControl { ImageList = _icons };
         _canvasHost = new Panel { Dock = DockStyle.Fill };
+        _preview = new PreviewPane { Dock = DockStyle.Fill };
+        _split = new SplitContainer { Dock = DockStyle.Fill, Panel2Collapsed = true, TabStop = false };
+        _split.Panel1.Controls.Add(_canvasHost);
+        _split.Panel2.Controls.Add(_preview);
         _toolBar = new ToolStrip
         {
             Dock = DockStyle.Top,
@@ -65,7 +72,7 @@ public sealed partial class MainForm : Form
         _toolsWindow = new ToolsWindow { Owner = this };
         _paletteWindow = new PaletteWindow(_palette) { Owner = this };
 
-        Controls.Add(_canvasHost);
+        Controls.Add(_split);
         Controls.Add(_statusBar);
         Controls.Add(_optionsBar);
         Controls.Add(_toolBar);
@@ -99,6 +106,9 @@ public sealed partial class MainForm : Form
         _palette.SavePaletteRequested += (_, _) => SavePalette();
         _palette.CreatePaletteRequested += (_, _) => CreatePaletteFromImage();
         _documentTabs.SelectedIndexChanged += OnDocumentTabsSelected;
+
+        // Dragging the splitter takes keyboard focus; hand it back to the canvas.
+        _split.MouseUp += (_, _) => _canvas.Focus();
     }
 
     private void WireCanvasEvents(CanvasControl canvas)
@@ -221,6 +231,20 @@ public sealed partial class MainForm : Form
         foreach (Control other in _canvasHost.Controls)
         {
             other.Visible = ReferenceEquals(other, canvas);
+        }
+
+        _preview.SetCanvas(canvas);
+    }
+
+    private void ToggleSplit()
+    {
+        _split.Panel2Collapsed = !_split.Panel2Collapsed;
+        _splitItem.Checked = !_split.Panel2Collapsed;
+        if (!_splitPositioned)
+        {
+            // Start with equal halves, then keep wherever the user drags the splitter.
+            _split.SplitterDistance = (_split.Width - _split.SplitterWidth) / 2;
+            _splitPositioned = true;
         }
     }
 
@@ -352,6 +376,7 @@ public sealed partial class MainForm : Form
         _canvas.SetTool(tool);
         _optionsBar.SetTool(tool);
         _toolsWindow.SelectTool(tool);
+        _preview.SetTool(tool);
         _statusBar.SetToolStatus(_canvas.GetStatusText());
     }
 

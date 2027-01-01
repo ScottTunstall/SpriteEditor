@@ -11,6 +11,7 @@ public sealed partial class MainForm
     private ToolStripMenuItem _cropItem = null!;
     private ToolStripMenuItem _pixelGridItem = null!;
     private ToolStripMenuItem _rulersItem = null!;
+    private ToolStripMenuItem _splitItem = null!;
     private ToolStripMenuItem _recentFilesItem = null!;
     private ToolStripMenuItem _saveAllItem = null!;
 
@@ -71,6 +72,7 @@ public sealed partial class MainForm
             _canvas.RulersVisible = !_canvas.RulersVisible;
             _rulersItem.Checked = _canvas.RulersVisible;
         });
+        _splitItem = MenuItem("Sp&lit", Keys.None, (_, _) => ToggleSplit());
         view.DropDownItems.AddRange(
             MenuItem("Zoom &In", Keys.Control | Keys.Oemplus, (_, _) => _canvas.ZoomIn()),
             MenuItem("Zoom &Out", Keys.Control | Keys.OemMinus, (_, _) => _canvas.ZoomOut()),
@@ -80,6 +82,7 @@ public sealed partial class MainForm
             new ToolStripSeparator(),
             _pixelGridItem,
             _rulersItem,
+            _splitItem,
             new ToolStripSeparator(),
             MenuItem("&Palette Window", Keys.F4, (_, _) => TogglePaletteWindow()),
             MenuItem("&Tools Window", Keys.F5, (_, _) => ToggleToolsWindow())
