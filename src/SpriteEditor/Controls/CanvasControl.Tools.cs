@@ -419,12 +419,14 @@ public sealed partial class CanvasControl
             _spacePressed = false;
             if (!_dragging)
             {
-                Cursor = _tool == EditorTool.Pan ? Cursors.Hand : Cursors.Cross;
+                Cursor = GetToolCursor();
             }
 
             e.Handled = true;
         }
     }
+
+    private Cursor GetToolCursor() => _tool == EditorTool.Pan ? Cursors.Hand : Cursors.Cross;
 
     private static bool IsSelectionTool(EditorTool tool) => tool is
         EditorTool.RectangleSelect or EditorTool.LassoSelect or EditorTool.EllipseSelect or EditorTool.MagicWand;
@@ -445,7 +447,7 @@ public sealed partial class CanvasControl
     {
         _panning = false;
         _dragging = false;
-        Cursor = _tool == EditorTool.Pan ? Cursors.Hand : Cursors.Cross;
+        Cursor = GetToolCursor();
     }
 
     private void BeginSelection(PixelPoint point, MouseEventArgs e)

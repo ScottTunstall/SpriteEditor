@@ -158,21 +158,24 @@ public sealed class SelectionMask
         int bottom = -1;
         for (int y = 0; y < Height; y++)
         {
-            for (int x = 0; x < Width; x++)
-            {
-                if (!_cells[GetIndex(x, y)])
-                {
-                    continue;
-                }
+            ExpandBoundsToRow(y, ref left, ref top, ref right, ref bottom);
+        }
 
+        return new PixelRectangle(left, top, right - left + 1, bottom - top + 1);
+    }
+
+    private void ExpandBoundsToRow(int y, ref int left, ref int top, ref int right, ref int bottom)
+    {
+        for (int x = 0; x < Width; x++)
+        {
+            if (_cells[GetIndex(x, y)])
+            {
                 left = Math.Min(left, x);
                 top = Math.Min(top, y);
                 right = Math.Max(right, x);
                 bottom = Math.Max(bottom, y);
             }
         }
-
-        return new PixelRectangle(left, top, right - left + 1, bottom - top + 1);
     }
 
     public bool ContentEquals(SelectionMask? other)

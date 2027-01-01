@@ -2,3 +2,4 @@ root = true
 
 [*.{cs,vb}]
 dotnet_diagnostic.CA1502.severity = error
+dotnet_diagnostic.S3776.severity = error

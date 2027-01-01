@@ -52,12 +52,17 @@ public static class PixelPainter
         ArgumentNullException.ThrowIfNull(buffer);
         for (int y = 0; y < buffer.Height; y++)
         {
-            for (int x = 0; x < buffer.Width; x++)
+            FillRow(buffer, selection, color, y);
+        }
+    }
+
+    private static void FillRow(PixelBuffer buffer, SelectionMask? selection, Rgba color, int y)
+    {
+        for (int x = 0; x < buffer.Width; x++)
+        {
+            if (IsSelectionAllowed(selection, new PixelPoint(x, y)))
             {
-                if (IsSelectionAllowed(selection, new PixelPoint(x, y)))
-                {
-                    buffer[x, y] = color;
-                }
+                buffer[x, y] = color;
             }
         }
     }
@@ -76,13 +81,24 @@ public static class PixelPainter
         ValidateTolerance(tolerance);
         for (int y = 0; y < buffer.Height; y++)
         {
-            for (int x = 0; x < buffer.Width; x++)
+            RecolorRow(buffer, selection, target, replacement, tolerance, y);
+        }
+    }
+
+    private static void RecolorRow(
+        PixelBuffer buffer,
+        SelectionMask? selection,
+        Rgba target,
+        Rgba replacement,
+        int tolerance,
+        int y)
+    {
+        for (int x = 0; x < buffer.Width; x++)
+        {
+            PixelPoint point = new(x, y);
+            if (ShouldRecolor(buffer, selection, target, tolerance, point))
             {
-                PixelPoint point = new(x, y);
-                if (ShouldRecolor(buffer, selection, target, tolerance, point))
-                {
-                    buffer[x, y] = replacement;
-                }
+                buffer[x, y] = replacement;
             }
         }
     }
@@ -112,28 +128,40 @@ public static class PixelPainter
         Rgba second)
     {
         ArgumentNullException.ThrowIfNull(buffer);
+        for (int y = 0; y < buffer.Height; y++)
+        {
+            DrawLinearGradientRow(buffer, selection, start, end, first, second, y);
+        }
+    }
+
+    private static void DrawLinearGradientRow(
+        PixelBuffer buffer,
+        SelectionMask? selection,
+        PixelPoint start,
+        PixelPoint end,
+        Rgba first,
+        Rgba second,
+        int y)
+    {
         double deltaX = end.X - start.X;
         double deltaY = end.Y - start.Y;
         double lengthSquared = deltaX * deltaX + deltaY * deltaY;
-        for (int y = 0; y < buffer.Height; y++)
+        for (int x = 0; x < buffer.Width; x++)
         {
-            for (int x = 0; x < buffer.Width; x++)
+            if (IsSelectionAllowed(selection, new PixelPoint(x, y)))
             {
-                PixelPoint point = new(x, y);
-                if (!IsSelectionAllowed(selection, point))
-                {
-                    continue;
-                }
-
                 double amount = GetGradientAmount(x, y, start, deltaX, deltaY, lengthSquared);
-                buffer[x, y] = new Rgba(
-                    Lerp(first.R, second.R, amount),
-                    Lerp(first.G, second.G, amount),
-                    Lerp(first.B, second.B, amount),
-                    Lerp(first.A, second.A, amount));
+                buffer[x, y] = LerpColor(first, second, amount);
             }
         }
     }
+
+    private static Rgba LerpColor(Rgba first, Rgba second, double amount) =>
+        new(
+            Lerp(first.R, second.R, amount),
+            Lerp(first.G, second.G, amount),
+            Lerp(first.B, second.B, amount),
+            Lerp(first.A, second.A, amount));
 
     private static double GetGradientAmount(
         int x,
@@ -158,13 +186,22 @@ public static class PixelPainter
         SelectionMask mask = CreateShapeMask(buffer, bounds, shape);
         for (int y = 0; y < buffer.Height; y++)
         {
-            for (int x = 0; x < buffer.Width; x++)
-            {
-                if (!ShouldDrawShape(mask, filled, x, y))
-                {
-                    continue;
-                }
+            DrawShapeRow(buffer, selection, mask, filled, color, y);
+        }
+    }
 
+    private static void DrawShapeRow(
+        PixelBuffer buffer,
+        SelectionMask? selection,
+        SelectionMask mask,
+        bool filled,
+        Rgba color,
+        int y)
+    {
+        for (int x = 0; x < buffer.Width; x++)
+        {
+            if (ShouldDrawShape(mask, filled, x, y))
+            {
                 SetIfAllowed(buffer, selection, new PixelPoint(x, y), color);
             }
         }

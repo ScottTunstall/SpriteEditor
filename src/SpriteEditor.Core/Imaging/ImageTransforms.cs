@@ -234,12 +234,17 @@ public static class ImageTransforms
     {
         for (int y = 0; y < result.Height; y++)
         {
-            for (int x = 0; x < result.Width; x++)
+            ClearSelectionRow(result, selection, y);
+        }
+    }
+
+    private static void ClearSelectionRow(PixelBuffer result, SelectionMask selection, int y)
+    {
+        for (int x = 0; x < result.Width; x++)
+        {
+            if (selection.Contains(new PixelPoint(x, y)))
             {
-                if (selection.Contains(new PixelPoint(x, y)))
-                {
-                    result[x, y] = Rgba.Transparent;
-                }
+                result[x, y] = Rgba.Transparent;
             }
         }
     }

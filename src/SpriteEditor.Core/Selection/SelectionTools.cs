@@ -17,13 +17,7 @@ public static class SelectionTools
         var cells = new bool[checked(width * height)];
         if (!clipped.IsEmpty)
         {
-            for (int y = clipped.Top; y < clipped.Bottom; y++)
-            {
-                for (int x = clipped.Left; x < clipped.Right; x++)
-                {
-                    cells[y * width + x] = true;
-                }
-            }
+            FillRectangle(cells, width, clipped);
         }
 
         return SelectionMask.Create(width, height, cells, kind, clipped, Array.Empty<PixelPoint>());
@@ -110,20 +104,36 @@ public static class SelectionTools
             [start]);
     }
 
+    private static void FillRectangle(bool[] cells, int width, PixelRectangle clipped)
+    {
+        for (int y = clipped.Top; y < clipped.Bottom; y++)
+        {
+            for (int x = clipped.Left; x < clipped.Right; x++)
+            {
+                cells[y * width + x] = true;
+            }
+        }
+    }
+
     private static void FillEllipse(bool[] cells, int width, PixelRectangle clipped)
+    {
+        for (int y = clipped.Top; y < clipped.Bottom; y++)
+        {
+            FillEllipseRow(cells, width, clipped, y);
+        }
+    }
+
+    private static void FillEllipseRow(bool[] cells, int width, PixelRectangle clipped, int y)
     {
         double radiusX = clipped.Width / 2.0;
         double radiusY = clipped.Height / 2.0;
         double centerX = clipped.Left + radiusX;
         double centerY = clipped.Top + radiusY;
-        for (int y = clipped.Top; y < clipped.Bottom; y++)
+        for (int x = clipped.Left; x < clipped.Right; x++)
         {
-            for (int x = clipped.Left; x < clipped.Right; x++)
+            if (IsInsideEllipse(x, y, centerX, centerY, radiusX, radiusY))
             {
-                if (IsInsideEllipse(x, y, centerX, centerY, radiusX, radiusY))
-                {
-                    cells[y * width + x] = true;
-                }
+                cells[y * width + x] = true;
             }
         }
     }

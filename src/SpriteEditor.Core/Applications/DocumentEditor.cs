@@ -1,4 +1,5 @@
 using SpriteEditor.Core.Geometry;
+using SpriteEditor.Core.History;
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Selection;
 
@@ -125,12 +126,21 @@ public sealed class DocumentEditor(ImageDocument document)
     {
         for (int y = 0; y < cropped.Height; y++)
         {
-            for (int x = 0; x < cropped.Width; x++)
+            ClearRowOutsideSelection(cropped, selection, bounds, y);
+        }
+    }
+
+    private static void ClearRowOutsideSelection(
+        PixelBuffer cropped,
+        SelectionMask selection,
+        PixelRectangle bounds,
+        int y)
+    {
+        for (int x = 0; x < cropped.Width; x++)
+        {
+            if (!selection.Contains(new PixelPoint(bounds.X + x, bounds.Y + y)))
             {
-                if (!selection.Contains(new PixelPoint(bounds.X + x, bounds.Y + y)))
-                {
-                    cropped[x, y] = Rgba.Transparent;
-                }
+                cropped[x, y] = Rgba.Transparent;
             }
         }
     }
@@ -172,18 +182,25 @@ public sealed class DocumentEditor(ImageDocument document)
         {
             for (int y = 0; y < clipboard.Height; y++)
             {
-                for (int x = 0; x < clipboard.Width; x++)
-                {
-                    PixelPoint destination = location.Offset(x, y);
-                    if (!CanPaste(transaction.Pixels, transaction.Selection, destination))
-                    {
-                        continue;
-                    }
-
-                    transaction.Pixels[destination.X, destination.Y] = clipboard[x, y];
-                }
+                PasteRow(transaction, clipboard, location, y);
             }
         });
+    }
+
+    private static void PasteRow(
+        DocumentTransaction transaction,
+        PixelBuffer clipboard,
+        PixelPoint location,
+        int y)
+    {
+        for (int x = 0; x < clipboard.Width; x++)
+        {
+            PixelPoint destination = location.Offset(x, y);
+            if (CanPaste(transaction.Pixels, transaction.Selection, destination))
+            {
+                transaction.Pixels[destination.X, destination.Y] = clipboard[x, y];
+            }
+        }
     }
 
     private static bool CanPaste(PixelBuffer pixels, SelectionMask? selection, PixelPoint destination) =>
