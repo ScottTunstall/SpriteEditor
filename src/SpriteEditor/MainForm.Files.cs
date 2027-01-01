@@ -234,9 +234,20 @@ public sealed partial class MainForm
             return;
         }
 
-        string path = dialog.FileName;
-        RunUiAction(() => _palette.SetPalette(ImageFileService.LoadPalette(path)));
+        LoadPalette(dialog.FileName);
     }
+
+    private void LoadPalette(string path)
+    {
+        RunUiAction(() =>
+        {
+            _palette.SetPalette(ImageFileService.LoadPalette(path));
+            _recentPalettes.Add(path);
+            RefreshRecentPalettes();
+        });
+    }
+
+    private void OpenRecentPalette(string path) => LoadPalette(path);
 
     private void SavePalette()
     {

@@ -19,6 +19,7 @@ public sealed partial class MainForm : Form
     private readonly ToolsWindow _toolsWindow;
     private readonly EditorStatusBar _statusBar;
     private readonly RecentFilesStore _recentFiles;
+    private readonly RecentFilesStore _recentPalettes;
     private EditorTool _selectedTool = EditorTool.Paintbrush;
     private char _lastShortcut;
     private DateTime _lastShortcutTime;
@@ -28,6 +29,7 @@ public sealed partial class MainForm : Form
     public MainForm(ImageDocument document, DocumentEditor editor)
     {
         _recentFiles = new RecentFilesStore();
+        _recentPalettes = new RecentFilesStore(fileName: "recent-palettes.json");
         Text = "SpriteEditor";
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1100, 760);

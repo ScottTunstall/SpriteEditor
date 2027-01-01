@@ -2,19 +2,19 @@ using System.Text.Json;
 
 namespace SpriteEditor.Infrastructure;
 
-/// <summary>Per-user recent-file list, capped at ten entries.</summary>
+/// <summary>Per-user recent path list, capped at ten entries.</summary>
 public sealed class RecentFilesStore
 {
     private const int MaximumFiles = 10;
     private readonly string _path;
     private readonly List<string> _files;
 
-    public RecentFilesStore(string? path = null)
+    public RecentFilesStore(string? path = null, string? fileName = null)
     {
         _path = path ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "SpriteEditor",
-            "recent-files.json");
+            fileName ?? "recent-files.json");
         _files = Load();
     }
 
