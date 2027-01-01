@@ -81,6 +81,7 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - Tool help/live status area, progress area, image dimensions in pixels, cursor coordinates (including negative off-image coordinates), pixel unit label, editable zoom percentage, fit/actual-size toggle, and zoom slider.
 - Tools window toggled with F5 and tool shortcuts.
 - Floating palette toolbar toggled with F4, with primary/secondary color controls, left/right swatch behavior, and the Load, Recent, Save, and From image palette commands. It is owned by the main window rather than docked into the canvas layout.
+- Paint.net-style selection display (moving dashed outline; blue highlight with selection tools). Move Pixels carries the selection with the pixels, and an empty selection counts as no selection.
 - View > Split: editable canvas on the left and a live, read-only view of the active document on the right, initially actual size with its own zoom.
 - Tool-specific paint.net mouse cursors, including variants for dragging, panning, zooming, and adding to or subtracting from a selection.
 - Tools and Palette window buttons at the right of the menu row, highlighted while the window is visible; Ctrl+Shift+click resets position and size.

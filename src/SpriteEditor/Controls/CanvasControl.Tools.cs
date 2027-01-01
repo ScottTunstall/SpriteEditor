@@ -384,7 +384,12 @@ public sealed partial class CanvasControl
             _document.Selection,
             deltaX,
             deltaY);
-        _document.Execute(transaction => transaction.ReplacePixels(moved));
+        SelectionMask? movedSelection = MoveSelectionMask(_document.Selection, deltaX, deltaY);
+        _document.Execute(transaction =>
+        {
+            transaction.ReplacePixels(moved);
+            transaction.SetSelection(movedSelection);
+        });
     }
 
     private static int GetMoveAmount() =>
@@ -805,14 +810,15 @@ public sealed partial class CanvasControl
         }
 
         bool copy = (ModifierKeys & Keys.Control) == Keys.Control;
-        _previewBuffer = ImageTransforms.MovePixels(
-            _originalBuffer,
-            _originalSelection,
-            point.X - _startImage.X,
-            point.Y - _startImage.Y,
-            copy);
+        int deltaX = point.X - _startImage.X;
+        int deltaY = point.Y - _startImage.Y;
+        _previewBuffer = ImageTransforms.MovePixels(_originalBuffer, _originalSelection, deltaX, deltaY, copy);
+        _previewSelection = MoveSelectionMask(_originalSelection, deltaX, deltaY);
         Invalidate();
     }
+
+    private static SelectionMask? MoveSelectionMask(SelectionMask? selection, int deltaX, int deltaY) =>
+        selection is null ? null : SelectionTools.Move(selection, deltaX, deltaY);
 
     private void BeginMoveSelection(PixelPoint point)
     {
@@ -1097,10 +1103,16 @@ public sealed partial class CanvasControl
         if (_previewBuffer is not null)
         {
             PixelBuffer preview = _previewBuffer;
-            _document.Execute(transaction => transaction.ReplacePixels(preview));
+            SelectionMask? selection = CurrentSelection;
+            _document.Execute(transaction =>
+            {
+                transaction.ReplacePixels(preview);
+                transaction.SetSelection(selection);
+            });
         }
 
         _previewBuffer = null;
+        _previewSelection = null;
         _originalBuffer = null;
         _originalSelection = null;
     }

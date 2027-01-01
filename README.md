@@ -35,6 +35,7 @@ The build script always compiles `SpriteEditor.sln` in **Release** configuration
 - Window buttons at the right of the menu row show or hide the Tools (F5) and Palette (F4) windows. Hold Ctrl+Shift while clicking, or with F5/F4, to reset a window's position and size.
 - Compact floating Tools window uses the reference two-column tool icons, including the Zoom magnifying glass, with hover tooltips showing tool names, shortcuts, and help.
 - New documents default to 32×32 pixels and open zoomed to fill the available client area, including enlargement for small sprites. **Zoom to Window** always refits; the status-bar **Fit** button toggles the previous zoom.
+- Paint.net-style selection display: a moving dashed outline, plus a blue highlight while a selection tool is active.
 - **View > Split** shows the zoomed, editable image on the left and a live view on the right, with a draggable divider. The right pane starts at actual size and has its own zoom: use its zoom bar, Ctrl+wheel, or the Zoom tool.
 - Optional pixel-only rulers with ticks and labels every 8 pixels; no inch or centimeter units.
 - Pixel grid enabled by default, with the existing legibility threshold (shown at 200% zoom or higher).

@@ -73,6 +73,10 @@ public sealed class SelectionMask
     public bool Contains(PixelPoint point) =>
         IsInside(point) && _cells[GetIndex(point.X, point.Y)];
 
+    /// <summary>Returns a row of cells; rows outside the selection are empty of selected cells.</summary>
+    internal ReadOnlySpan<bool> GetRow(int y) =>
+        y >= 0 && y < Height ? _cells.AsSpan(y * Width, Width) : new bool[Width];
+
     private bool IsInside(PixelPoint point) =>
         point.X >= 0 && point.X < Width && point.Y >= 0 && point.Y < Height;
 

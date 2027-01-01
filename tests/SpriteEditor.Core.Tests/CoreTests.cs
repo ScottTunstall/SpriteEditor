@@ -73,6 +73,70 @@ public sealed class CoreTests
         Assert.False(global[1, 0]);
     }
 
+    [Fact]
+    public void OutlineMergesStraightEdgesIntoCorners()
+    {
+        SelectionMask selection = SelectionTools.FromRectangle(8, 8, new PixelRectangle(2, 3, 4, 2));
+
+        PixelPoint[] loop = Assert.Single(SelectionOutline.Trace(selection));
+
+        Assert.Equal(4, loop.Length);
+        Assert.Equal(
+            new HashSet<PixelPoint> { new(2, 3), new(6, 3), new(6, 5), new(2, 5) },
+            loop.ToHashSet());
+    }
+
+    [Fact]
+    public void OutlineIncludesHolesAndSeparateAreas()
+    {
+        SelectionMask ring = SelectionTools.FromRectangle(9, 9, new PixelRectangle(0, 0, 5, 5))
+            .Combine(SelectionTools.FromRectangle(9, 9, new PixelRectangle(1, 1, 3, 3)), SelectionCombineMode.Subtract);
+        SelectionMask diagonal = ring.Combine(
+            SelectionTools.FromRectangle(9, 9, new PixelRectangle(5, 5, 2, 2)), SelectionCombineMode.Add);
+
+        Assert.Equal(2, SelectionOutline.Trace(ring).Count);
+        int length = SelectionOutline.Trace(diagonal).Sum(loop => loop
+            .Zip(loop.Skip(1).Append(loop[0]), (a, b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y)).Sum());
+        Assert.Equal(20 + 12 + 8, length);
+        Assert.Empty(SelectionOutline.Trace(new SelectionMask(4, 4)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void OutlineCoversEveryEdgeOfAnIrregularSelection(int seed)
+    {
+        var random = new Random(seed);
+        var pixels = new PixelBuffer(23, 17, Rgba.White);
+        for (int index = 0; index < pixels.Length; index++)
+        {
+            pixels[index % 23, index / 23] = index > 0 && random.Next(2) == 0 ? Rgba.White : Rgba.Black;
+        }
+
+        SelectionMask selection = SelectionTools.MagicWand(pixels, new PixelPoint(0, 0), 0, contiguous: false);
+        int expected = Enumerable.Range(0, pixels.Length)
+            .Select(index => new PixelPoint(index % 23, index / 23))
+            .Where(selection.Contains)
+            .Sum(point => new[] { point.Offset(1, 0), point.Offset(-1, 0), point.Offset(0, 1), point.Offset(0, -1) }
+                .Count(neighbor => !selection.Contains(neighbor)));
+
+        int length = SelectionOutline.Trace(selection).Sum(loop => loop
+            .Zip(loop.Skip(1).Append(loop[0]), (a, b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y)).Sum());
+
+        Assert.Equal(expected, length);
+    }
+
+    [Fact]
+    public void EmptySelectionMeansNoSelection()
+    {
+        var document = new ImageDocument(4, 4, Rgba.White);
+
+        document.Execute(transaction => transaction.SetSelection(new SelectionMask(4, 4)));
+
+        Assert.Null(document.Selection);
+    }
+
     [Theory]
     [InlineData(1, 4, 4)]
     [InlineData(2, 4, 5)]

@@ -112,7 +112,8 @@ public sealed class ImageDocument
     internal void SetSelection(SelectionMask? selection)
     {
         ValidateSelectionDimensions(selection);
-        _selection = selection?.Clone();
+        // An empty selection would block all editing while showing nothing, so treat it as no selection.
+        _selection = selection is { Count: > 0 } ? selection.Clone() : null;
         NotifySelectionChanged();
     }
 

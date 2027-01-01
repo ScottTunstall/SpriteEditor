@@ -24,7 +24,7 @@ public sealed class PreviewSurface : Panel
         ArgumentNullException.ThrowIfNull(canvas);
         Detach();
         _canvas = canvas;
-        _canvas.Invalidated += OnCanvasInvalidated;
+        _canvas.ImageInvalidated += OnCanvasInvalidated;
         RefreshView();
     }
 
@@ -117,7 +117,7 @@ public sealed class PreviewSurface : Panel
     {
         if (_canvas is not null)
         {
-            _canvas.Invalidated -= OnCanvasInvalidated;
+            _canvas.ImageInvalidated -= OnCanvasInvalidated;
             _canvas = null;
         }
     }
@@ -143,7 +143,7 @@ public sealed class PreviewSurface : Panel
         ZoomChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void OnCanvasInvalidated(object? sender, InvalidateEventArgs e) => RefreshView();
+    private void OnCanvasInvalidated(object? sender, EventArgs e) => RefreshView();
 
     private void RefreshView()
     {

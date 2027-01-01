@@ -20,10 +20,14 @@ public sealed partial class CanvasControl : Control
     private const int RulerThickness = 20;
     private const int RulerInterval = 8;
     private const int CheckerboardTileSize = 8;
+    private const int OutlineInterval = 50;
     private static readonly double[] ZoomSteps = [0.05, 0.1, 0.25, 0.5, 0.75, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64];
 
     private readonly ImageDocument _document;
     private readonly DocumentEditor _editor;
+    private readonly SelectionRenderer _selectionRenderer = new();
+    private readonly System.Windows.Forms.Timer _outlineTimer = new() { Interval = OutlineInterval };
+    private bool _advancingOutline;
     private Bitmap? _bitmap;
     private PixelBuffer? _bitmapSource;
     private PixelBuffer? _previewBuffer;
@@ -69,6 +73,7 @@ public sealed partial class CanvasControl : Control
             true);
         BackColor = SystemColors.ControlDark;
         RefreshCursor();
+        _outlineTimer.Tick += (_, _) => AdvanceOutline();
         AttachDocument();
     }
 
@@ -77,6 +82,9 @@ public sealed partial class CanvasControl : Control
     public event EventHandler? ColorsChanged;
     public event EventHandler? ToolStatusChanged;
     public event EventHandler<TextRequestedEventArgs>? TextRequested;
+
+    /// <summary>Raised when the image may look different, but not when only the selection outline moves.</summary>
+    public event EventHandler? ImageInvalidated;
 
     public ImageDocument Document => _document;
     private ToolOptions Options { get; }
@@ -250,13 +258,13 @@ public sealed partial class CanvasControl : Control
         e.Graphics.Clear(BackColor);
         RectangleF imageRectangle = GetImageRectangle();
         DrawImage(e.Graphics, imageRectangle);
-        DrawSelection(e.Graphics);
+        DrawSelectionTint(e.Graphics);
         DrawPixelGridIfVisible(e.Graphics, imageRectangle);
         DrawZoomRectangleIfNeeded(e.Graphics);
-        DrawRulersIfVisible(e.Graphics, imageRectangle);
-
         using var border = new Pen(SystemColors.ControlDarkDark);
         e.Graphics.DrawRectangle(border, Rectangle.Round(imageRectangle));
+        DrawSelectionOutline(e.Graphics);
+        DrawRulersIfVisible(e.Graphics, imageRectangle);
     }
 
     /// <summary>Size in pixels of the image as currently shown, including any operation in progress.</summary>
@@ -329,6 +337,7 @@ public sealed partial class CanvasControl : Control
     {
         if (disposing)
         {
+            _outlineTimer.Dispose();
             CancelActiveOperation();
             _document.Changed -= OnDocumentChanged;
             _document.SelectionChanged -= OnSelectionChanged;
@@ -386,12 +395,6 @@ public sealed partial class CanvasControl : Control
     {
         PointF origin = ImageOrigin;
         return new RectangleF(origin.X, origin.Y, _document.Pixels.Width * (float)_zoom, _document.Pixels.Height * (float)_zoom);
-    }
-
-    private PointF ImageToView(PixelPoint point)
-    {
-        PointF origin = ImageOrigin;
-        return new PointF(origin.X + point.X * (float)_zoom, origin.Y + point.Y * (float)_zoom);
     }
 
     private double CalculateFit(PixelRectangle bounds)
@@ -501,78 +504,55 @@ public sealed partial class CanvasControl : Control
         _bitmapSource = null;
     }
 
-    private void DrawSelection(Graphics graphics)
+    private SelectionMask? VisibleSelection => CurrentSelection is { Count: > 0 } selection ? selection : null;
+
+    // Like paint.net, tint only while a selection tool is active so colors stay accurate for painting.
+    private void DrawSelectionTint(Graphics graphics)
     {
-        SelectionMask? selection = CurrentSelection;
-        if (selection is null || selection.Count == 0)
+        if (VisibleSelection is { } selection && (IsSelectionTool(_tool) || _tool == EditorTool.MoveSelection))
+        {
+            _selectionRenderer.DrawTint(graphics, selection, ImageOrigin, _zoom);
+        }
+    }
+
+    private void DrawSelectionOutline(Graphics graphics)
+    {
+        SelectionMask? selection = VisibleSelection;
+        _outlineTimer.Enabled = selection is not null;
+        if (selection is null)
         {
             return;
         }
 
-        using var pen = new Pen(Color.Black, 1);
-        for (int y = 0; y < selection.Height; y++)
-        {
-            DrawSelectionRow(graphics, pen, selection, y);
-        }
+        long started = Environment.TickCount64;
+        _selectionRenderer.DrawOutline(graphics, selection, ImageOrigin, _zoom);
+
+        // Animate a very intricate outline more slowly so drawing it leaves time for everything else.
+        int elapsed = (int)(Environment.TickCount64 - started);
+        _outlineTimer.Interval = Math.Max(OutlineInterval, elapsed * 5);
     }
 
-    private void DrawSelectionRow(Graphics graphics, Pen pen, SelectionMask selection, int y)
+    private void AdvanceOutline()
     {
-        for (int x = 0; x < selection.Width; x++)
+        // Painting starts the timer again when this canvas is next shown.
+        if (!Visible)
         {
-            DrawSelectionCell(graphics, pen, selection, x, y);
-        }
-    }
-
-    private void DrawSelectionCell(Graphics graphics, Pen pen, SelectionMask selection, int x, int y)
-    {
-        var point = new PixelPoint(x, y);
-        if (!selection.Contains(point))
-        {
+            _outlineTimer.Stop();
             return;
         }
 
-        PointF topLeft = ImageToView(point);
-        float size = (float)_zoom;
-        DrawHorizontalSelectionEdges(graphics, pen, selection, point, topLeft, size);
-        DrawVerticalSelectionEdges(graphics, pen, selection, point, topLeft, size);
+        _selectionRenderer.Advance();
+        _advancingOutline = true;
+        Invalidate();
+        _advancingOutline = false;
     }
 
-    private static void DrawHorizontalSelectionEdges(
-        Graphics graphics,
-        Pen pen,
-        SelectionMask selection,
-        PixelPoint point,
-        PointF topLeft,
-        float size)
+    protected override void OnInvalidated(InvalidateEventArgs e)
     {
-        if (!selection.Contains(point.Offset(0, -1)))
+        base.OnInvalidated(e);
+        if (!_advancingOutline)
         {
-            graphics.DrawLine(pen, topLeft.X, topLeft.Y, topLeft.X + size, topLeft.Y);
-        }
-
-        if (!selection.Contains(point.Offset(0, 1)))
-        {
-            graphics.DrawLine(pen, topLeft.X, topLeft.Y + size, topLeft.X + size, topLeft.Y + size);
-        }
-    }
-
-    private static void DrawVerticalSelectionEdges(
-        Graphics graphics,
-        Pen pen,
-        SelectionMask selection,
-        PixelPoint point,
-        PointF topLeft,
-        float size)
-    {
-        if (!selection.Contains(point.Offset(-1, 0)))
-        {
-            graphics.DrawLine(pen, topLeft.X, topLeft.Y, topLeft.X, topLeft.Y + size);
-        }
-
-        if (!selection.Contains(point.Offset(1, 0)))
-        {
-            graphics.DrawLine(pen, topLeft.X + size, topLeft.Y, topLeft.X + size, topLeft.Y + size);
+            ImageInvalidated?.Invoke(this, EventArgs.Empty);
         }
     }
 
