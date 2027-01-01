@@ -128,7 +128,8 @@ public sealed class ToolOptionsBar : ToolStrip
 
     public void SetTool(EditorTool tool)
     {
-        bool brush = tool is EditorTool.Paintbrush or EditorTool.Line or EditorTool.Shapes or EditorTool.CloneStamp;
+        bool brush = tool is EditorTool.Paintbrush or EditorTool.Eraser or EditorTool.Line or
+                     EditorTool.Shapes or EditorTool.CloneStamp;
         bool tolerance = tool is EditorTool.MagicWand or EditorTool.PaintBucket or EditorTool.Recolor;
         bool shape = tool == EditorTool.Shapes;
         bool recolor = tool == EditorTool.Recolor;
