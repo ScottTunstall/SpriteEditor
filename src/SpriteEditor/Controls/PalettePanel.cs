@@ -40,12 +40,15 @@ public sealed class PalettePanel : UserControl
 
         FlowLayoutPanel actions = CreateWrappingRow();
         var load = new Button { Text = "Load...", AutoSize = true };
+        var recent = new Button { Text = "Recent \u25BE", AutoSize = true };
         var save = new Button { Text = "Save...", AutoSize = true };
         var fromImage = new Button { Text = "From image", AutoSize = true };
         load.Click += (_, _) => LoadPaletteRequested?.Invoke(this, EventArgs.Empty);
+        recent.Click += (_, _) => RecentMenu.Show(recent, new Point(0, recent.Height));
         save.Click += (_, _) => SavePaletteRequested?.Invoke(this, EventArgs.Empty);
         fromImage.Click += (_, _) => CreatePaletteRequested?.Invoke(this, EventArgs.Empty);
         actions.Controls.Add(load);
+        actions.Controls.Add(recent);
         actions.Controls.Add(save);
         actions.Controls.Add(fromImage);
         root.Controls.Add(actions, 0, 1);
@@ -65,11 +68,16 @@ public sealed class PalettePanel : UserControl
         root.Controls.Add(_swatches, 0, 3);
         Controls.Add(root);
         SetColors(Rgba.Black, Rgba.White);
+        Disposed += (_, _) => RecentMenu.Dispose();
     }
 
     public Rgba PrimaryColor { get; private set; }
     public Rgba SecondaryColor { get; private set; }
     public ColorPalette? Palette { get; private set; }
+
+    /// <summary>Menu opened by the Recent button. The main form fills it with recent palettes.</summary>
+    public ContextMenuStrip RecentMenu { get; } = new();
+
     public event EventHandler? ColorsChanged;
     public event EventHandler? LoadPaletteRequested;
     public event EventHandler? SavePaletteRequested;

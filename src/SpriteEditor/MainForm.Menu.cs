@@ -12,7 +12,6 @@ public sealed partial class MainForm
     private ToolStripMenuItem _pixelGridItem = null!;
     private ToolStripMenuItem _rulersItem = null!;
     private ToolStripMenuItem _recentFilesItem = null!;
-    private ToolStripMenuItem _recentPalettesItem = null!;
     private ToolStripMenuItem _saveAllItem = null!;
 
     private void BuildMenus()
@@ -26,7 +25,6 @@ public sealed partial class MainForm
         menu.Items.AddRange(file, edit, view, image);
 
         _recentFilesItem = MenuItem("Open &Recent", Keys.None, null);
-        _recentPalettesItem = MenuItem("&Recent", Keys.None, null);
         _saveAllItem = MenuItem("Save A&ll", Keys.Control | Keys.Alt | Keys.S, (_, _) => SaveAll(), AppIcons.SaveAll);
         file.DropDownItems.AddRange(
             MenuItem("&New", Keys.Control | Keys.N, (_, _) => NewImage(), AppIcons.NewImage),
@@ -41,14 +39,6 @@ public sealed partial class MainForm
             MenuItem("&Close", Keys.Control | Keys.W, (_, _) => CloseImage(), AppIcons.Document),
             MenuItem("E&xit", Keys.Alt | Keys.F4, (_, _) => Close())
         );
-        var palette = new ToolStripMenuItem("&Palette");
-        palette.DropDownItems.AddRange(
-            MenuItem("&Load Palette...", Keys.None, (_, _) => LoadPalette()),
-            _recentPalettesItem,
-            MenuItem("&Save Palette...", Keys.None, (_, _) => SavePalette()),
-            MenuItem("Create Palette from Current &Sprite", Keys.None, (_, _) => CreatePaletteFromImage())
-        );
-        file.DropDownItems.Insert(file.DropDownItems.Count - 3, palette);
 
         _undoItem = MenuItem("&Undo", Keys.Control | Keys.Z, (_, _) => RunUiAction(_canvas.Document.Undo), AppIcons.Undo);
         _redoItem = MenuItem("&Redo", Keys.Control | Keys.Y, (_, _) => RunUiAction(_canvas.Document.Redo), AppIcons.Redo);
@@ -165,21 +155,21 @@ public sealed partial class MainForm
     }
 
     private void RefreshRecentFiles() =>
-        RefreshRecentMenu(_recentFilesItem, _recentFiles, OpenRecentFile, RefreshRecentFiles);
+        RefreshRecentMenu(_recentFilesItem.DropDownItems, _recentFiles, OpenRecentFile, RefreshRecentFiles);
 
     private void RefreshRecentPalettes() =>
-        RefreshRecentMenu(_recentPalettesItem, _recentPalettes, OpenRecentPalette, RefreshRecentPalettes);
+        RefreshRecentMenu(_palette.RecentMenu.Items, _recentPalettes, OpenRecentPalette, RefreshRecentPalettes);
 
     private static void RefreshRecentMenu(
-        ToolStripMenuItem menuItem,
+        ToolStripItemCollection items,
         RecentFilesStore store,
         Action<string> open,
         Action refresh)
     {
-        menuItem.DropDownItems.Clear();
+        items.Clear();
         if (store.Files.Count == 0)
         {
-            menuItem.DropDownItems.Add(new ToolStripMenuItem("(empty)") { Enabled = false });
+            items.Add(new ToolStripMenuItem("(empty)") { Enabled = false });
         }
         else
         {
@@ -187,18 +177,18 @@ public sealed partial class MainForm
             {
                 var item = new ToolStripMenuItem(Path.GetFileName(path)) { Tag = path };
                 item.Click += (_, _) => open(path);
-                menuItem.DropDownItems.Add(item);
+                items.Add(item);
             }
         }
 
-        menuItem.DropDownItems.Add(new ToolStripSeparator());
+        items.Add(new ToolStripSeparator());
         var clear = new ToolStripMenuItem("Clear Recent") { Enabled = store.Files.Count > 0 };
         clear.Click += (_, _) =>
         {
             store.Clear();
             refresh();
         };
-        menuItem.DropDownItems.Add(clear);
+        items.Add(clear);
     }
 
     private void UpdateMenuState()
