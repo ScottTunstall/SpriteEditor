@@ -1,11 +1,11 @@
-using SimpleSpriteEditor.Core.Applications;
-using SimpleSpriteEditor.Core.Geometry;
-using SimpleSpriteEditor.Core.Imaging;
-using SimpleSpriteEditor.Core.History;
-using SimpleSpriteEditor.Core.Palettes;
-using SimpleSpriteEditor.Core.Selection;
+using SpriteEditor.Core.Applications;
+using SpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.History;
+using SpriteEditor.Core.Palettes;
+using SpriteEditor.Core.Selection;
 
-namespace SimpleSpriteEditor.Core.Tests;
+namespace SpriteEditor.Core.Tests;
 
 public sealed class CoreTests
 {
