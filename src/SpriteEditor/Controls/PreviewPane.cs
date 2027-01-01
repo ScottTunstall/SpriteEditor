@@ -1,6 +1,6 @@
 namespace SpriteEditor.Controls;
 
-/// <summary>The right-hand split pane: a live preview below a small zoom bar.</summary>
+/// <summary>The right-hand split pane: a live, view-only preview below a titled zoom bar.</summary>
 public sealed class PreviewPane : Panel
 {
     private readonly PreviewSurface _surface = new() { Dock = DockStyle.Fill };
@@ -11,6 +11,8 @@ public sealed class PreviewPane : Panel
         _zoomLabel = ZoomButton(string.Empty, "Back to actual size", _surface.ActualSize);
         var bar = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
         bar.Items.AddRange(
+            new ToolStripLabel("Preview") { ToolTipText = "View only. Edit the image in the left pane." },
+            new ToolStripSeparator(),
             ZoomButton("\u2212", "Zoom out", _surface.ZoomOut),
             _zoomLabel,
             ZoomButton("+", "Zoom in", _surface.ZoomIn));

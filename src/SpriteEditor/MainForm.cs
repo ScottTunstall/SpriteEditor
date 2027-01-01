@@ -20,7 +20,7 @@ public sealed partial class MainForm : Form
     private CanvasControl _canvas = null!;
     private readonly DocumentTabControl _documentTabs;
     private readonly Panel _canvasHost;
-    private readonly SplitContainer _split;
+    private readonly SplitView _split;
     private readonly PreviewPane _preview;
     private readonly ImageList _icons;
     private readonly ToolStrip _toolBar;
@@ -57,7 +57,7 @@ public sealed partial class MainForm : Form
         _documentTabs = new DocumentTabControl { ImageList = _icons };
         _canvasHost = new Panel { Dock = DockStyle.Fill };
         _preview = new PreviewPane { Dock = DockStyle.Fill };
-        _split = new SplitContainer { Dock = DockStyle.Fill, Panel2Collapsed = true, TabStop = false };
+        _split = new SplitView { Dock = DockStyle.Fill, Panel2Collapsed = true };
         _split.Panel1.Controls.Add(_canvasHost);
         _split.Panel2.Controls.Add(_preview);
         _toolBar = new ToolStrip
