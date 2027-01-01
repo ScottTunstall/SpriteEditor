@@ -73,6 +73,24 @@ public sealed class CoreTests
         Assert.False(global[1, 0]);
     }
 
+    [Theory]
+    [InlineData(1, 4, 4)]
+    [InlineData(2, 4, 5)]
+    [InlineData(3, 3, 5)]
+    [InlineData(4, 3, 6)]
+    [InlineData(5, 2, 6)]
+    public void BrushPaintsExactlyItsSize(int brushSize, int first, int last)
+    {
+        var buffer = new PixelBuffer(10, 10, Rgba.White);
+        var point = new PixelPoint(4, 4);
+
+        PixelPainter.DrawLine(buffer, point, point, Rgba.Black, brushSize);
+
+        Assert.Equal(brushSize * brushSize, buffer.ToArray().Count(color => color == Rgba.Black));
+        Assert.Equal(Rgba.Black, buffer[first, first]);
+        Assert.Equal(Rgba.Black, buffer[last, last]);
+    }
+
     [Fact]
     public void HiddenRgbOfTransparentPixelsDoesNotAffectMatching()
     {

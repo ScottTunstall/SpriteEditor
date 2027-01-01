@@ -37,14 +37,25 @@ public static class PixelPainter
         Rgba color,
         int brushSize)
     {
-        int offset = (brushSize - 1) / 2;
-        for (int y = -offset; y <= offset; y++)
+        PixelRectangle area = GetBrushArea(point, brushSize);
+        for (int y = area.Top; y < area.Bottom; y++)
         {
-            for (int x = -offset; x <= offset; x++)
+            for (int x = area.Left; x < area.Right; x++)
             {
-                SetIfAllowed(buffer, selection, point.Offset(x, y), color);
+                SetIfAllowed(buffer, selection, new PixelPoint(x, y), color);
             }
         }
+    }
+
+    /// <summary>
+    /// Returns the square a brush covers. Odd sizes center on the point; even sizes have no center pixel,
+    /// so they extend one pixel further right and down.
+    /// </summary>
+    public static PixelRectangle GetBrushArea(PixelPoint point, int brushSize)
+    {
+        ValidateBrushSize(brushSize);
+        int offset = (brushSize - 1) / 2;
+        return new PixelRectangle(point.X - offset, point.Y - offset, brushSize, brushSize);
     }
 
     public static void Fill(PixelBuffer buffer, SelectionMask? selection, Rgba color)

@@ -901,12 +901,12 @@ public sealed partial class CanvasControl
         PixelPoint offset,
         int brushSize)
     {
-        int brushOffset = (brushSize - 1) / 2;
-        for (int y = -brushOffset; y <= brushOffset; y++)
+        PixelRectangle area = PixelPainter.GetBrushArea(point, brushSize);
+        for (int y = area.Top; y < area.Bottom; y++)
         {
-            for (int x = -brushOffset; x <= brushOffset; x++)
+            for (int x = area.Left; x < area.Right; x++)
             {
-                ClonePixel(context, point.Offset(x, y), offset);
+                ClonePixel(context, new PixelPoint(x, y), offset);
             }
         }
     }
