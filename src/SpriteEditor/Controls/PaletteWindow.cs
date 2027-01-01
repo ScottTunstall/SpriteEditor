@@ -8,15 +8,21 @@ public sealed class PaletteWindow : Form
         ArgumentNullException.ThrowIfNull(palette);
         Text = "Palette";
         StartPosition = FormStartPosition.Manual;
-        Location = new Point(245, 110);
-        ClientSize = new Size(225, 500);
         MinimumSize = new Size(190, 300);
         FormBorderStyle = FormBorderStyle.SizableToolWindow;
+        ResetPlacement();
         ShowInTaskbar = false;
         MinimizeBox = false;
         MaximizeBox = false;
         palette.Dock = DockStyle.Fill;
         Controls.Add(palette);
+    }
+
+    /// <summary>Restores the default position and size.</summary>
+    public void ResetPlacement()
+    {
+        Location = new Point(245, 110);
+        ClientSize = new Size(225, 500);
     }
 
     public void ShowPalette()

@@ -386,28 +386,37 @@ public sealed partial class MainForm : Form
         return (current + 1) % group.Count;
     }
 
-    private void ToggleToolsWindow()
+    private void ToggleToolsWindow() => ToggleWindow(_toolsWindow, _toolsWindow.ShowTools);
+
+    private void TogglePaletteWindow() => ToggleWindow(_paletteWindow, _paletteWindow.ShowPalette);
+
+    private void ToggleWindow(Form window, Action show)
     {
-        if (_toolsWindow.Visible)
+        if (window.Visible)
         {
-            _toolsWindow.Hide();
+            window.Hide();
         }
         else
         {
-            _toolsWindow.ShowTools();
+            show();
         }
+
+        // Keep keyboard focus here so the same shortcut works again straight away.
+        Activate();
     }
 
-    private void TogglePaletteWindow()
+    private void ResetToolsWindow()
     {
-        if (_paletteWindow.Visible)
-        {
-            _paletteWindow.Hide();
-        }
-        else
-        {
-            _paletteWindow.ShowPalette();
-        }
+        _toolsWindow.ResetPlacement();
+        _toolsWindow.ShowTools();
+        Activate();
+    }
+
+    private void ResetPaletteWindow()
+    {
+        _paletteWindow.ResetPlacement();
+        _paletteWindow.ShowPalette();
+        Activate();
     }
 
     private void UpdateDocumentChrome()
@@ -457,20 +466,23 @@ public sealed partial class MainForm : Form
 
     private bool HandleWindowShortcut(Keys keyData)
     {
-        if (keyData == Keys.F5)
+        if (GetWindowCommand(keyData) is not { } command)
         {
-            ToggleToolsWindow();
-            return true;
+            return HandleTabShortcut(keyData);
         }
 
-        if (keyData == Keys.F4)
-        {
-            TogglePaletteWindow();
-            return true;
-        }
-
-        return HandleTabShortcut(keyData);
+        command();
+        return true;
     }
+
+    private Action? GetWindowCommand(Keys keyData) => keyData switch
+    {
+        Keys.F5 => ToggleToolsWindow,
+        Keys.F4 => TogglePaletteWindow,
+        Keys.Control | Keys.Shift | Keys.F5 => ResetToolsWindow,
+        Keys.Control | Keys.Shift | Keys.F4 => ResetPaletteWindow,
+        _ => null
+    };
 
     private bool HandleTabShortcut(Keys keyData)
     {

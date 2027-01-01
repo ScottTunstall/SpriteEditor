@@ -100,10 +100,27 @@ public sealed partial class MainForm
             MenuItem("Rotate 180°", Keys.None, (_, _) => RunUiAction(_editor.Rotate180))
         );
 
-        Controls.Add(new MenuTabRow(menu, _documentTabs));
+        Controls.Add(new MenuTabRow(
+            menu,
+            _documentTabs,
+            WindowButton(_toolsWindow, "Tools", "Tools (F5)", ToggleToolsWindow, ResetToolsWindow),
+            WindowButton(_paletteWindow, "Palette", "Palette (F4)", TogglePaletteWindow, ResetPaletteWindow)));
         RefreshRecentFiles();
         RefreshRecentPalettes();
         UpdateMenuState();
+    }
+
+    private static WindowToggleButton WindowButton(
+        Form window,
+        string iconName,
+        string description,
+        Action toggle,
+        Action reset)
+    {
+        var button = new WindowToggleButton(window, iconName, description);
+        button.ToggleRequested += (_, _) => toggle();
+        button.ResetRequested += (_, _) => reset();
+        return button;
     }
 
     private ToolStripMenuItem CreateBackspaceMenuItem()

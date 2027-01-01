@@ -16,6 +16,9 @@
     <EmbeddedResource Include="Resources\Tools\*.png">
       <LogicalName>SpriteEditor.Tools.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Windows\*.png">
+      <LogicalName>SpriteEditor.Windows.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Roslynator.Analyzers" Version="5.1.1">

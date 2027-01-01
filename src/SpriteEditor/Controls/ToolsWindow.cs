@@ -17,10 +17,13 @@ public sealed class ToolsWindow : Form
         EditorTool.Shapes
     ];
 
+    private static readonly Size DefaultClientSize = new(64, 284);
+
     private readonly TableLayoutPanel _grid = new();
     private readonly ToolTip _toolTip = new();
     private readonly ToolIconSet _icons = new();
     private readonly Dictionary<EditorTool, Button> _buttons = new();
+    private bool _placed;
 
     public ToolsWindow()
     {
@@ -35,7 +38,7 @@ public sealed class ToolsWindow : Form
     {
         Text = "Tools";
         StartPosition = FormStartPosition.Manual;
-        ClientSize = new Size(64, 284);
+        ClientSize = DefaultClientSize;
         MinimumSize = new Size(64, 200);
         ShowInTaskbar = false;
         MinimizeBox = false;
@@ -141,19 +144,31 @@ public sealed class ToolsWindow : Form
 
     public void ShowTools()
     {
+        if (!_placed)
+        {
+            ResetPlacement();
+        }
+
         if (!Visible)
         {
-            if (Owner is { } owner)
-            {
-                Location = new Point(
-                    Math.Max(0, owner.Right - Width - 20),
-                    owner.Top + 150);
-            }
-
             Show();
         }
 
         BringToFront();
+    }
+
+    /// <summary>Restores the default size and the default position beside the main window's right edge.</summary>
+    public void ResetPlacement()
+    {
+        ClientSize = DefaultClientSize;
+        if (Owner is { } owner)
+        {
+            Location = new Point(
+                Math.Max(0, owner.Right - Width - 20),
+                owner.Top + 150);
+        }
+
+        _placed = true;
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)

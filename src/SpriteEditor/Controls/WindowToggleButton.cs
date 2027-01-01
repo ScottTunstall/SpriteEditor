@@ -1,0 +1,118 @@
+namespace SpriteEditor.Controls;
+
+/// <summary>A small icon button that shows, hides, or resets a floating window and is highlighted while it is visible.</summary>
+public sealed class WindowToggleButton : Button
+{
+    private const int ButtonSize = 22;
+    private const int IconSize = 16;
+    private const string ResourcePrefix = "SpriteEditor.Windows.";
+    private static readonly Color BorderColor = Color.FromArgb(0x01, 0x79, 0xD4);
+    private static readonly Color InnerBorderColor = Color.FromArgb(0xEE, 0xEE, 0xEE);
+    private static readonly Color FillColor = Color.FromArgb(0xAE, 0xCC, 0xE3);
+    private static readonly Color HoverColor = Color.FromArgb(0xD3, 0xE3, 0xF0);
+
+    private readonly Form _window;
+    private readonly Bitmap _icon;
+    private readonly ToolTip _toolTip = new();
+    private bool _hovered;
+
+    public WindowToggleButton(Form window, string iconName, string description)
+    {
+        _window = window ?? throw new ArgumentNullException(nameof(window));
+        _icon = LoadIcon(iconName);
+        Size = new Size(ButtonSize, ButtonSize);
+        Margin = new Padding(0, 0, 1, 0);
+        TabStop = false;
+        AccessibleName = description;
+        _toolTip.SetToolTip(this, description);
+
+        // Clicking must not take keyboard focus from the canvas.
+        SetStyle(ControlStyles.Selectable, false);
+        _window.VisibleChanged += OnWindowVisibleChanged;
+    }
+
+    /// <summary>Raised by a plain click.</summary>
+    public event EventHandler? ToggleRequested;
+
+    /// <summary>Raised by a click with Ctrl and Shift held.</summary>
+    public event EventHandler? ResetRequested;
+
+    protected override void OnClick(EventArgs e)
+    {
+        base.OnClick(e);
+        bool reset = (ModifierKeys & (Keys.Control | Keys.Shift)) == (Keys.Control | Keys.Shift);
+        if (reset)
+        {
+            ResetRequested?.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            ToggleRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        base.OnMouseEnter(e);
+        SetHovered(true);
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        SetHovered(false);
+    }
+
+    protected override void OnPaint(PaintEventArgs pevent)
+    {
+        pevent.Graphics.Clear(_hovered ? HoverColor : BackColor);
+        if (_window.Visible)
+        {
+            DrawHighlight(pevent.Graphics);
+        }
+
+        int offset = (ButtonSize - IconSize) / 2;
+        pevent.Graphics.DrawImage(_icon, new Rectangle(offset, offset, IconSize, IconSize));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _window.VisibleChanged -= OnWindowVisibleChanged;
+            _toolTip.Dispose();
+            _icon.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private static void DrawHighlight(Graphics graphics)
+    {
+        using var fill = new SolidBrush(FillColor);
+        using var border = new Pen(BorderColor);
+        using var innerBorder = new Pen(InnerBorderColor);
+        graphics.FillRectangle(fill, 0, 0, ButtonSize, ButtonSize);
+        graphics.DrawRectangle(border, 0, 0, ButtonSize - 1, ButtonSize - 1);
+        graphics.DrawRectangle(innerBorder, 1, 1, ButtonSize - 3, ButtonSize - 3);
+    }
+
+    private static Bitmap LoadIcon(string iconName)
+    {
+        string resourceName = $"{ResourcePrefix}{iconName}.png";
+        using Stream stream = typeof(WindowToggleButton).Assembly.GetManifestResourceStream(resourceName) ??
+            throw new InvalidOperationException($"The embedded window icon '{resourceName}' was not found.");
+        using var source = new Bitmap(stream);
+
+        // Clone so the bitmap does not depend on the resource stream remaining open.
+        return new Bitmap(source);
+    }
+
+    private void SetHovered(bool hovered)
+    {
+        _hovered = hovered;
+        Invalidate();
+    }
+
+    private void OnWindowVisibleChanged(object? sender, EventArgs e) => Invalidate();
+}
