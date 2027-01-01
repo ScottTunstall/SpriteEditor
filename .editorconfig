@@ -1,0 +1,4 @@
+root = true
+
+[*.{cs,vb}]
+dotnet_diagnostic.CA1502.severity = error
