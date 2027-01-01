@@ -1,0 +1,653 @@
+using System.Drawing.Drawing2D;
+using SimpleSpriteEditor.Core.Applications;
+using SimpleSpriteEditor.Core.Geometry;
+using SimpleSpriteEditor.Core.History;
+using SimpleSpriteEditor.Core.Imaging;
+using SimpleSpriteEditor.Core.Selection;
+using SimpleSpriteEditor.Infrastructure;
+
+namespace SimpleSpriteEditor.Controls;
+
+public sealed class TextRequestedEventArgs(PixelPoint location, bool secondary) : EventArgs
+{
+    public PixelPoint Location { get; } = location;
+    public bool Secondary { get; } = secondary;
+}
+
+/// <summary>Displays a document and owns view state; mouse tools are implemented in the other partial.</summary>
+public sealed partial class CanvasControl : Control
+{
+    private const int RulerThickness = 20;
+    private const int RulerInterval = 8;
+    private const int CheckerboardTileSize = 8;
+    private static readonly double[] ZoomSteps = [0.05, 0.1, 0.25, 0.5, 0.75, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64];
+
+    private readonly ImageDocument _document;
+    private readonly DocumentEditor _editor;
+    private Bitmap? _bitmap;
+    private PixelBuffer? _bitmapSource;
+    private PixelBuffer? _previewBuffer;
+    private SelectionMask? _previewSelection;
+    private EditorTool _tool = EditorTool.Paintbrush;
+    private Rgba _primaryColor = Rgba.Black;
+    private Rgba _secondaryColor = Rgba.White;
+    private double _zoom = 1;
+    private double _previousZoom = 1;
+    private PointF _pan;
+    private bool _fitActive;
+    private bool _rulersVisible = true;
+    private bool _pixelGridVisible = true;
+    private bool _spacePressed;
+    private bool _panning;
+    private Point _panStartClient;
+    private PointF _panStart;
+    private bool _dragging;
+    private MouseButtons _activeButton;
+    private PixelPoint _startImage;
+    private PixelPoint _lastImage;
+    private Point _startClient;
+    private DocumentTransaction? _transaction;
+    private PixelBuffer? _originalBuffer;
+    private SelectionMask? _originalSelection;
+    private SelectionCombineMode _selectionMode;
+    private PixelPoint? _cloneSource;
+    private Rgba? _recolorTarget;
+    private List<PixelPoint> _lassoPoints = new();
+    private Rectangle _zoomRectangle;
+    private PixelPoint? _cursorPosition;
+
+    public CanvasControl(ImageDocument document, ToolOptions options)
+    {
+        _document = document ?? throw new ArgumentNullException(nameof(document));
+        _editor = new DocumentEditor(document);
+        Options = options ?? throw new ArgumentNullException(nameof(options));
+        SetStyle(
+            ControlStyles.OptimizedDoubleBuffer |
+            ControlStyles.ResizeRedraw |
+            ControlStyles.Selectable |
+            ControlStyles.UserPaint,
+            true);
+        BackColor = SystemColors.ControlDark;
+        Cursor = Cursors.Cross;
+        AttachDocument();
+    }
+
+    public event EventHandler? CursorMoved;
+    public event EventHandler? ZoomChanged;
+    public event EventHandler? ColorsChanged;
+    public event EventHandler? ToolStatusChanged;
+    public event EventHandler<TextRequestedEventArgs>? TextRequested;
+
+    public ImageDocument Document => _document;
+    private ToolOptions Options { get; }
+    public EditorTool Tool => _tool;
+    public Rgba PrimaryColor => _primaryColor;
+    public Rgba SecondaryColor => _secondaryColor;
+    public double Zoom => _zoom;
+    [System.ComponentModel.Browsable(false)]
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool RulersVisible
+    {
+        get => _rulersVisible;
+        set
+        {
+            if (_rulersVisible == value)
+            {
+                return;
+            }
+
+            _rulersVisible = value;
+            Invalidate();
+        }
+    }
+
+    [System.ComponentModel.Browsable(false)]
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool PixelGridVisible
+    {
+        get => _pixelGridVisible;
+        set
+        {
+            _pixelGridVisible = value;
+            Invalidate();
+        }
+    }
+
+    public PixelPoint? CursorPosition => _cursorPosition;
+
+    public void SetTool(EditorTool tool)
+    {
+        if (_tool == tool)
+        {
+            return;
+        }
+
+        CancelActiveOperation();
+        _tool = tool;
+        Cursor = tool == EditorTool.Pan ? Cursors.Hand : Cursors.Cross;
+        Invalidate();
+        ToolStatusChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetColors(Rgba primary, Rgba secondary)
+    {
+        _primaryColor = primary;
+        _secondaryColor = secondary;
+    }
+
+    public void ZoomIn() => SetZoomCore(NextZoom(_zoom, direction: 1), fit: false);
+
+    public void ZoomOut() => SetZoomCore(NextZoom(_zoom, direction: -1), fit: false);
+
+    public void SetZoom(double zoom) => SetZoomCore(zoom, fit: false);
+
+    public void ActualSize()
+    {
+        _pan = PointF.Empty;
+        SetZoomCore(1, fit: false);
+    }
+
+    public void FitToWindow()
+    {
+        if (!_fitActive)
+        {
+            _previousZoom = _zoom;
+        }
+
+        _pan = PointF.Empty;
+        Rectangle content = ContentRectangle;
+        if (content.Width <= 0 || content.Height <= 0)
+        {
+            // Tab layout can temporarily report a zero-sized canvas. Fit again on resize.
+            _fitActive = true;
+            return;
+        }
+
+        double fit = CalculateFit(new PixelRectangle(0, 0, _document.Pixels.Width, _document.Pixels.Height));
+        SetZoomCore(fit, fit: true);
+    }
+
+    public void ToggleFitToWindow()
+    {
+        if (_fitActive)
+        {
+            SetZoomCore(_previousZoom, fit: false);
+            return;
+        }
+
+        FitToWindow();
+    }
+
+    public void ZoomToSelection()
+    {
+        PixelRectangle? bounds = GetSelectionBounds();
+        if (bounds is null || bounds.Value.IsEmpty)
+        {
+            return;
+        }
+
+        _pan = PointF.Empty;
+        SetZoomCore(CalculateFit(bounds.Value), fit: false);
+        CenterOn(bounds.Value);
+    }
+
+    private SelectionMask? CurrentSelection => _previewSelection ?? _document.Selection;
+
+    private PixelRectangle? GetSelectionBounds() => CurrentSelection?.GetBounds();
+
+    private PixelPoint ViewToImage(Point point)
+    {
+        PointF origin = ImageOrigin;
+        return new PixelPoint(
+            (int)Math.Floor((point.X - origin.X) / _zoom),
+            (int)Math.Floor((point.Y - origin.Y) / _zoom));
+    }
+
+    public string GetStatusText()
+    {
+        string coordinates = GetCoordinatesText(_cursorPosition);
+        if (_dragging)
+        {
+            return GetDraggingStatusText();
+        }
+
+        string selectionText = GetSelectionText(CurrentSelection);
+        return $"{ToolCatalog.Get(_tool).Name}: {ToolCatalog.Get(_tool).Help}{coordinates}{selectionText}";
+    }
+
+    private static string GetCoordinatesText(PixelPoint? cursorPosition) =>
+        cursorPosition is { } point ? $" ({point.X}, {point.Y})" : string.Empty;
+
+    private string GetDraggingStatusText() =>
+        _tool switch
+        {
+            EditorTool.MovePixels or EditorTool.MoveSelection => $"Moving selection{PixelsText()}",
+            EditorTool.Gradient => "Drag to define the gradient",
+            EditorTool.Line => "Drag to draw a line; Shift constrains the angle",
+            EditorTool.Shapes => "Drag to draw a shape; Shift constrains proportions",
+            EditorTool.Zoom => "Drag a rectangle to zoom",
+            EditorTool.Pan => "Panning",
+            _ => ToolCatalog.Get(_tool).Help
+        };
+
+    private static string GetSelectionText(SelectionMask? selection) =>
+        selection is null ? string.Empty : $" | Selection: {selection.Count} px";
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (_fitActive)
+        {
+            FitToWindow();
+        }
+
+        Invalidate();
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        e.Graphics.Clear(BackColor);
+        RectangleF imageRectangle = GetImageRectangle();
+        DrawCheckerboard(e.Graphics, imageRectangle);
+        PixelBuffer buffer = GetPaintBuffer();
+        Bitmap bitmap = GetBitmap(buffer);
+        e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+        e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+        e.Graphics.SmoothingMode = SmoothingMode.None;
+        e.Graphics.CompositingMode = CompositingMode.SourceOver;
+        e.Graphics.DrawImage(bitmap, imageRectangle);
+        DrawSelection(e.Graphics);
+        DrawPixelGridIfVisible(e.Graphics, imageRectangle);
+        DrawZoomRectangleIfNeeded(e.Graphics);
+        DrawRulersIfVisible(e.Graphics, imageRectangle);
+
+        using var border = new Pen(SystemColors.ControlDarkDark);
+        e.Graphics.DrawRectangle(border, Rectangle.Round(imageRectangle));
+    }
+
+    private PixelBuffer GetPaintBuffer() => _previewBuffer ?? _document.Pixels;
+
+    private void DrawPixelGridIfVisible(Graphics graphics, RectangleF rectangle)
+    {
+        if (!_pixelGridVisible)
+        {
+            return;
+        }
+
+        if (_zoom < 2)
+        {
+            return;
+        }
+
+        DrawPixelGrid(graphics, rectangle);
+    }
+
+    private void DrawZoomRectangleIfNeeded(Graphics graphics)
+    {
+        if (!_dragging)
+        {
+            return;
+        }
+
+        if (_tool != EditorTool.Zoom)
+        {
+            return;
+        }
+
+        if (_zoomRectangle.IsEmpty)
+        {
+            return;
+        }
+
+        using var pen = new Pen(SystemColors.Highlight, 1);
+        graphics.DrawRectangle(pen, _zoomRectangle);
+    }
+
+    private void DrawRulersIfVisible(Graphics graphics, RectangleF rectangle)
+    {
+        if (!_rulersVisible)
+        {
+            return;
+        }
+
+        DrawRulers(graphics, rectangle);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            CancelActiveOperation();
+            _document.Changed -= OnDocumentChanged;
+            _document.SelectionChanged -= OnSelectionChanged;
+            ResetBitmap();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void AttachDocument()
+    {
+        _document.Changed += OnDocumentChanged;
+        _document.SelectionChanged += OnSelectionChanged;
+    }
+
+    private void OnDocumentChanged(object? sender, EventArgs e)
+    {
+        ResetBitmap();
+        Invalidate();
+        ToolStatusChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnSelectionChanged(object? sender, EventArgs e)
+    {
+        Invalidate();
+        ToolStatusChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private Rectangle ContentRectangle
+    {
+        get
+        {
+            int left = _rulersVisible ? RulerThickness : 0;
+            int top = _rulersVisible ? RulerThickness : 0;
+            return new Rectangle(
+                left,
+                top,
+                Math.Max(0, ClientSize.Width - left),
+                Math.Max(0, ClientSize.Height - top));
+        }
+    }
+
+    private PointF ImageOrigin
+    {
+        get
+        {
+            Rectangle content = ContentRectangle;
+            return new PointF(
+                content.X + (content.Width - _document.Pixels.Width * (float)_zoom) / 2 + _pan.X,
+                content.Y + (content.Height - _document.Pixels.Height * (float)_zoom) / 2 + _pan.Y);
+        }
+    }
+
+    private RectangleF GetImageRectangle()
+    {
+        PointF origin = ImageOrigin;
+        return new RectangleF(origin.X, origin.Y, _document.Pixels.Width * (float)_zoom, _document.Pixels.Height * (float)_zoom);
+    }
+
+    private PointF ImageToView(PixelPoint point)
+    {
+        PointF origin = ImageOrigin;
+        return new PointF(origin.X + point.X * (float)_zoom, origin.Y + point.Y * (float)_zoom);
+    }
+
+    private double CalculateFit(PixelRectangle bounds)
+    {
+        Rectangle content = ContentRectangle;
+        double availableWidth = Math.Max(1, content.Width);
+        double availableHeight = Math.Max(1, content.Height);
+        return Math.Clamp(Math.Min(availableWidth / bounds.Width, availableHeight / bounds.Height), 0.05, 64);
+    }
+
+    private void CenterOn(PixelRectangle bounds)
+    {
+        Rectangle content = ContentRectangle;
+        double centerX = bounds.X + bounds.Width / 2.0;
+        double centerY = bounds.Y + bounds.Height / 2.0;
+        float baseX = content.X + (content.Width - _document.Pixels.Width * (float)_zoom) / 2;
+        float baseY = content.Y + (content.Height - _document.Pixels.Height * (float)_zoom) / 2;
+        _pan = new PointF(
+            (float)(content.X + content.Width / 2.0 - baseX - centerX * _zoom),
+            (float)(content.Y + content.Height / 2.0 - baseY - centerY * _zoom));
+        Invalidate();
+    }
+
+    private void SetZoomCore(double value, bool fit)
+    {
+        _zoom = Math.Clamp(value, 0.05, 64);
+        _fitActive = fit;
+        ZoomChanged?.Invoke(this, EventArgs.Empty);
+        ToolStatusChanged?.Invoke(this, EventArgs.Empty);
+        Invalidate();
+    }
+
+    private static double NextZoom(double current, int direction) =>
+        direction > 0 ? NextZoomUp(current) : NextZoomDown(current);
+
+    private static double NextZoomUp(double current) =>
+        ZoomSteps.Where(step => step > current + 0.0001).DefaultIfEmpty(current).First();
+
+    private static double NextZoomDown(double current) =>
+        ZoomSteps.Where(step => step < current - 0.0001).DefaultIfEmpty(current).Last();
+
+    private static void DrawCheckerboard(Graphics graphics, RectangleF rectangle)
+    {
+        if (IsCheckerboardHidden(rectangle))
+        {
+            return;
+        }
+
+        GraphicsState state = graphics.Save();
+        try
+        {
+            graphics.SetClip(rectangle);
+            using var light = new SolidBrush(Color.FromArgb(238, 238, 238));
+            using var dark = new SolidBrush(Color.FromArgb(198, 198, 198));
+            for (float y = rectangle.Top; y < rectangle.Bottom; y += CheckerboardTileSize)
+            {
+                DrawCheckerboardRow(graphics, rectangle, y, light, dark);
+            }
+        }
+        finally
+        {
+            graphics.Restore(state);
+        }
+    }
+
+    private static bool IsCheckerboardHidden(RectangleF rectangle) =>
+        rectangle.IsEmpty || rectangle.Width <= 0 || rectangle.Height <= 0;
+
+    private static void DrawCheckerboardRow(
+        Graphics graphics,
+        RectangleF rectangle,
+        float y,
+        Brush light,
+        Brush dark)
+    {
+        for (float x = rectangle.Left; x < rectangle.Right; x += CheckerboardTileSize)
+        {
+            bool alternate = ((int)((x - rectangle.Left) / CheckerboardTileSize) +
+                              (int)((y - rectangle.Top) / CheckerboardTileSize)) % 2 == 0;
+            graphics.FillRectangle(alternate ? light : dark, x, y, CheckerboardTileSize, CheckerboardTileSize);
+        }
+    }
+
+    private Bitmap GetBitmap(PixelBuffer buffer)
+    {
+        if (_bitmap is null || !ReferenceEquals(_bitmapSource, buffer) || _previewBuffer is not null)
+        {
+            ResetBitmap();
+            _bitmap = ImageFileService.ToBitmap(buffer);
+            _bitmapSource = buffer;
+        }
+
+        return _bitmap;
+    }
+
+    private void ResetBitmap()
+    {
+        _bitmap?.Dispose();
+        _bitmap = null;
+        _bitmapSource = null;
+    }
+
+    private void DrawSelection(Graphics graphics)
+    {
+        SelectionMask? selection = CurrentSelection;
+        if (selection is null || selection.Count == 0)
+        {
+            return;
+        }
+
+        using var pen = new Pen(Color.Black, 1);
+        for (int y = 0; y < selection.Height; y++)
+        {
+            DrawSelectionRow(graphics, pen, selection, y);
+        }
+    }
+
+    private void DrawSelectionRow(Graphics graphics, Pen pen, SelectionMask selection, int y)
+    {
+        for (int x = 0; x < selection.Width; x++)
+        {
+            DrawSelectionCell(graphics, pen, selection, x, y);
+        }
+    }
+
+    private void DrawSelectionCell(Graphics graphics, Pen pen, SelectionMask selection, int x, int y)
+    {
+        var point = new PixelPoint(x, y);
+        if (!selection.Contains(point))
+        {
+            return;
+        }
+
+        PointF topLeft = ImageToView(point);
+        float size = (float)_zoom;
+        DrawHorizontalSelectionEdges(graphics, pen, selection, point, topLeft, size);
+        DrawVerticalSelectionEdges(graphics, pen, selection, point, topLeft, size);
+    }
+
+    private static void DrawHorizontalSelectionEdges(
+        Graphics graphics,
+        Pen pen,
+        SelectionMask selection,
+        PixelPoint point,
+        PointF topLeft,
+        float size)
+    {
+        if (!selection.Contains(point.Offset(0, -1)))
+        {
+            graphics.DrawLine(pen, topLeft.X, topLeft.Y, topLeft.X + size, topLeft.Y);
+        }
+
+        if (!selection.Contains(point.Offset(0, 1)))
+        {
+            graphics.DrawLine(pen, topLeft.X, topLeft.Y + size, topLeft.X + size, topLeft.Y + size);
+        }
+    }
+
+    private static void DrawVerticalSelectionEdges(
+        Graphics graphics,
+        Pen pen,
+        SelectionMask selection,
+        PixelPoint point,
+        PointF topLeft,
+        float size)
+    {
+        if (!selection.Contains(point.Offset(-1, 0)))
+        {
+            graphics.DrawLine(pen, topLeft.X, topLeft.Y, topLeft.X, topLeft.Y + size);
+        }
+
+        if (!selection.Contains(point.Offset(1, 0)))
+        {
+            graphics.DrawLine(pen, topLeft.X + size, topLeft.Y, topLeft.X + size, topLeft.Y + size);
+        }
+    }
+
+    private void DrawPixelGrid(Graphics graphics, RectangleF rectangle)
+    {
+        GraphicsState state = graphics.Save();
+        try
+        {
+            graphics.SetClip(rectangle);
+            using var pen = new Pen(Color.FromArgb(70, 0, 0, 0), 1);
+            for (int x = 0; x <= _document.Pixels.Width; x++)
+            {
+                float viewX = ImageOrigin.X + x * (float)_zoom;
+                graphics.DrawLine(pen, viewX, rectangle.Top, viewX, rectangle.Bottom);
+            }
+
+            for (int y = 0; y <= _document.Pixels.Height; y++)
+            {
+                float viewY = ImageOrigin.Y + y * (float)_zoom;
+                graphics.DrawLine(pen, rectangle.Left, viewY, rectangle.Right, viewY);
+            }
+        }
+        finally
+        {
+            graphics.Restore(state);
+        }
+    }
+
+    private void DrawRulers(Graphics graphics, RectangleF imageRectangle)
+    {
+        using var background = new SolidBrush(SystemColors.ControlLight);
+        using var pen = new Pen(SystemColors.ControlDarkDark);
+        graphics.FillRectangle(background, 0, 0, ClientSize.Width, RulerThickness);
+        graphics.FillRectangle(background, 0, 0, RulerThickness, ClientSize.Height);
+        graphics.DrawLine(pen, 0, RulerThickness, ClientSize.Width, RulerThickness);
+        graphics.DrawLine(pen, RulerThickness, 0, RulerThickness, ClientSize.Height);
+        DrawHorizontalRulers(graphics, pen, imageRectangle);
+        DrawVerticalRulers(graphics, pen, imageRectangle);
+    }
+
+    private void DrawHorizontalRulers(Graphics graphics, Pen pen, RectangleF imageRectangle)
+    {
+        for (int x = 0; x <= _document.Pixels.Width; x += RulerInterval)
+        {
+            float viewX = imageRectangle.Left + x * (float)_zoom;
+            if (IsRulerPositionHidden(viewX, ClientSize.Width))
+            {
+                continue;
+            }
+
+            graphics.DrawLine(pen, viewX, RulerThickness - 7, viewX, RulerThickness);
+            graphics.DrawString(x.ToString(), Font, SystemBrushes.ControlText, viewX + 2, 2);
+        }
+    }
+
+    private void DrawVerticalRulers(Graphics graphics, Pen pen, RectangleF imageRectangle)
+    {
+        for (int y = 0; y <= _document.Pixels.Height; y += RulerInterval)
+        {
+            float viewY = imageRectangle.Top + y * (float)_zoom;
+            if (IsRulerPositionHidden(viewY, ClientSize.Height))
+            {
+                continue;
+            }
+
+            graphics.DrawLine(pen, RulerThickness - 7, viewY, RulerThickness, viewY);
+            graphics.DrawString(y.ToString(), Font, SystemBrushes.ControlText, 2, viewY + 2);
+        }
+    }
+
+    private static bool IsRulerPositionHidden(float view, int clientLength) =>
+        view < RulerThickness || view > clientLength;
+
+    private string PixelsText() => $" {_startImage.X}, {_startImage.Y} -> {_lastImage.X}, {_lastImage.Y}";
+
+    private void CancelActiveOperation()
+    {
+        if (_transaction is not null)
+        {
+            _transaction.Cancel();
+            _transaction = null;
+        }
+
+        _previewBuffer = null;
+        _previewSelection = null;
+        _originalBuffer = null;
+        _originalSelection = null;
+        _dragging = false;
+        _panning = false;
+        _zoomRectangle = Rectangle.Empty;
+        _lassoPoints.Clear();
+        _recolorTarget = null;
+        ResetBitmap();
+        Invalidate();
+    }
+}

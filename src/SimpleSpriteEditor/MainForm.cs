@@ -1,0 +1,519 @@
+using SimpleSpriteEditor.Core.Applications;
+using SimpleSpriteEditor.Core.Imaging;
+using SimpleSpriteEditor.Core.Palettes;
+using SimpleSpriteEditor.Controls;
+using SimpleSpriteEditor.Infrastructure;
+
+namespace SimpleSpriteEditor;
+
+public sealed partial class MainForm : Form
+{
+    private DocumentEditor _editor = null!;
+    private CanvasControl _canvas = null!;
+    private readonly DocumentTabControl _documentTabs;
+    private readonly ImageList _icons;
+    private readonly ToolStrip _toolBar;
+    private readonly PalettePanel _palette;
+    private readonly PaletteWindow _paletteWindow;
+    private readonly ToolOptionsBar _optionsBar;
+    private readonly ToolsWindow _toolsWindow;
+    private readonly EditorStatusBar _statusBar;
+    private readonly RecentFilesStore _recentFiles;
+    private EditorTool _selectedTool = EditorTool.Paintbrush;
+    private char _lastShortcut;
+    private DateTime _lastShortcutTime;
+    private bool _suspendTabEvents;
+    private int _nextDocumentId;
+
+    public MainForm(ImageDocument document, DocumentEditor editor)
+    {
+        _recentFiles = new RecentFilesStore();
+        Text = "SimpleSpriteEditor";
+        StartPosition = FormStartPosition.CenterScreen;
+        ClientSize = new Size(1100, 760);
+        MinimumSize = new Size(700, 500);
+
+        _icons = new ImageList
+        {
+            ImageSize = new Size(16, 16),
+            ColorDepth = ColorDepth.Depth32Bit
+        };
+        AppIcons.AddTo(_icons);
+        _optionsBar = new ToolOptionsBar { Dock = DockStyle.Top };
+        _documentTabs = new DocumentTabControl { ImageList = _icons };
+        _toolBar = new ToolStrip
+        {
+            Dock = DockStyle.Top,
+            GripStyle = ToolStripGripStyle.Hidden,
+            ImageList = _icons,
+            Padding = new Padding(2)
+        };
+        _palette = new PalettePanel();
+        _statusBar = new EditorStatusBar { Dock = DockStyle.Bottom };
+        _toolsWindow = new ToolsWindow { Owner = this };
+        _paletteWindow = new PaletteWindow(_palette) { Owner = this };
+
+        Controls.Add(_documentTabs);
+        Controls.Add(_statusBar);
+        Controls.Add(_optionsBar);
+        Controls.Add(_toolBar);
+
+        _palette.SetPalette(CreateDefaultPalette());
+        AddDocument(document, editor);
+        BuildMenus();
+        BuildToolBar();
+        WireEvents();
+        SelectTool(EditorTool.Paintbrush);
+        RefreshRecentFiles();
+        UpdateDocumentChrome();
+        Shown += (_, _) =>
+        {
+            _toolsWindow.ShowTools();
+            _paletteWindow.ShowPalette();
+            _canvas.FitToWindow();
+        };
+    }
+
+    private DocumentTab? ActiveTab => _documentTabs.SelectedTab?.Tag as DocumentTab;
+
+    private void WireEvents()
+    {
+        _statusBar.ZoomRequested += (_, args) => _canvas.SetZoom(args.Zoom);
+        _statusBar.ZoomToggleRequested += (_, _) => _canvas.ToggleFitToWindow();
+        _optionsBar.OptionsChanged += (_, _) => _statusBar.SetToolStatus(_canvas.GetStatusText());
+        _toolsWindow.ToolSelected += (_, _) => SelectTool(_toolsWindow.SelectedTool);
+        _palette.ColorsChanged += (_, _) => SynchronizeCanvasColors();
+        _palette.LoadPaletteRequested += (_, _) => LoadPalette();
+        _palette.SavePaletteRequested += (_, _) => SavePalette();
+        _palette.CreatePaletteRequested += (_, _) => CreatePaletteFromImage();
+        _documentTabs.SelectedIndexChanged += OnDocumentTabsSelected;
+    }
+
+    private void WireCanvasEvents(CanvasControl canvas)
+    {
+        canvas.CursorMoved += (_, _) => OnCanvasCursorMoved(canvas);
+        canvas.ZoomChanged += (_, _) => OnCanvasZoomChanged(canvas);
+        canvas.ToolStatusChanged += (_, _) => OnCanvasToolStatusChanged(canvas);
+        canvas.ColorsChanged += (_, _) =>
+        {
+            _palette.SetColors(canvas.PrimaryColor, canvas.SecondaryColor);
+            SynchronizeCanvasColors();
+        };
+        canvas.TextRequested += (_, args) => OnCanvasTextRequested(canvas, args);
+    }
+
+    private void OnCanvasCursorMoved(CanvasControl canvas)
+    {
+        if (!ReferenceEquals(canvas, _canvas))
+        {
+            return;
+        }
+
+        _statusBar.SetCursor(canvas.CursorPosition);
+        _statusBar.SetToolStatus(canvas.GetStatusText());
+    }
+
+    private void OnCanvasZoomChanged(CanvasControl canvas)
+    {
+        if (ReferenceEquals(canvas, _canvas))
+        {
+            _statusBar.SetZoom(canvas.Zoom);
+        }
+    }
+
+    private void OnCanvasToolStatusChanged(CanvasControl canvas)
+    {
+        if (ReferenceEquals(canvas, _canvas))
+        {
+            _statusBar.SetToolStatus(canvas.GetStatusText());
+        }
+    }
+
+    private void OnCanvasTextRequested(CanvasControl canvas, TextRequestedEventArgs args)
+    {
+        if (!ReferenceEquals(canvas, _canvas))
+        {
+            return;
+        }
+
+        ShowText(args);
+    }
+
+    private void SynchronizeCanvasColors()
+    {
+        foreach (TabPage page in _documentTabs.TabPages)
+        {
+            if (page.Tag is DocumentTab tab)
+            {
+                tab.Canvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
+            }
+        }
+    }
+
+    private void AddDocument(ImageDocument document, DocumentEditor? editor = null)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var page = new TabPage
+        {
+            Name = $"document-{++_nextDocumentId}",
+            ImageKey = AppIcons.Document
+        };
+        var canvas = new CanvasControl(document, _optionsBar.Options) { Dock = DockStyle.Fill };
+        var tab = new DocumentTab(page, canvas, editor ?? new DocumentEditor(document));
+        page.Tag = tab;
+        page.Controls.Add(canvas);
+        _documentTabs.TabPages.Add(page);
+        WireCanvasEvents(canvas);
+        AttachDocument(tab);
+        canvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
+        canvas.SetTool(_selectedTool);
+        UpdateTab(tab);
+
+        _suspendTabEvents = true;
+        try
+        {
+            _documentTabs.SelectedTab = page;
+        }
+        finally
+        {
+            _suspendTabEvents = false;
+        }
+
+        ActivateTab(tab);
+        if (IsHandleCreated)
+        {
+            canvas.FitToWindow();
+        }
+
+    }
+
+    private void ActivateTab(DocumentTab tab)
+    {
+        _canvas = tab.Canvas;
+        _editor = tab.Editor;
+        tab.Canvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
+        SelectTool(_selectedTool);
+        UpdateDocumentChrome();
+        if (tab.Canvas.IsHandleCreated)
+        {
+            tab.Canvas.Focus();
+        }
+    }
+
+    private void SelectDocumentTab(DocumentTab tab)
+    {
+        if (!ReferenceEquals(ActiveTab, tab))
+        {
+            _suspendTabEvents = true;
+            try
+            {
+                _documentTabs.SelectedTab = tab.Page;
+            }
+            finally
+            {
+                _suspendTabEvents = false;
+            }
+        }
+
+        ActivateTab(tab);
+    }
+
+    private void OnDocumentTabsSelected(object? sender, EventArgs e)
+    {
+        if (!_suspendTabEvents && ActiveTab is { } tab)
+        {
+            ActivateTab(tab);
+        }
+    }
+
+    private void CloseDocumentTab(DocumentTab tab)
+    {
+        int index = _documentTabs.TabPages.IndexOf(tab.Page);
+        DetachDocument(tab);
+        _suspendTabEvents = true;
+        try
+        {
+            _documentTabs.TabPages.Remove(tab.Page);
+            tab.Page.Dispose();
+            if (_documentTabs.TabPages.Count == 0)
+            {
+                _suspendTabEvents = false;
+                AddDocument(new ImageDocument(32, 32, Rgba.White));
+                return;
+            }
+
+            _documentTabs.SelectedIndex = Math.Min(index, _documentTabs.TabPages.Count - 1);
+        }
+        finally
+        {
+            _suspendTabEvents = false;
+        }
+
+        if (ActiveTab is { } active)
+        {
+            ActivateTab(active);
+        }
+    }
+
+    private void AttachDocument(DocumentTab tab)
+    {
+        tab.Document.Changed += OnDocumentChanged;
+        tab.Document.SelectionChanged += OnSelectionChanged;
+        tab.Document.DirtyChanged += OnDirtyChanged;
+        tab.Document.FilePathChanged += OnFilePathChanged;
+    }
+
+    private void DetachDocument(DocumentTab tab)
+    {
+        tab.Document.Changed -= OnDocumentChanged;
+        tab.Document.SelectionChanged -= OnSelectionChanged;
+        tab.Document.DirtyChanged -= OnDirtyChanged;
+        tab.Document.FilePathChanged -= OnFilePathChanged;
+    }
+
+    private DocumentTab? FindTab(ImageDocument document)
+    {
+        foreach (TabPage page in _documentTabs.TabPages)
+        {
+            if (page.Tag is DocumentTab tab && ReferenceEquals(tab.Document, document))
+            {
+                return tab;
+            }
+        }
+
+        return null;
+    }
+
+    private static void UpdateTab(DocumentTab tab)
+    {
+        tab.Page.Text = GetTabName(tab) + GetDirtySuffix(tab);
+        tab.Page.ImageKey = GetTabImageKey(tab);
+        tab.Page.ToolTipText = tab.Document.FilePath ?? "Untitled";
+    }
+
+    private static string GetTabName(DocumentTab tab) =>
+        tab.Document.FilePath is { } path ? Path.GetFileName(path) : "Untitled";
+
+    private static string GetDirtySuffix(DocumentTab tab) =>
+        tab.Document.IsDirty ? " *" : string.Empty;
+
+    private static string GetTabImageKey(DocumentTab tab) =>
+        tab.Document.IsDirty ? AppIcons.DirtyDocument : AppIcons.Document;
+
+    private void OnDocumentEvent(object? sender)
+    {
+        if (sender is not ImageDocument document || FindTab(document) is not { } tab)
+        {
+            return;
+        }
+
+        UpdateTab(tab);
+        if (ReferenceEquals(tab, ActiveTab))
+        {
+            UpdateDocumentChrome();
+        }
+    }
+
+    private void OnDocumentChanged(object? sender, EventArgs e) => OnDocumentEvent(sender);
+
+    private void OnSelectionChanged(object? sender, EventArgs e) => OnDocumentEvent(sender);
+
+    private void OnDirtyChanged(object? sender, EventArgs e) => OnDocumentEvent(sender);
+
+    private void OnFilePathChanged(object? sender, EventArgs e) => OnDocumentEvent(sender);
+
+    private void SelectTool(EditorTool tool)
+    {
+        _selectedTool = tool;
+        _canvas.SetTool(tool);
+        _optionsBar.SetTool(tool);
+        _toolsWindow.SelectTool(tool);
+        _statusBar.SetToolStatus(_canvas.GetStatusText());
+    }
+
+    private bool HandleToolShortcut(char shortcut)
+    {
+        List<ToolDefinition> group = ToolCatalog.WithShortcut(shortcut).ToList();
+        if (group.Count == 0)
+        {
+            return false;
+        }
+
+        bool cycle = ShouldCycleShortcut(shortcut);
+        int index = GetShortcutIndex(group, cycle);
+        _lastShortcut = shortcut;
+        _lastShortcutTime = DateTime.UtcNow;
+        SelectTool(group[index].Tool);
+        return true;
+    }
+
+    private bool ShouldCycleShortcut(char shortcut) =>
+        char.ToUpperInvariant(_lastShortcut) == char.ToUpperInvariant(shortcut) &&
+        DateTime.UtcNow - _lastShortcutTime < TimeSpan.FromSeconds(1);
+
+    private int GetShortcutIndex(List<ToolDefinition> group, bool cycle)
+    {
+        int current = group.FindIndex(definition => definition.Tool == _canvas.Tool);
+        if (!cycle || current < 0)
+        {
+            return 0;
+        }
+
+        return (current + 1) % group.Count;
+    }
+
+    private void ToggleToolsWindow()
+    {
+        if (_toolsWindow.Visible)
+        {
+            _toolsWindow.Hide();
+        }
+        else
+        {
+            _toolsWindow.ShowTools();
+        }
+    }
+
+    private void TogglePaletteWindow()
+    {
+        if (_paletteWindow.Visible)
+        {
+            _paletteWindow.Hide();
+        }
+        else
+        {
+            _paletteWindow.ShowPalette();
+        }
+    }
+
+    private void UpdateDocumentChrome()
+    {
+        if (ActiveTab is not { } tab)
+        {
+            return;
+        }
+
+        UpdateTab(tab);
+        string name = tab.Document.FilePath is { } path ? Path.GetFileName(path) : "Untitled";
+        Text = $"SimpleSpriteEditor - {name}{(_canvas.Document.IsDirty ? " *" : string.Empty)}";
+        _statusBar.SetImageSize(_canvas.Document.Pixels.Width, _canvas.Document.Pixels.Height);
+        _statusBar.SetZoom(_canvas.Zoom);
+        _statusBar.SetCursor(_canvas.CursorPosition);
+        _statusBar.SetToolStatus(_canvas.GetStatusText());
+        UpdateMenuState();
+    }
+
+    private static ColorPalette CreateDefaultPalette()
+    {
+        Rgba[] colors =
+        [
+            new(0, 0, 0, 255), new(255, 255, 255, 255), new(128, 128, 128, 255), new(192, 192, 192, 255),
+            new(255, 0, 0, 255), new(255, 128, 0, 255), new(255, 255, 0, 255), new(0, 255, 0, 255),
+            new(0, 255, 255, 255), new(0, 128, 255, 255), new(0, 0, 255, 255), new(128, 0, 255, 255),
+            new(255, 0, 255, 255), new(128, 0, 0, 255), new(128, 64, 0, 255), new(0, 128, 64, 255)
+        ];
+        return new ColorPalette("Default", colors.Select((color, index) =>
+            new PaletteEntry(color, $"Color {index + 1}")));
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (HandleWindowShortcut(keyData))
+        {
+            return true;
+        }
+
+        if (IsTextInputControl())
+        {
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        return HandleRemainingCommandKey(keyData) || base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private bool HandleWindowShortcut(Keys keyData)
+    {
+        if (keyData == Keys.F5)
+        {
+            ToggleToolsWindow();
+            return true;
+        }
+
+        if (keyData == Keys.F4)
+        {
+            TogglePaletteWindow();
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool IsTextInputControl() =>
+        ActiveControl is TextBoxBase or NumericUpDown or ComboBox;
+
+    private bool HandleRemainingCommandKey(Keys keyData)
+    {
+        if (HandleEditShortcut(keyData))
+        {
+            return true;
+        }
+
+        return TryHandleToolShortcut(keyData);
+    }
+
+    private bool HandleEditShortcut(Keys keyData)
+    {
+        if (keyData == Keys.Back)
+        {
+            RunUiAction(() => _editor.FillSelection(_canvas.PrimaryColor));
+            return true;
+        }
+
+        if (keyData == Keys.Enter)
+        {
+            RunUiAction(_editor.Deselect);
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryHandleToolShortcut(Keys keyData)
+    {
+        Keys code = keyData & Keys.KeyCode;
+        Keys modifiers = keyData & (Keys.Control | Keys.Alt | Keys.Shift);
+        if (modifiers != Keys.None)
+        {
+            return false;
+        }
+
+        if (code < Keys.A || code > Keys.Z)
+        {
+            return false;
+        }
+
+        return HandleToolShortcut((char)code);
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (!ConfirmAllDiscardChanges())
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        _toolsWindow.Dispose();
+        _paletteWindow.Dispose();
+        _icons.Dispose();
+        base.OnFormClosing(e);
+    }
+
+    private sealed class DocumentTab(TabPage page, CanvasControl canvas, DocumentEditor editor)
+    {
+        public TabPage Page { get; } = page;
+        public CanvasControl Canvas { get; } = canvas;
+        public DocumentEditor Editor { get; } = editor;
+        public ImageDocument Document => Canvas.Document;
+    }
+}

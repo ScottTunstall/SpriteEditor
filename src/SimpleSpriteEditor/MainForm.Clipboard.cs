@@ -1,0 +1,217 @@
+using SimpleSpriteEditor.Core.Geometry;
+using SimpleSpriteEditor.Core.Imaging;
+using SimpleSpriteEditor.Core.Selection;
+using SimpleSpriteEditor.Infrastructure;
+
+namespace SimpleSpriteEditor;
+
+public sealed partial class MainForm
+{
+    private void Cut()
+    {
+        Copy();
+        RunUiAction(_editor.EraseSelection);
+    }
+
+    private void Copy()
+    {
+        RunUiAction(() =>
+        {
+            PixelBuffer? buffer = CreateSelectionBuffer();
+            if (buffer is null)
+            {
+                return;
+            }
+
+            using var bitmap = ImageFileService.ToBitmap(buffer);
+            Clipboard.SetImage(bitmap);
+        });
+    }
+
+    private void Paste()
+    {
+        RunUiAction(() =>
+        {
+            PixelBuffer? clipboard = ReadClipboardImage();
+            if (clipboard is null)
+            {
+                return;
+            }
+
+            ImageDocument document = _canvas.Document;
+            PixelPoint location = GetPasteLocation(document, clipboard);
+            location = EnlargeDocumentIfRequested(document, clipboard, location);
+            _editor.Paste(clipboard, location);
+        });
+    }
+
+    private static PixelPoint GetPasteLocation(ImageDocument document, PixelBuffer clipboard) =>
+        new(
+            (document.Pixels.Width - clipboard.Width) / 2,
+            (document.Pixels.Height - clipboard.Height) / 2);
+
+    private PixelPoint EnlargeDocumentIfRequested(
+        ImageDocument document,
+        PixelBuffer clipboard,
+        PixelPoint location)
+    {
+        if (!IsOversized(document, clipboard))
+        {
+            return location;
+        }
+
+        DialogResult enlarge = MessageBox.Show(
+            this,
+            "The pasted image is larger than the canvas. Enlarge the canvas?",
+            "Paste",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
+        if (enlarge != DialogResult.Yes)
+        {
+            return location;
+        }
+
+        return EnlargeDocument(document, clipboard);
+    }
+
+    private static bool IsOversized(ImageDocument document, PixelBuffer clipboard) =>
+        clipboard.Width > document.Pixels.Width || clipboard.Height > document.Pixels.Height;
+
+    private static PixelPoint EnlargeDocument(ImageDocument document, PixelBuffer clipboard)
+    {
+        int width = Math.Max(document.Pixels.Width, clipboard.Width);
+        int height = Math.Max(document.Pixels.Height, clipboard.Height);
+        PixelBuffer enlarged = ImageTransforms.CanvasSize(
+            document.Pixels,
+            width,
+            height,
+            CanvasAnchor.TopLeft);
+        document.Execute(transaction =>
+        {
+            transaction.ReplacePixels(enlarged);
+            transaction.SetSelection(null);
+        });
+        return new PixelPoint((width - clipboard.Width) / 2, (height - clipboard.Height) / 2);
+    }
+
+    private void PasteIntoNewImage()
+    {
+        RunUiAction(() =>
+        {
+            PixelBuffer? clipboard = ReadClipboardImage();
+            if (clipboard is null)
+            {
+                return;
+            }
+
+            var document = new ImageDocument(clipboard.Width, clipboard.Height, Rgba.Transparent);
+            document.Execute(transaction => transaction.ReplacePixels(clipboard));
+            AddDocument(document);
+        });
+    }
+
+    private void CopySelectionShape()
+    {
+        RunUiAction(() =>
+        {
+            SelectionMask? selection = _canvas.Document.Selection;
+            if (selection is null || selection.Count == 0)
+            {
+                throw new InvalidOperationException("Select an area before copying its shape.");
+            }
+
+            Clipboard.SetText(SelectionShapeSerializer.Serialize(selection));
+        });
+    }
+
+    private void PasteSelectionShape(SelectionCombineMode mode)
+    {
+        RunUiAction(() =>
+        {
+            if (!Clipboard.ContainsText())
+            {
+                return;
+            }
+
+            SelectionMask selection = SelectionShapeSerializer.Deserialize(
+                Clipboard.GetText(),
+                _canvas.Document.Pixels.Width,
+                _canvas.Document.Pixels.Height);
+            _editor.SetSelection(selection, mode);
+        });
+    }
+
+    private PixelBuffer? CreateSelectionBuffer()
+    {
+        ImageDocument document = _canvas.Document;
+        SelectionMask? selection = document.Selection;
+        PixelRectangle bounds = GetCopyBounds(document, selection);
+        if (bounds.IsEmpty)
+        {
+            return null;
+        }
+
+        var buffer = new PixelBuffer(bounds.Width, bounds.Height);
+        CopySelectionBuffer(document, selection, bounds, buffer);
+        return buffer;
+    }
+
+    private static PixelRectangle GetCopyBounds(ImageDocument document, SelectionMask? selection) =>
+        selection?.GetBounds() ??
+        new PixelRectangle(0, 0, document.Pixels.Width, document.Pixels.Height);
+
+    private static void CopySelectionBuffer(
+        ImageDocument document,
+        SelectionMask? selection,
+        PixelRectangle bounds,
+        PixelBuffer buffer)
+    {
+        for (int y = 0; y < bounds.Height; y++)
+        {
+            CopySelectionRow(document, selection, bounds, buffer, y);
+        }
+    }
+
+    private static void CopySelectionRow(
+        ImageDocument document,
+        SelectionMask? selection,
+        PixelRectangle bounds,
+        PixelBuffer buffer,
+        int y)
+    {
+        for (int x = 0; x < bounds.Width; x++)
+        {
+            CopySelectionPixel(document, selection, bounds, buffer, x, y);
+        }
+    }
+
+    private static void CopySelectionPixel(
+        ImageDocument document,
+        SelectionMask? selection,
+        PixelRectangle bounds,
+        PixelBuffer buffer,
+        int x,
+        int y)
+    {
+        var source = new PixelPoint(bounds.X + x, bounds.Y + y);
+        buffer[x, y] = GetCopyPixel(document, selection, source);
+    }
+
+    private static Rgba GetCopyPixel(ImageDocument document, SelectionMask? selection, PixelPoint source) =>
+        selection is null || selection.Contains(source)
+            ? document.Pixels[source.X, source.Y]
+            : Rgba.Transparent;
+
+    private static PixelBuffer? ReadClipboardImage()
+    {
+        if (!Clipboard.ContainsImage())
+        {
+            return null;
+        }
+
+        using var image = Clipboard.GetImage() ??
+            throw new InvalidOperationException("The clipboard did not contain a readable image.");
+        using var bitmap = new Bitmap(image);
+        return ImageFileService.ToBuffer(bitmap);
+    }
+}

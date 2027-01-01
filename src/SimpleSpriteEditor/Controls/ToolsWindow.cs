@@ -1,0 +1,180 @@
+namespace SimpleSpriteEditor.Controls;
+
+/// <summary>A floating, two-column tool palette with reference icons and hover tooltips.</summary>
+public sealed class ToolsWindow : Form
+{
+    private static readonly EditorTool[] DisplayOrder =
+    [
+        EditorTool.RectangleSelect, EditorTool.MovePixels,
+        EditorTool.LassoSelect, EditorTool.MoveSelection,
+        EditorTool.EllipseSelect, EditorTool.Zoom,
+        EditorTool.MagicWand, EditorTool.Pan,
+        EditorTool.PaintBucket, EditorTool.Gradient,
+        EditorTool.Paintbrush, EditorTool.Eraser,
+        EditorTool.Pencil, EditorTool.ColorPicker,
+        EditorTool.CloneStamp, EditorTool.Recolor,
+        EditorTool.Text, EditorTool.Line,
+        EditorTool.Shapes
+    ];
+
+    private readonly TableLayoutPanel _grid = new();
+    private readonly ToolTip _toolTip = new();
+    private readonly ToolIconSet _icons = new();
+    private readonly Dictionary<EditorTool, Button> _buttons = new();
+
+    public ToolsWindow()
+    {
+        InitializeForm();
+        InitializeGrid();
+        CreateToolButtons();
+        Controls.Add(_grid);
+        SelectTool(EditorTool.Paintbrush);
+    }
+
+    private void InitializeForm()
+    {
+        Text = "Tools";
+        StartPosition = FormStartPosition.Manual;
+        ClientSize = new Size(64, 284);
+        MinimumSize = new Size(64, 200);
+        ShowInTaskbar = false;
+        MinimizeBox = false;
+        MaximizeBox = false;
+        FormBorderStyle = FormBorderStyle.SizableToolWindow;
+        BackColor = Color.White;
+    }
+
+    private void InitializeGrid()
+    {
+        _grid.Dock = DockStyle.Fill;
+        _grid.BackColor = Color.White;
+        _grid.Padding = new Padding(2);
+        _grid.ColumnCount = 2;
+        _grid.RowCount = (DisplayOrder.Length + 1) / 2;
+        _grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 28));
+        _grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 28));
+        for (int row = 0; row < _grid.RowCount; row++)
+        {
+            _grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+        }
+    }
+
+    private void CreateToolButtons()
+    {
+        for (int index = 0; index < DisplayOrder.Length; index++)
+        {
+            EditorTool tool = DisplayOrder[index];
+            Button button = CreateToolButton(tool);
+            WireToolButton(button, tool);
+            AddToolButton(button, tool, index);
+            _buttons.Add(tool, button);
+        }
+    }
+
+    private Button CreateToolButton(EditorTool tool)
+    {
+        ToolDefinition definition = ToolCatalog.Get(tool);
+        var button = new Button
+        {
+            Width = GetButtonWidth(tool),
+            Height = 26,
+            Margin = new Padding(1),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.White,
+            Image = _icons.GetImage(tool),
+            Text = string.Empty,
+            AccessibleName = $"{definition.Name} ({definition.Shortcut})",
+            Tag = tool,
+            Cursor = Cursors.Hand,
+            ImageAlign = ContentAlignment.MiddleCenter,
+            TextAlign = ContentAlignment.MiddleCenter,
+            TextImageRelation = TextImageRelation.Overlay,
+            Padding = Padding.Empty
+        };
+        button.FlatAppearance.BorderSize = 0;
+        button.FlatAppearance.MouseOverBackColor = Color.FromArgb(230, 240, 250);
+        _toolTip.SetToolTip(button, $"{definition.Name} ({definition.Shortcut})\n{definition.Help}");
+        return button;
+    }
+
+    private static int GetButtonWidth(EditorTool tool) =>
+        tool == EditorTool.Shapes ? 54 : 26;
+
+    private void WireToolButton(Button button, EditorTool tool)
+    {
+        button.Click += (_, _) =>
+        {
+            SelectTool(tool);
+            NotifyToolSelected();
+        };
+    }
+
+    private void AddToolButton(Button button, EditorTool tool, int index)
+    {
+        int row = index / 2;
+        int column = index % 2;
+        if (tool == EditorTool.Shapes)
+        {
+            _grid.SetColumnSpan(button, 2);
+            _grid.Controls.Add(button, 0, row);
+        }
+        else
+        {
+            _grid.Controls.Add(button, column, row);
+        }
+    }
+
+    private void NotifyToolSelected() => ToolSelected?.Invoke(this, EventArgs.Empty);
+
+    public EditorTool SelectedTool { get; private set; } = EditorTool.Paintbrush;
+    public event EventHandler? ToolSelected;
+
+    public void SelectTool(EditorTool tool)
+    {
+        SelectedTool = tool;
+        foreach ((EditorTool candidate, Button button) in _buttons)
+        {
+            bool selected = candidate == tool;
+            button.BackColor = selected ? Color.FromArgb(210, 230, 250) : Color.White;
+        }
+    }
+
+    public void ShowTools()
+    {
+        if (!Visible)
+        {
+            if (Owner is { } owner)
+            {
+                Location = new Point(
+                    Math.Max(0, owner.Right - Width - 20),
+                    owner.Top + 150);
+            }
+
+            Show();
+        }
+
+        BringToFront();
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+
+        base.OnFormClosing(e);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            _toolTip.Dispose();
+            _icons.Dispose();
+        }
+    }
+}

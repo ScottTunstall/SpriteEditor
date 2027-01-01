@@ -1,0 +1,149 @@
+using SimpleSpriteEditor.Core.Imaging;
+using SimpleSpriteEditor.Core.Selection;
+
+namespace SimpleSpriteEditor.Controls;
+
+/// <summary>The paint.net-like options strip for the active tool.</summary>
+public sealed class ToolOptionsBar : ToolStrip
+{
+    private readonly ToolOptions _options = new();
+    private readonly ToolStripLabel _brushLabel;
+    private readonly ToolStripControlHost _brushHost;
+    private readonly ToolStripLabel _toleranceLabel;
+    private readonly ToolStripControlHost _toleranceHost;
+    private readonly ToolStripLabel _shapeLabel;
+    private readonly ToolStripControlHost _shapeHost;
+    private readonly ToolStripLabel _filledLabel;
+    private readonly ToolStripControlHost _filledHost;
+    private readonly ToolStripLabel _contiguousLabel;
+    private readonly ToolStripControlHost _contiguousHost;
+    private readonly ToolStripLabel _recolorLabel;
+    private readonly ToolStripControlHost _recolorHost;
+
+    public ToolOptionsBar()
+    {
+        GripStyle = ToolStripGripStyle.Hidden;
+        Padding = new Padding(4);
+
+        var brush = new NumericUpDown
+        {
+            Minimum = 1,
+            Maximum = 256,
+            Width = 52,
+            Value = _options.BrushSize
+        };
+        brush.ValueChanged += (_, _) =>
+        {
+            _options.BrushSize = (int)brush.Value;
+            NotifyOptionsChanged();
+        };
+        _brushLabel = new ToolStripLabel("Brush size");
+        _brushHost = new ToolStripControlHost(brush);
+
+        var tolerance = new NumericUpDown
+        {
+            Minimum = 0,
+            Maximum = 255,
+            Width = 52,
+            Value = _options.Tolerance
+        };
+        tolerance.ValueChanged += (_, _) =>
+        {
+            _options.Tolerance = (int)tolerance.Value;
+            NotifyOptionsChanged();
+        };
+        _toleranceLabel = new ToolStripLabel("Tolerance");
+        _toleranceHost = new ToolStripControlHost(tolerance);
+
+        var shape = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Width = 90
+        };
+        shape.Items.AddRange("Rectangle", "Ellipse");
+        shape.SelectedIndex = 0;
+        shape.SelectedIndexChanged += (_, _) =>
+        {
+            _options.Shape = GetShape(shape.SelectedIndex);
+            NotifyOptionsChanged();
+        };
+        _shapeLabel = new ToolStripLabel("Shape");
+        _shapeHost = new ToolStripControlHost(shape);
+
+        var filled = new CheckBox { Text = "Filled", Checked = _options.Filled, AutoSize = true };
+        filled.CheckedChanged += (_, _) =>
+        {
+            _options.Filled = filled.Checked;
+            NotifyOptionsChanged();
+        };
+        _filledLabel = new ToolStripLabel("Fill");
+        _filledHost = new ToolStripControlHost(filled);
+
+        var contiguous = new CheckBox { Text = "Contiguous", Checked = _options.Contiguous, AutoSize = true };
+        contiguous.CheckedChanged += (_, _) =>
+        {
+            _options.Contiguous = contiguous.Checked;
+            NotifyOptionsChanged();
+        };
+        _contiguousLabel = new ToolStripLabel("Wand");
+        _contiguousHost = new ToolStripControlHost(contiguous);
+
+        var recolor = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Width = 145
+        };
+        recolor.Items.AddRange("Sampling once", "Sampling secondary color");
+        recolor.SelectedIndex = 0;
+        recolor.SelectedIndexChanged += (_, _) =>
+        {
+            _options.RecolorSampling = GetRecolorMode(recolor.SelectedIndex);
+            NotifyOptionsChanged();
+        };
+        _recolorLabel = new ToolStripLabel("Recolor");
+        _recolorHost = new ToolStripControlHost(recolor);
+
+        Items.AddRange(
+            _brushLabel, _brushHost,
+            new ToolStripSeparator(),
+            _toleranceLabel, _toleranceHost,
+            _shapeLabel, _shapeHost,
+            _filledLabel, _filledHost,
+            _contiguousLabel, _contiguousHost,
+            _recolorLabel, _recolorHost
+        );
+        SetTool(EditorTool.Paintbrush);
+    }
+
+    private void NotifyOptionsChanged() => OptionsChanged?.Invoke(this, EventArgs.Empty);
+
+    private static EditorShapeKind GetShape(int selectedIndex) =>
+        selectedIndex == 1 ? EditorShapeKind.Ellipse : EditorShapeKind.Rectangle;
+
+    private static RecolorMode GetRecolorMode(int selectedIndex) =>
+        selectedIndex == 1 ? RecolorMode.SamplingSecondaryColor : RecolorMode.SamplingOnce;
+
+    public ToolOptions Options => _options;
+    public event EventHandler? OptionsChanged;
+
+    public void SetTool(EditorTool tool)
+    {
+        bool brush = tool is EditorTool.Paintbrush or EditorTool.Line or EditorTool.Shapes or EditorTool.CloneStamp;
+        bool tolerance = tool is EditorTool.MagicWand or EditorTool.PaintBucket or EditorTool.Recolor;
+        bool shape = tool == EditorTool.Shapes;
+        bool recolor = tool == EditorTool.Recolor;
+        bool contiguous = tool is EditorTool.MagicWand or EditorTool.PaintBucket;
+        _brushLabel.Visible = brush;
+        _brushHost.Visible = brush;
+        _toleranceLabel.Visible = tolerance;
+        _toleranceHost.Visible = tolerance;
+        _shapeLabel.Visible = shape;
+        _shapeHost.Visible = shape;
+        _filledLabel.Visible = shape;
+        _filledHost.Visible = shape;
+        _contiguousLabel.Visible = contiguous;
+        _contiguousHost.Visible = contiguous;
+        _recolorLabel.Visible = recolor;
+        _recolorHost.Visible = recolor;
+    }
+}

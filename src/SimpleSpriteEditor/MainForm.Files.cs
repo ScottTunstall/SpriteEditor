@@ -1,0 +1,358 @@
+using System.Drawing.Printing;
+using SimpleSpriteEditor.Core.Imaging;
+using SimpleSpriteEditor.Core.Palettes;
+using SimpleSpriteEditor.Dialogs;
+using SimpleSpriteEditor.Infrastructure;
+
+namespace SimpleSpriteEditor;
+
+public sealed partial class MainForm
+{
+    private void NewImage()
+    {
+        int defaultWidth = 32;
+        int defaultHeight = 32;
+        if (Clipboard.ContainsImage())
+        {
+            using var clipboardImage = Clipboard.GetImage();
+            if (clipboardImage is not null)
+            {
+                defaultWidth = Math.Clamp(clipboardImage.Width, 1, 16384);
+                defaultHeight = Math.Clamp(clipboardImage.Height, 1, 16384);
+            }
+        }
+
+        using var dialog = new NewImageDialog(defaultWidth, defaultHeight);
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        AddDocument(new ImageDocument(dialog.ImageWidth, dialog.ImageHeight, dialog.Background));
+    }
+
+    private void OpenImage()
+    {
+        using var dialog = new OpenFileDialog();
+        dialog.Title = "Open image";
+        dialog.Filter = ImageFileService.OpenFilter;
+        dialog.CheckFileExists = true;
+        dialog.Multiselect = false;
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        OpenFile(dialog.FileName);
+    }
+
+    private void OpenRecentFile(string path) => OpenFile(path);
+
+    private void OpenFile(string path)
+    {
+        RunUiAction(() =>
+        {
+            PixelBuffer buffer = ImageFileService.Load(path);
+            ImageDocument document = ImageDocument.FromBuffer(buffer);
+            document.MarkSaved(path);
+            AddDocument(document);
+            _recentFiles.Add(path);
+            RefreshRecentFiles();
+        });
+    }
+
+    private bool SaveCurrent()
+    {
+        string? path = _canvas.Document.FilePath;
+        return path is null ? SaveCurrentAs() : SaveToPath(path);
+    }
+
+    private bool SaveCurrentAs()
+    {
+        using var dialog = new SaveFileDialog();
+        dialog.Title = "Save image";
+        dialog.Filter = "PNG image|*.png|BMP image|*.bmp|JPEG image|*.jpg;*.jpeg";
+        dialog.FilterIndex = 1;
+        dialog.DefaultExt = "png";
+        dialog.AddExtension = true;
+        dialog.OverwritePrompt = true;
+        dialog.FileName = _canvas.Document.FilePath is { } path ? Path.GetFileName(path) : "sprite.png";
+        return dialog.ShowDialog(this) == DialogResult.OK && SaveToPath(dialog.FileName);
+    }
+
+    private void SaveAll()
+    {
+        DocumentTab? original = ActiveTab;
+        List<DocumentTab> dirtyTabs = GetDirtyTabs();
+        try
+        {
+            SaveDirtyTabs(dirtyTabs);
+        }
+        finally
+        {
+            RestoreOriginalTab(original);
+        }
+    }
+
+    private List<DocumentTab> GetDirtyTabs()
+    {
+        var dirtyTabs = new List<DocumentTab>();
+        foreach (TabPage page in _documentTabs.TabPages)
+        {
+            if (page.Tag is DocumentTab { Document.IsDirty: true } tab)
+            {
+                dirtyTabs.Add(tab);
+            }
+        }
+
+        return dirtyTabs;
+    }
+
+    private void SaveDirtyTabs(IEnumerable<DocumentTab> dirtyTabs)
+    {
+        foreach (DocumentTab tab in dirtyTabs)
+        {
+            SelectDocumentTab(tab);
+            if (!SaveCurrent())
+            {
+                return;
+            }
+        }
+    }
+
+    private void RestoreOriginalTab(DocumentTab? original)
+    {
+        if (original is null)
+        {
+            return;
+        }
+
+        if (FindTab(original.Document) is { } current)
+        {
+            SelectDocumentTab(current);
+        }
+    }
+
+    private bool SaveToPath(string path)
+    {
+        try
+        {
+            ImageFileService.Save(path, _canvas.Document.Pixels);
+            _canvas.Document.MarkSaved(path);
+            _recentFiles.Add(path);
+            RefreshRecentFiles();
+            UpdateDocumentChrome();
+            return true;
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception);
+            return false;
+        }
+    }
+
+    private void CloseImage()
+    {
+        if (ActiveTab is not { } tab || !ConfirmDiscardChanges())
+        {
+            return;
+        }
+
+        CloseDocumentTab(tab);
+    }
+
+    private bool ConfirmAllDiscardChanges() =>
+        GetDocumentTabs().All(ConfirmTabDiscardChanges);
+
+    private List<DocumentTab> GetDocumentTabs()
+    {
+        var tabs = new List<DocumentTab>();
+        foreach (TabPage page in _documentTabs.TabPages)
+        {
+            if (page.Tag is DocumentTab tab)
+            {
+                tabs.Add(tab);
+            }
+        }
+
+        return tabs;
+    }
+
+    private bool ConfirmTabDiscardChanges(DocumentTab tab)
+    {
+        if (!tab.Document.IsDirty)
+        {
+            return true;
+        }
+
+        SelectDocumentTab(tab);
+        return ConfirmDiscardChanges();
+    }
+
+    private bool ConfirmDiscardChanges()
+    {
+        if (!_canvas.Document.IsDirty)
+        {
+            return true;
+        }
+
+        DialogResult result = MessageBox.Show(
+            this,
+            "The image has unsaved changes. Save them before continuing?",
+            "Unsaved changes",
+            MessageBoxButtons.YesNoCancel,
+            MessageBoxIcon.Warning);
+        if (result == DialogResult.Cancel)
+        {
+            return false;
+        }
+
+        return result == DialogResult.No || SaveCurrent();
+    }
+
+    private void PrintCurrent()
+    {
+        try
+        {
+            using var job = new PrintJob(_canvas.Document.Pixels);
+            job.Print(this);
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception);
+        }
+    }
+
+    private void LoadPalette()
+    {
+        using var dialog = new OpenFileDialog();
+        dialog.Title = "Load palette";
+        dialog.Filter = "Palettes and images|*.gpl;*.pal;*.col;*.png;*.bmp;*.jpg;*.jpeg;*.gif;*.tif;*.tiff|GIMP palette|*.gpl|JASC palette|*.pal|Animator Pro palette|*.col|PNG image|*.png";
+        dialog.CheckFileExists = true;
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        string path = dialog.FileName;
+        RunUiAction(() => _palette.SetPalette(ImageFileService.LoadPalette(path)));
+    }
+
+    private void SavePalette()
+    {
+        ColorPalette? currentPalette = _palette.Palette;
+        if (currentPalette is null)
+        {
+            return;
+        }
+
+        ColorPalette palette = currentPalette;
+        using var dialog = new SaveFileDialog();
+        dialog.Title = "Save palette";
+        dialog.Filter = "GIMP palette|*.gpl|JASC palette|*.pal";
+        dialog.FilterIndex = 1;
+        dialog.DefaultExt = "gpl";
+        dialog.AddExtension = true;
+        dialog.OverwritePrompt = true;
+        dialog.FileName = "palette.gpl";
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+        {
+            string path = dialog.FileName;
+            RunUiAction(() => ImageFileService.SavePalette(path, palette));
+        }
+    }
+
+    private void CreatePaletteFromImage()
+    {
+        RunUiAction(() => _palette.SetPalette(PaletteReader.FromPixels(_canvas.Document.Pixels)));
+    }
+
+    private void ShowResizeDialog()
+    {
+        using var dialog = new ResizeDialog(_canvas.Document.Pixels.Width, _canvas.Document.Pixels.Height);
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+        {
+            int width = dialog.ImageWidth;
+            int height = dialog.ImageHeight;
+            RunUiAction(() => _editor.Resize(width, height));
+        }
+    }
+
+    private void ShowCanvasSizeDialog()
+    {
+        using var dialog = new CanvasSizeDialog(_canvas.Document.Pixels.Width, _canvas.Document.Pixels.Height);
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+        {
+            int width = dialog.ImageWidth;
+            int height = dialog.ImageHeight;
+            var anchor = dialog.SelectedAnchor;
+            RunUiAction(() => _editor.CanvasSize(width, height, anchor));
+        }
+    }
+
+    private void RunUiAction(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception);
+        }
+    }
+
+    private void ShowError(Exception exception) =>
+        MessageBox.Show(this, exception.Message, "SimpleSpriteEditor", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+    private sealed class PrintJob : IDisposable
+    {
+        private readonly PrintDocument _document = new();
+        private readonly Bitmap _bitmap;
+
+        public PrintJob(PixelBuffer pixels)
+        {
+            _bitmap = ImageFileService.ToBitmap(pixels);
+            _document.PrintPage += OnPrintPage;
+        }
+
+        public void Print(IWin32Window owner)
+        {
+            using var dialog = new PrintDialog();
+            dialog.Document = _document;
+            if (dialog.ShowDialog(owner) == DialogResult.OK)
+            {
+                _document.Print();
+            }
+        }
+
+        private void OnPrintPage(object? sender, PrintPageEventArgs args)
+        {
+            if (args.Graphics is not { } graphics)
+            {
+                args.HasMorePages = false;
+                return;
+            }
+
+            graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+            graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+            Rectangle bounds = args.MarginBounds;
+            double scale = Math.Min((double)bounds.Width / _bitmap.Width, (double)bounds.Height / _bitmap.Height);
+            int width = Math.Max(1, (int)(_bitmap.Width * scale));
+            int height = Math.Max(1, (int)(_bitmap.Height * scale));
+            var destination = new Rectangle(
+                bounds.X + (bounds.Width - width) / 2,
+                bounds.Y + (bounds.Height - height) / 2,
+                width,
+                height);
+            graphics.DrawImage(_bitmap, destination);
+            args.HasMorePages = false;
+        }
+
+        public void Dispose()
+        {
+            _bitmap.Dispose();
+            _document.Dispose();
+        }
+    }
+}
