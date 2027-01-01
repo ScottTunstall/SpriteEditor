@@ -5,13 +5,13 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSpriteEditor.Core", "src\SimpleSpriteEditor.Core\SimpleSpriteEditor.Core.csproj", "{AA9DDA22-05D8-4920-9C86-4A69B742C3EE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpriteEditor.Core", "src\SpriteEditor.Core\SpriteEditor.Core.csproj", "{AA9DDA22-05D8-4920-9C86-4A69B742C3EE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSpriteEditor", "src\SimpleSpriteEditor\SimpleSpriteEditor.csproj", "{D9B576EB-FB0D-488E-BBA3-8B5014DA73AB}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpriteEditor", "src\SpriteEditor\SpriteEditor.csproj", "{D9B576EB-FB0D-488E-BBA3-8B5014DA73AB}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSpriteEditor.Core.Tests", "tests\SimpleSpriteEditor.Core.Tests\SimpleSpriteEditor.Core.Tests.csproj", "{F9CC6C74-EEC7-4AE8-91E4-2793F093CE7E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpriteEditor.Core.Tests", "tests\SpriteEditor.Core.Tests\SpriteEditor.Core.Tests.csproj", "{F9CC6C74-EEC7-4AE8-91E4-2793F093CE7E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

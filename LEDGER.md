@@ -1,4 +1,4 @@
-# SimpleSpriteEditor — Implementation Ledger
+# SpriteEditor — Implementation Ledger
 
 ## Purpose
 
@@ -92,18 +92,18 @@ The initial simple-editor implementation does not attempt scanner/WIA acquisitio
 
 ```text
 LEDGER.md
-SimpleSpriteEditor.sln
+SpriteEditor.sln
 global.json
 .gitignore
 src/
-  SimpleSpriteEditor.Core/       # net10.0 domain and application services
+  SpriteEditor.Core/       # net10.0-windows domain and application services
     Geometry/                  # rectangles, points, selection shapes
     Imaging/                   # RGBA buffer, image document, transforms
     Selection/                 # selection mask and shape operations
     History/                   # undo/redo commands and snapshots
     Palettes/                  # palette model and parsers
     Applications/              # edit/view/image commands (UI-independent)
-  SimpleSpriteEditor/          # net10.0-windows WinForms presentation
+  SpriteEditor/          # net10.0-windows WinForms presentation
     Program.cs                 # composition root and application startup
     MainForm.cs                # tabbed documents, menus, chrome, and command wiring
     Controls/                  # canvas, document tabs, icons, tools, palette, status bar
@@ -112,7 +112,11 @@ src/
     Infrastructure/            # image codecs and recent-file settings
     Properties/                # project resources if needed
 tests/
-  SimpleSpriteEditor.Core.Tests/ # focused domain/application tests
+  SpriteEditor.Core.Tests/ # focused domain/application tests
+setup/
+  SpriteEditor.iss         # Windows Inno Setup installer
+  Build-Setup.ps1          # Windows-only Release build and ISCC invocation
+  README.md                # Windows setup build and installation instructions
 ```
 
 The core project has no WinForms dependency. The Windows project contains only presentation and platform adapters. The `Program` composition root constructs the core services and injects them into the form.
@@ -168,23 +172,25 @@ The core project has no WinForms dependency. The Windows project contains only p
 ### Saved refactoring state
 
 - First refactoring batch completed in:
-  - `src/SimpleSpriteEditor.Core/Imaging/PixelBuffer.cs`
-  - `src/SimpleSpriteEditor.Core/Imaging/PixelPainter.cs`
-  - `src/SimpleSpriteEditor.Core/Imaging/Rasterizer.cs`
-  - `src/SimpleSpriteEditor.Core/History/DocumentSnapshot.cs`
-  - `src/SimpleSpriteEditor.Core/Imaging/ImageDocument.cs`
-  - `src/SimpleSpriteEditor.Core/Applications/DocumentEditor.cs`
+  - `src/SpriteEditor.Core/Imaging/PixelBuffer.cs`
+  - `src/SpriteEditor.Core/Imaging/PixelPainter.cs`
+  - `src/SpriteEditor.Core/Imaging/Rasterizer.cs`
+  - `src/SpriteEditor.Core/History/DocumentSnapshot.cs`
+  - `src/SpriteEditor.Core/Imaging/ImageDocument.cs`
+  - `src/SpriteEditor.Core/Applications/DocumentEditor.cs`
 - The build after that batch reduced the reported violations from **31 methods to 20**, with no new helper-method violations reported.
 - Additional refactors completed in:
-  - `src/SimpleSpriteEditor.Core/Imaging/ImageTransforms.cs` — `Resize`, `CanvasSize`, and move/copy helpers.
-  - `src/SimpleSpriteEditor.Core/Palettes/PaletteReader.cs` — GPL, PAL, COL, and image-palette helpers.
-  - `src/SimpleSpriteEditor.Core/Selection/SelectionMask.cs` — predicates, bounds, combine operations, and validation helpers.
-  - `src/SimpleSpriteEditor.Core/Selection/SelectionShapeSerializer.cs` — serialization and shape/cell deserialization helpers.
+  - `src/SpriteEditor.Core/Imaging/ImageTransforms.cs` — `Resize`, `CanvasSize`, and move/copy helpers.
+  - `src/SpriteEditor.Core/Palettes/PaletteReader.cs` — GPL, PAL, COL, and image-palette helpers.
+  - `src/SpriteEditor.Core/Selection/SelectionMask.cs` — predicates, bounds, combine operations, and validation helpers.
+  - `src/SpriteEditor.Core/Selection/SelectionShapeSerializer.cs` — serialization and shape/cell deserialization helpers.
 - The remaining core and UI refactors were also completed and verified.
 
-### Final verification
+### Verification history
 
 - `dotnet build SpriteEditor.sln --no-restore` succeeded with **0 warnings and 0 errors**.
-- `dotnet test tests/SimpleSpriteEditor.Core.Tests/SimpleSpriteEditor.Core.Tests.csproj --no-restore` passed **16/16 tests**.
+- `dotnet test tests/SpriteEditor.Core.Tests/SpriteEditor.Core.Tests.csproj --no-restore` passed **16/16 tests**.
 - `SonarAnalyzer.CSharp` 10.38.0.16364 is installed solution-wide through `Directory.Build.props`.
 - The complexity limit remains **4**; no `CA1502` suppressions or threshold changes were introduced.
+- The application, tests, and installer are Windows-only. The setup script must be run on Windows with the .NET 10 SDK and Inno Setup.
+- The final Windows-only retarget and setup files were not built or run in this Linux environment; their project paths, XML, installer settings, and Release-build command were checked statically.

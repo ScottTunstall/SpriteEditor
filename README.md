@@ -1,21 +1,31 @@
-# SimpleSpriteEditor
+# SpriteEditor
 
 A single-layer, pixel-art-oriented graphics editor built with C#, Windows Forms, and .NET 10.
 
 ## Build and run
 
-Requirements: Windows and the .NET 10 SDK.
+Requirements: Windows 10/11 (x64) and the .NET 10 SDK. WinForms does not run on Linux.
 
 ```powershell
-dotnet restore SimpleSpriteEditor.sln
-dotnet run --project src/SimpleSpriteEditor/SimpleSpriteEditor.csproj
+dotnet restore SpriteEditor.sln
+dotnet run --project src/SpriteEditor/SpriteEditor.csproj
 ```
 
 Run the core tests with:
 
 ```powershell
-dotnet test tests/SimpleSpriteEditor.Core.Tests/SimpleSpriteEditor.Core.Tests.csproj
+dotnet test tests/SpriteEditor.Core.Tests/SpriteEditor.Core.Tests.csproj
 ```
+
+## Windows installer
+
+The Windows-only Inno Setup project is in `setup/`. Build it from Windows PowerShell with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup\Build-Setup.ps1
+```
+
+The build script always compiles `SpriteEditor.sln` in **Release** configuration. The installer lets the user choose the destination folder and offers an optional .NET 10 Desktop Runtime download/install task. See `setup/README.md` for details.
 
 ## Included
 
