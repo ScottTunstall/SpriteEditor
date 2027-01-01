@@ -5,6 +5,10 @@ namespace SpriteEditor.Core.Imaging;
 /// <summary>Integer-only rasterization primitives. No anti-aliasing is performed.</summary>
 public static class Rasterizer
 {
+    /// <summary>Returns the pixels along a line using whole-pixel steps.</summary>
+    /// <param name="start">The point where the line starts.</param>
+    /// <param name="end">The point where the line ends.</param>
+    /// <returns>The pixels along the line, including both endpoints.</returns>
     public static IEnumerable<PixelPoint> Line(PixelPoint start, PixelPoint end)
     {
         int x = start.X;

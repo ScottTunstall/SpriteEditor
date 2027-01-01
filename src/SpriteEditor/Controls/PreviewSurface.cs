@@ -6,6 +6,7 @@ public sealed class PreviewSurface : Panel
     private CanvasControl? _canvas;
     private EditorTool _tool;
 
+    /// <summary>Creates the read-only preview surface.</summary>
     public PreviewSurface()
     {
         AutoScroll = true;
@@ -35,12 +36,17 @@ public sealed class PreviewSurface : Panel
         ShowCursor(ToolCursorState.Normal);
     }
 
+    /// <summary>Shows the preview at actual pixel size.</summary>
     public void ActualSize() => SetZoom(1, ViewCenter);
 
+    /// <summary>Increases the preview magnification.</summary>
     public void ZoomIn() => StepZoom(1, ViewCenter);
 
+    /// <summary>Decreases the preview magnification.</summary>
     public void ZoomOut() => StepZoom(-1, ViewCenter);
 
+    /// <summary>Draws the current image and border in the preview.</summary>
+    /// <param name="e">The paint event data.</param>
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
@@ -55,6 +61,8 @@ public sealed class PreviewSurface : Panel
         e.Graphics.DrawRectangle(border, bounds.X - 1, bounds.Y - 1, bounds.Width + 1, bounds.Height + 1);
     }
 
+    /// <summary>Zooms the preview when Ctrl is held during a mouse-wheel event.</summary>
+    /// <param name="e">The mouse event data.</param>
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         if ((ModifierKeys & Keys.Control) != Keys.Control)
@@ -71,18 +79,24 @@ public sealed class PreviewSurface : Panel
         StepZoom(Math.Sign(e.Delta), e.Location);
     }
 
+    /// <summary>Shows the pressed tool cursor when the preview mouse button is pressed.</summary>
+    /// <param name="e">The mouse event data.</param>
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
         ShowCursor(e.Button == MouseButtons.Right ? ToolCursorState.PressedRight : ToolCursorState.Pressed);
     }
 
+    /// <summary>Restores the normal tool cursor when the preview mouse button is released.</summary>
+    /// <param name="e">The mouse event data.</param>
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
         ShowCursor(ToolCursorState.Normal);
     }
 
+    /// <summary>Changes the preview zoom for a zoom-tool click.</summary>
+    /// <param name="e">The mouse event data.</param>
     protected override void OnMouseClick(MouseEventArgs e)
     {
         base.OnMouseClick(e);
@@ -143,6 +157,9 @@ public sealed class PreviewSurface : Panel
         ZoomChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Refreshes the preview when the canvas image changes.</summary>
+    /// <param name="sender">The canvas that raised the event.</param>
+    /// <param name="e">The event data.</param>
     private void OnCanvasInvalidated(object? sender, EventArgs e) => RefreshView();
 
     private void RefreshView()

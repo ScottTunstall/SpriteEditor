@@ -7,11 +7,18 @@ public sealed class PixelBuffer
 {
     private readonly Rgba[] _pixels;
 
+    /// <summary>Creates an empty pixel buffer with transparent pixels.</summary>
+    /// <param name="width">The number of pixels across the buffer.</param>
+    /// <param name="height">The number of pixels down the buffer.</param>
     public PixelBuffer(int width, int height)
         : this(width, height, Rgba.Transparent)
     {
     }
 
+    /// <summary>Creates a pixel buffer and fills it with one color.</summary>
+    /// <param name="width">The number of pixels across the buffer.</param>
+    /// <param name="height">The number of pixels down the buffer.</param>
+    /// <param name="fill">The color used to fill the buffer.</param>
     public PixelBuffer(int width, int height, Rgba fill)
     {
         if (width <= 0)
@@ -42,8 +49,12 @@ public sealed class PixelBuffer
 
     public ReadOnlySpan<Rgba> Span => _pixels;
 
+    /// <summary>Returns a copy of the pixels in row order.</summary>
+    /// <returns>A new array containing the pixel values.</returns>
     public Rgba[] ToArray() => (Rgba[])_pixels.Clone();
 
+    /// <summary>Creates an independent copy of the buffer.</summary>
+    /// <returns>A copy with the same dimensions and pixels.</returns>
     public PixelBuffer Clone()
     {
         var clone = new PixelBuffer(Width, Height);
@@ -51,6 +62,8 @@ public sealed class PixelBuffer
         return clone;
     }
 
+    /// <summary>Replaces the pixels in this buffer with pixels from another buffer.</summary>
+    /// <param name="source">The buffer to copy pixels from.</param>
     public void CopyFrom(PixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -64,6 +77,9 @@ public sealed class PixelBuffer
 
     private void Fill(Rgba color) => Array.Fill(_pixels, color);
 
+    /// <summary>Checks whether a point is inside the buffer.</summary>
+    /// <param name="point">The point to check.</param>
+    /// <returns>true when the point is inside the buffer; otherwise, false.</returns>
     public bool Contains(PixelPoint point) =>
         point.X >= 0 && point.X < Width && point.Y >= 0 && point.Y < Height;
 

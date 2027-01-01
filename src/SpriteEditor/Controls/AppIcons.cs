@@ -17,6 +17,8 @@ public static class AppIcons
     public const string Copy = "copy";
     public const string Paste = "paste";
 
+    /// <summary>Adds the application's icons to an image list.</summary>
+    /// <param name="images">The image list that will contain the icons.</param>
     public static void AddTo(ImageList images)
     {
         Add(images, Document, CreateDocument(false));

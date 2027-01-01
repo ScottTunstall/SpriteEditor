@@ -1,0 +1,42 @@
+namespace SpriteEditor.Controls;
+
+/// <summary>Provides display information for the available tools.</summary>
+public static class ToolCatalog
+{
+    private static IReadOnlyList<ToolDefinition> All { get; } = Array.AsReadOnly<ToolDefinition>([
+
+        new ToolDefinition(EditorTool.RectangleSelect, "Rectangle Select", "S", "Drag a rectangle. Shift constrains a square; Ctrl/Alt modify the selection."),
+        new ToolDefinition(EditorTool.LassoSelect, "Lasso Select", "S twice", "Drag a freeform selection; it closes back to the start."),
+        new ToolDefinition(EditorTool.EllipseSelect, "Ellipse Select", "S three times", "Drag an ellipse. Shift constrains a circle."),
+        new ToolDefinition(EditorTool.MagicWand, "Magic Wand", "S four times", "Click a connected color region. Shift selects all matching colors."),
+        new ToolDefinition(EditorTool.MovePixels, "Move Pixels", "M", "Drag to move pixels; Ctrl copies. Arrow keys nudge by one pixel."),
+        new ToolDefinition(EditorTool.MoveSelection, "Move Selection", "M twice", "Drag to move only the selection outline."),
+        new ToolDefinition(EditorTool.Zoom, "Zoom", "Z", "Left-click zooms in, right-click zooms out, or drag a rectangle."),
+        new ToolDefinition(EditorTool.Pan, "Pan", "H", "Drag to pan. Hold Space with any tool to pan temporarily."),
+        new ToolDefinition(EditorTool.PaintBucket, "Paint Bucket", "F", "Click to fill a similar connected color. Shift fills globally."),
+        new ToolDefinition(EditorTool.Gradient, "Gradient", "G", "Drag from the primary to the secondary color."),
+        new ToolDefinition(EditorTool.Paintbrush, "Paintbrush", "B", "Drag to paint with a hard brush. Left/right choose primary/secondary."),
+        new ToolDefinition(EditorTool.Eraser, "Eraser", "E", "Drag to erase to transparency."),
+        new ToolDefinition(EditorTool.Pencil, "Pencil", "P", "Draw an exact one-pixel line."),
+        new ToolDefinition(EditorTool.ColorPicker, "Color Picker", "K", "Left-click samples primary; right-click samples secondary."),
+        new ToolDefinition(EditorTool.CloneStamp, "Clone Stamp", "L", "Ctrl+click a source, then drag to clone pixels."),
+        new ToolDefinition(EditorTool.Recolor, "Recolor", "R", "Drag to replace a clicked color. Choose sampling mode and tolerance in the tool bar."),
+        new ToolDefinition(EditorTool.Text, "Text", "T", "Click to enter text; it is rasterized as hard-edged pixels when finished."),
+        new ToolDefinition(EditorTool.Line, "Line / Curve", "O", "Drag a line. Shift constrains it to 15-degree angles."),
+        new ToolDefinition(EditorTool.Shapes, "Shapes", "O twice", "Drag a rectangle or ellipse. Choose filled/outline in the tool bar.")
+    ]);
+
+    /// <summary>Finds the display information for a tool.</summary>
+    /// <param name="tool">The tool to find.</param>
+    /// <returns>The tool's name, shortcut, and help text.</returns>
+    public static ToolDefinition Get(EditorTool tool) =>
+        All.Single(definition => definition.Tool == tool);
+
+    /// <summary>Finds tools whose shortcuts begin with a character.</summary>
+    /// <param name="shortcut">The first character of the shortcut.</param>
+    /// <returns>The matching tool definitions.</returns>
+    public static IEnumerable<ToolDefinition> WithShortcut(char shortcut) =>
+        All.Where(definition => definition.Shortcut.StartsWith(
+            shortcut.ToString(),
+            StringComparison.OrdinalIgnoreCase));
+}

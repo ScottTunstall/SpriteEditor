@@ -1,5 +1,6 @@
 namespace SpriteEditor.Dialogs;
 
+/// <summary>Asks the user for text and font settings.</summary>
 public sealed class TextInputDialog : Form
 {
     private readonly TextBox _text = new();
@@ -8,6 +9,7 @@ public sealed class TextInputDialog : Form
     private readonly CheckBox _bold = new();
     private readonly CheckBox _italic = new();
 
+    /// <summary>Creates the text-input dialog.</summary>
     public TextInputDialog()
     {
         Text = "Text";

@@ -2,12 +2,16 @@ using SpriteEditor.Core.Imaging;
 
 namespace SpriteEditor.Dialogs;
 
+/// <summary>Asks the user for the size and background of a new image.</summary>
 public sealed class NewImageDialog : Form
 {
     private readonly NumericUpDown _width = new();
     private readonly NumericUpDown _height = new();
     private readonly ComboBox _background = new();
 
+    /// <summary>Creates the new-image dialog.</summary>
+    /// <param name="defaultWidth">The initial image width.</param>
+    /// <param name="defaultHeight">The initial image height.</param>
     public NewImageDialog(int defaultWidth = 32, int defaultHeight = 32)
     {
         Text = "New Image";
@@ -91,6 +95,7 @@ public sealed class NewImageDialog : Form
     }
 }
 
+/// <summary>Asks the user for new image dimensions.</summary>
 public sealed class ResizeDialog : Form
 {
     private readonly NumericUpDown _width = new();
@@ -100,6 +105,9 @@ public sealed class ResizeDialog : Form
     private readonly int _originalHeight;
     private bool _updating;
 
+    /// <summary>Creates the resize dialog using the current image dimensions.</summary>
+    /// <param name="currentWidth">The current image width.</param>
+    /// <param name="currentHeight">The current image height.</param>
     public ResizeDialog(int currentWidth, int currentHeight)
     {
         _originalWidth = currentWidth;
@@ -213,12 +221,16 @@ public sealed class ResizeDialog : Form
     }
 }
 
+/// <summary>Asks the user for new canvas dimensions and an anchor position.</summary>
 public sealed class CanvasSizeDialog : Form
 {
     private readonly NumericUpDown _width = new();
     private readonly NumericUpDown _height = new();
     private readonly ComboBox _anchor = new();
 
+    /// <summary>Creates the canvas-size dialog using the current image dimensions.</summary>
+    /// <param name="currentWidth">The current image width.</param>
+    /// <param name="currentHeight">The current image height.</param>
     public CanvasSizeDialog(int currentWidth, int currentHeight)
     {
         Text = "Canvas Size";

@@ -1,12 +1,11 @@
-using SpriteEditor.Core.Imaging;
-
 namespace SpriteEditor.Core.Palettes;
-
-public sealed record PaletteEntry(Rgba Color, string Name);
 
 /// <summary>An immutable, ordered collection of palette colors.</summary>
 public sealed class ColorPalette
 {
+    /// <summary>Creates a palette containing the supplied colors.</summary>
+    /// <param name="name">The name of the palette.</param>
+    /// <param name="entries">The colors to include in the palette.</param>
     public ColorPalette(string? name, IEnumerable<PaletteEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);

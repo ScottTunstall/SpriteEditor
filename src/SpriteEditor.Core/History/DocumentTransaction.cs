@@ -13,24 +13,32 @@ public sealed class DocumentTransaction : IDisposable
     public PixelBuffer Pixels => CurrentDocument.Pixels;
     public SelectionMask? Selection => CurrentDocument.Selection;
 
+    /// <summary>Changes the selection used by the image.</summary>
+    /// <param name="selection">The new selection, or null to clear the selection.</param>
     public void SetSelection(SelectionMask? selection) => CurrentDocument.SetSelection(selection);
 
+    /// <summary>Replaces the pixels used by the image.</summary>
+    /// <param name="pixels">The new pixels.</param>
     public void ReplacePixels(PixelBuffer pixels) => CurrentDocument.ReplacePixels(pixels);
 
+    /// <summary>Notifies listeners that the image has changed.</summary>
     public void NotifyChanged() => CurrentDocument.NotifyChanged();
 
+    /// <summary>Saves the changes as one undoable action.</summary>
     public void Commit()
     {
         ImageDocument document = TakeDocument();
         document.CommitTransaction();
     }
 
+    /// <summary>Discards the changes made during the transaction.</summary>
     public void Cancel()
     {
         ImageDocument document = TakeDocument();
         document.CancelTransaction();
     }
 
+    /// <summary>Cancels the transaction if it has not been completed.</summary>
     public void Dispose()
     {
         if (_document is not null)

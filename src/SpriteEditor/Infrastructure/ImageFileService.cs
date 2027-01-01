@@ -13,6 +13,9 @@ public static class ImageFileService
     public const string OpenFilter =
         "Images|*.png;*.bmp;*.jpg;*.jpeg;*.gif;*.tif;*.tiff|All supported images|*.png;*.bmp;*.jpg;*.jpeg;*.gif;*.tif;*.tiff";
 
+    /// <summary>Loads an image file into a pixel buffer.</summary>
+    /// <param name="path">The image file to open.</param>
+    /// <returns>The pixels read from the file.</returns>
     public static PixelBuffer Load(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -23,6 +26,9 @@ public static class ImageFileService
         return ToBuffer(bitmap);
     }
 
+    /// <summary>Saves a pixel buffer as an image file.</summary>
+    /// <param name="path">The destination file.</param>
+    /// <param name="buffer">The pixels to save.</param>
     public static void Save(string path, PixelBuffer buffer)
     {
         ArgumentNullException.ThrowIfNull(buffer);
@@ -49,6 +55,9 @@ public static class ImageFileService
         bitmap.Save(path, extension == ".png" ? ImageFormat.Png : ImageFormat.Bmp);
     }
 
+    /// <summary>Loads a palette from a palette file or an image.</summary>
+    /// <param name="path">The palette or image file to open.</param>
+    /// <returns>The palette read from the file.</returns>
     public static CoreColorPalette LoadPalette(string path)
     {
         string extension = Path.GetExtension(path).ToLowerInvariant();
@@ -61,6 +70,9 @@ public static class ImageFileService
         };
     }
 
+    /// <summary>Saves a palette to a supported palette file.</summary>
+    /// <param name="path">The destination palette file.</param>
+    /// <param name="palette">The palette to save.</param>
     public static void SavePalette(string path, CoreColorPalette palette)
     {
         ArgumentNullException.ThrowIfNull(palette);

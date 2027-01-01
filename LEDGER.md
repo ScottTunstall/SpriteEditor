@@ -9,6 +9,9 @@ Build a small, maintainable, pixel-art-oriented graphics editor with C#, Windows
 - Target .NET 10 and enable nullable reference types and implicit usings.
 - Enforce warnings-as-errors solution-wide through `Directory.Build.props`: all compiler/analyzer warnings and MSBuild warnings are errors (`WarningsAsErrors=*`), including for future projects.
 - Use C# conventions consistently: PascalCase types/methods, camelCase parameters/local variables, descriptive names, and file-scoped namespaces.
+- Name unit tests `Should_(action)_When_(condition)` and separate arrange, act, and assert with `// arrange`, `// act`, and `// assert` comments.
+- Document every public method and named event handler with plain-English XML documentation.
+- Inject factory interfaces with a `Create()` method at module boundaries; reuse the abstraction instead of using delegates or creating a separate interface for each consumer.
 - Keep business rules independent of WinForms. Domain and application services must not create controls, dialogs, or Windows message loops.
 - Prefer small, cohesive classes with one responsibility. Use interfaces at module boundaries and constructor injection rather than service locators or global mutable state.
 - Follow SOLID where it improves the design; do not introduce abstraction solely for its own sake.
@@ -156,7 +159,7 @@ The core project has no WinForms dependency. The Windows project contains only p
 - [x] Solution build completed with zero warnings/errors.
 - [x] Roslynator.Analyzers 5.1.1 installed in the core, WinForms, and test projects; analyzer-enabled rebuild and tests passed.
 - [x] Solution-wide warnings-as-errors policy added and verified through restore, rebuild, and tests.
-- [x] Core automated tests completed (16 tests passing).
+- [x] Core automated tests completed (56 tests passing).
 - [x] Windows startup smoke check completed; interactive file/edit smoke testing remains a manual Windows step.
 - [x] Multi-document add/switch/close and floating-tool-icon smoke tests completed with a temporary WinForms harness.
 - [x] Zoom-to-window initial, repeated-fit, and resize measurements passed.

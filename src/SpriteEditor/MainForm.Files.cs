@@ -321,12 +321,16 @@ public sealed partial class MainForm
         private readonly PrintDocument _document = new();
         private readonly Bitmap _bitmap;
 
+        /// <summary>Creates a print job for an image.</summary>
+        /// <param name="pixels">The pixels to print.</param>
         public PrintJob(PixelBuffer pixels)
         {
             _bitmap = ImageFileService.ToBitmap(pixels);
             _document.PrintPage += OnPrintPage;
         }
 
+        /// <summary>Shows the print dialog and prints the image when the user confirms.</summary>
+        /// <param name="owner">The window that owns the print dialog.</param>
         public void Print(IWin32Window owner)
         {
             using var dialog = new PrintDialog();
@@ -337,6 +341,9 @@ public sealed partial class MainForm
             }
         }
 
+        /// <summary>Draws the image on the current print page.</summary>
+        /// <param name="sender">The print document that raised the event.</param>
+        /// <param name="args">The print page layout and graphics.</param>
         private void OnPrintPage(object? sender, PrintPageEventArgs args)
         {
             if (args.Graphics is not { } graphics)
@@ -360,6 +367,7 @@ public sealed partial class MainForm
             args.HasMorePages = false;
         }
 
+        /// <summary>Releases the resources used by the print job.</summary>
         public void Dispose()
         {
             _bitmap.Dispose();

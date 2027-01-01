@@ -3,6 +3,10 @@ namespace SpriteEditor.Controls;
 /// <summary>Top window row with the main menu on the left, window buttons on the right, and the document tabs between.</summary>
 public sealed class MenuTabRow : TableLayoutPanel
 {
+    /// <summary>Creates the row containing the menu, document tabs, and window buttons.</summary>
+    /// <param name="menu">The main menu.</param>
+    /// <param name="tabs">The document tab strip.</param>
+    /// <param name="windowButtons">The buttons that show or hide windows.</param>
     public MenuTabRow(MenuStrip menu, DocumentTabControl tabs, params WindowToggleButton[] windowButtons)
     {
         ArgumentNullException.ThrowIfNull(menu);

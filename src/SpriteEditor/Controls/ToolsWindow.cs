@@ -25,6 +25,7 @@ public sealed class ToolsWindow : Form
     private readonly Dictionary<EditorTool, Button> _buttons = new();
     private bool _placed;
 
+    /// <summary>Creates the floating tool palette.</summary>
     public ToolsWindow()
     {
         InitializeForm();
@@ -132,6 +133,8 @@ public sealed class ToolsWindow : Form
     public EditorTool SelectedTool { get; private set; } = EditorTool.Paintbrush;
     public event EventHandler? ToolSelected;
 
+    /// <summary>Highlights the button for the chosen tool.</summary>
+    /// <param name="tool">The tool to select.</param>
     public void SelectTool(EditorTool tool)
     {
         SelectedTool = tool;
@@ -142,6 +145,7 @@ public sealed class ToolsWindow : Form
         }
     }
 
+    /// <summary>Shows the tool palette and brings it to the front.</summary>
     public void ShowTools()
     {
         if (!_placed)
@@ -171,6 +175,8 @@ public sealed class ToolsWindow : Form
         _placed = true;
     }
 
+    /// <summary>Hides the tools window instead of closing it when the user closes it.</summary>
+    /// <param name="e">The form closing event data.</param>
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (e.CloseReason == CloseReason.UserClosing)

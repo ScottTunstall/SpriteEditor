@@ -3,6 +3,8 @@ namespace SpriteEditor.Controls;
 /// <summary>An owned floating palette toolbar, independent of the canvas layout.</summary>
 public sealed class PaletteWindow : Form
 {
+    /// <summary>Creates a floating window containing a palette panel.</summary>
+    /// <param name="palette">The palette controls to display.</param>
     public PaletteWindow(PalettePanel palette)
     {
         ArgumentNullException.ThrowIfNull(palette);
@@ -25,6 +27,7 @@ public sealed class PaletteWindow : Form
         ClientSize = new Size(225, 500);
     }
 
+    /// <summary>Shows the palette window and brings it to the front.</summary>
     public void ShowPalette()
     {
         if (!Visible)
@@ -35,6 +38,8 @@ public sealed class PaletteWindow : Form
         BringToFront();
     }
 
+    /// <summary>Hides the palette window instead of closing it when the user closes it.</summary>
+    /// <param name="e">The form closing event data.</param>
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (e.CloseReason == CloseReason.UserClosing)

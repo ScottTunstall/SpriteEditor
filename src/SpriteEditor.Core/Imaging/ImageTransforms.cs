@@ -3,22 +3,13 @@ using SpriteEditor.Core.Selection;
 
 namespace SpriteEditor.Core.Imaging;
 
-public enum CanvasAnchor
-{
-    TopLeft,
-    Top,
-    TopRight,
-    Left,
-    Center,
-    Right,
-    BottomLeft,
-    Bottom,
-    BottomRight
-}
-
 /// <summary>Pure pixel transformations. Every operation returns a new buffer.</summary>
 public static class ImageTransforms
 {
+    /// <summary>Copies the part of an image inside a rectangle.</summary>
+    /// <param name="source">The image to crop.</param>
+    /// <param name="rectangle">The area to keep.</param>
+    /// <returns>A new image containing the cropped area.</returns>
     public static PixelBuffer Crop(PixelBuffer source, PixelRectangle rectangle)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -40,6 +31,11 @@ public static class ImageTransforms
         return result;
     }
 
+    /// <summary>Changes the size of an image without smoothing its pixels.</summary>
+    /// <param name="source">The image to resize.</param>
+    /// <param name="width">The new number of pixels across the image.</param>
+    /// <param name="height">The new number of pixels down the image.</param>
+    /// <returns>A new image with the requested dimensions.</returns>
     public static PixelBuffer Resize(PixelBuffer source, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -71,6 +67,12 @@ public static class ImageTransforms
         }
     }
 
+    /// <summary>Adds or removes space around an image while keeping the chosen anchor in place.</summary>
+    /// <param name="source">The image to place on the new canvas.</param>
+    /// <param name="width">The new number of pixels across the canvas.</param>
+    /// <param name="height">The new number of pixels down the canvas.</param>
+    /// <param name="anchor">The position that keeps the existing image anchored.</param>
+    /// <returns>A new image with the requested canvas dimensions.</returns>
     public static PixelBuffer CanvasSize(
         PixelBuffer source,
         int width,
@@ -79,6 +81,10 @@ public static class ImageTransforms
     {
         ArgumentNullException.ThrowIfNull(source);
         ValidateDimensions(width, height);
+        if (!Enum.IsDefined(typeof(CanvasAnchor), anchor))
+        {
+            throw new ArgumentOutOfRangeException(nameof(anchor));
+        }
 
         // CanvasAnchor values are arranged in a 3×3 grid: left/center/right and top/middle/bottom.
         int offsetX = GetAnchorOffset((int)anchor % 3, width - source.Width);
@@ -126,6 +132,9 @@ public static class ImageTransforms
         }
     }
 
+    /// <summary>Flips an image from left to right.</summary>
+    /// <param name="source">The image to flip.</param>
+    /// <returns>A new flipped image.</returns>
     public static PixelBuffer FlipHorizontal(PixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -141,6 +150,9 @@ public static class ImageTransforms
         return result;
     }
 
+    /// <summary>Flips an image from top to bottom.</summary>
+    /// <param name="source">The image to flip.</param>
+    /// <returns>A new flipped image.</returns>
     public static PixelBuffer FlipVertical(PixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -156,6 +168,9 @@ public static class ImageTransforms
         return result;
     }
 
+    /// <summary>Turns an image a quarter turn to the right.</summary>
+    /// <param name="source">The image to rotate.</param>
+    /// <returns>A new rotated image.</returns>
     public static PixelBuffer Rotate90Clockwise(PixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -171,6 +186,9 @@ public static class ImageTransforms
         return result;
     }
 
+    /// <summary>Turns an image a quarter turn to the left.</summary>
+    /// <param name="source">The image to rotate.</param>
+    /// <returns>A new rotated image.</returns>
     public static PixelBuffer Rotate90CounterClockwise(PixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -186,6 +204,9 @@ public static class ImageTransforms
         return result;
     }
 
+    /// <summary>Turns an image halfway around.</summary>
+    /// <param name="source">The image to rotate.</param>
+    /// <returns>A new rotated image.</returns>
     public static PixelBuffer Rotate180(PixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -201,6 +222,13 @@ public static class ImageTransforms
         return result;
     }
 
+    /// <summary>Moves selected pixels, or all pixels, to a new position.</summary>
+    /// <param name="source">The image containing the pixels to move.</param>
+    /// <param name="selection">The pixels to move, or null to move the whole image.</param>
+    /// <param name="deltaX">The horizontal distance to move the pixels.</param>
+    /// <param name="deltaY">The vertical distance to move the pixels.</param>
+    /// <param name="copy">true to leave the original pixels in place; false to clear them.</param>
+    /// <returns>A new image containing the moved pixels.</returns>
     public static PixelBuffer MovePixels(
         PixelBuffer source,
         SelectionMask? selection,

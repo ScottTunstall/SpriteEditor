@@ -12,6 +12,7 @@ public sealed class PalettePanel : UserControl
     private readonly Button _secondaryButton;
     private readonly Label _nameLabel = new();
 
+    /// <summary>Creates the palette swatches and color controls.</summary>
     public PalettePanel()
     {
         Dock = DockStyle.Fill;
@@ -83,6 +84,8 @@ public sealed class PalettePanel : UserControl
     public event EventHandler? SavePaletteRequested;
     public event EventHandler? CreatePaletteRequested;
 
+    /// <summary>Replaces the swatches with the colors in a palette.</summary>
+    /// <param name="palette">The palette to display.</param>
     public void SetPalette(ColorPalette palette)
     {
         Palette = palette ?? throw new ArgumentNullException(nameof(palette));
@@ -146,6 +149,9 @@ public sealed class PalettePanel : UserControl
 
     private void NotifyColorsChanged() => ColorsChanged?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>Sets the primary and secondary drawing colors.</summary>
+    /// <param name="primary">The color used by the left mouse button.</param>
+    /// <param name="secondary">The color used by the right mouse button.</param>
     public void SetColors(Rgba primary, Rgba secondary)
     {
         PrimaryColor = primary;
@@ -228,6 +234,8 @@ public sealed class PalettePanel : UserControl
     {
         public Rgba Color { get; } = color;
 
+        /// <summary>Draws a palette color swatch.</summary>
+        /// <param name="e">The paint event data.</param>
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);

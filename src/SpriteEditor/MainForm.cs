@@ -6,6 +6,7 @@ using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor;
 
+/// <summary>The main window that coordinates documents, tools, and editor commands.</summary>
 public sealed partial class MainForm : Form
 {
     private static readonly Dictionary<Keys, int> TabShortcutOffsets = new()
@@ -17,6 +18,7 @@ public sealed partial class MainForm : Form
     };
 
     private DocumentEditor _editor = null!;
+    private readonly IDocumentEditorFactory _editorFactory;
     private CanvasControl _canvas = null!;
     private readonly DocumentTabControl _documentTabs;
     private readonly Panel _canvasHost;
@@ -38,8 +40,12 @@ public sealed partial class MainForm : Form
     private bool _splitPositioned;
     private int _nextDocumentId;
 
-    public MainForm(ImageDocument document, DocumentEditor editor)
+    /// <summary>Creates the main editor window for an image and its editing commands.</summary>
+    /// <param name="document">The image shown when the window opens.</param>
+    /// <param name="editorFactory">The factory used to create editing commands for each document.</param>
+    public MainForm(ImageDocument document, IDocumentEditorFactory editorFactory)
     {
+        _editorFactory = editorFactory ?? throw new ArgumentNullException(nameof(editorFactory));
         _recentFiles = new RecentFilesStore();
         _recentPalettes = new RecentFilesStore(fileName: "recent-palettes.json");
         Text = "SpriteEditor";
@@ -78,7 +84,7 @@ public sealed partial class MainForm : Form
         Controls.Add(_toolBar);
 
         _palette.SetPalette(CreateDefaultPalette());
-        AddDocument(document, editor);
+        AddDocument(document);
         BuildMenus();
         BuildToolBar();
         WireEvents();
@@ -124,6 +130,8 @@ public sealed partial class MainForm : Form
         canvas.TextRequested += (_, args) => OnCanvasTextRequested(canvas, args);
     }
 
+    /// <summary>Updates the status bar when the active canvas cursor moves.</summary>
+    /// <param name="canvas">The canvas that raised the event.</param>
     private void OnCanvasCursorMoved(CanvasControl canvas)
     {
         if (!ReferenceEquals(canvas, _canvas))
@@ -135,6 +143,8 @@ public sealed partial class MainForm : Form
         _statusBar.SetToolStatus(canvas.GetStatusText());
     }
 
+    /// <summary>Updates the zoom display when the active canvas zoom changes.</summary>
+    /// <param name="canvas">The canvas that raised the event.</param>
     private void OnCanvasZoomChanged(CanvasControl canvas)
     {
         if (ReferenceEquals(canvas, _canvas))
@@ -143,6 +153,8 @@ public sealed partial class MainForm : Form
         }
     }
 
+    /// <summary>Updates the tool help when the active canvas status changes.</summary>
+    /// <param name="canvas">The canvas that raised the event.</param>
     private void OnCanvasToolStatusChanged(CanvasControl canvas)
     {
         if (ReferenceEquals(canvas, _canvas))
@@ -151,6 +163,9 @@ public sealed partial class MainForm : Form
         }
     }
 
+    /// <summary>Shows the text editor requested by the active canvas.</summary>
+    /// <param name="canvas">The canvas that raised the event.</param>
+    /// <param name="args">The location and color mode for the text request.</param>
     private void OnCanvasTextRequested(CanvasControl canvas, TextRequestedEventArgs args)
     {
         if (!ReferenceEquals(canvas, _canvas))
@@ -172,16 +187,18 @@ public sealed partial class MainForm : Form
         }
     }
 
-    private void AddDocument(ImageDocument document, DocumentEditor? editor = null)
+    private void AddDocument(ImageDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
+        DocumentEditor editor = _editorFactory.Create(document) ??
+            throw new InvalidOperationException("The editor factory returned no commands.");
         var page = new TabPage
         {
             Name = $"document-{++_nextDocumentId}",
             ImageKey = AppIcons.Document
         };
-        var canvas = new CanvasControl(document, _optionsBar.Options) { Dock = DockStyle.Fill };
-        var tab = new DocumentTab(page, canvas, editor ?? new DocumentEditor(document));
+        var canvas = new CanvasControl(document, editor, _optionsBar.Options) { Dock = DockStyle.Fill };
+        var tab = new DocumentTab(page, canvas, editor);
         page.Tag = tab;
         _canvasHost.Controls.Add(canvas);
         _documentTabs.TabPages.Add(page);
@@ -266,6 +283,9 @@ public sealed partial class MainForm : Form
         ActivateTab(tab);
     }
 
+    /// <summary>Activates the document represented by the selected tab.</summary>
+    /// <param name="sender">The tab control that raised the event.</param>
+    /// <param name="e">The event data.</param>
     private void OnDocumentTabsSelected(object? sender, EventArgs e)
     {
         if (!_suspendTabEvents && ActiveTab is { } tab)
@@ -348,6 +368,8 @@ public sealed partial class MainForm : Form
     private static string GetTabImageKey(DocumentTab tab) =>
         tab.Document.IsDirty ? AppIcons.DirtyDocument : AppIcons.Document;
 
+    /// <summary>Refreshes window information after a document event.</summary>
+    /// <param name="sender">The document that raised the event.</param>
     private void OnDocumentEvent(object? sender)
     {
         if (sender is not ImageDocument document || FindTab(document) is not { } tab)
@@ -362,12 +384,24 @@ public sealed partial class MainForm : Form
         }
     }
 
+    /// <summary>Handles a document pixel or history change.</summary>
+    /// <param name="sender">The document that raised the event.</param>
+    /// <param name="e">The event data.</param>
     private void OnDocumentChanged(object? sender, EventArgs e) => OnDocumentEvent(sender);
 
+    /// <summary>Handles a document selection change.</summary>
+    /// <param name="sender">The document that raised the event.</param>
+    /// <param name="e">The event data.</param>
     private void OnSelectionChanged(object? sender, EventArgs e) => OnDocumentEvent(sender);
 
+    /// <summary>Handles a document dirty-state change.</summary>
+    /// <param name="sender">The document that raised the event.</param>
+    /// <param name="e">The event data.</param>
     private void OnDirtyChanged(object? sender, EventArgs e) => OnDocumentEvent(sender);
 
+    /// <summary>Handles a document file path change.</summary>
+    /// <param name="sender">The document that raised the event.</param>
+    /// <param name="e">The event data.</param>
     private void OnFilePathChanged(object? sender, EventArgs e) => OnDocumentEvent(sender);
 
     private void SelectTool(EditorTool tool)
@@ -567,6 +601,8 @@ public sealed partial class MainForm : Form
         return HandleToolShortcut((char)code);
     }
 
+    /// <summary>Prompts the user before closing a window with unsaved changes.</summary>
+    /// <param name="e">The form closing event data.</param>
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (!ConfirmAllDiscardChanges())

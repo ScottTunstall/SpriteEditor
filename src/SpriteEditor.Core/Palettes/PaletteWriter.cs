@@ -6,6 +6,9 @@ namespace SpriteEditor.Core.Palettes;
 /// <summary>Writes palettes in interchangeable, documented text formats.</summary>
 public static class PaletteWriter
 {
+    /// <summary>Converts a palette to the GIMP palette text format.</summary>
+    /// <param name="palette">The palette to write.</param>
+    /// <returns>The palette file contents.</returns>
     public static string WriteGpl(ColorPalette palette)
     {
         ArgumentNullException.ThrowIfNull(palette);
@@ -27,6 +30,9 @@ public static class PaletteWriter
         return builder.ToString();
     }
 
+    /// <summary>Converts a palette to the JASC palette text format.</summary>
+    /// <param name="palette">The palette to write.</param>
+    /// <returns>The palette file contents.</returns>
     public static string WritePal(ColorPalette palette)
     {
         ArgumentNullException.ThrowIfNull(palette);

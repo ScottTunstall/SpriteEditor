@@ -7,6 +7,8 @@ namespace SpriteEditor.Controls;
 
 public sealed partial class CanvasControl
 {
+    /// <summary>Starts the active tool or pan operation for a mouse press.</summary>
+    /// <param name="e">The mouse event data.</param>
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
@@ -126,6 +128,8 @@ public sealed partial class CanvasControl
             _activeButton == MouseButtons.Right));
     }
 
+    /// <summary>Updates the cursor, tool preview, or pan position for a mouse move.</summary>
+    /// <param name="e">The mouse event data.</param>
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
@@ -244,6 +248,8 @@ public sealed partial class CanvasControl
         _lastImage = point;
     }
 
+    /// <summary>Completes the active tool or pan operation for a mouse release.</summary>
+    /// <param name="e">The mouse event data.</param>
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
@@ -310,6 +316,8 @@ public sealed partial class CanvasControl
         NotifyToolStatusChanged();
     }
 
+    /// <summary>Clears the cursor position when the pointer leaves the canvas.</summary>
+    /// <param name="e">The event data.</param>
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
@@ -317,6 +325,8 @@ public sealed partial class CanvasControl
         CursorMoved?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Zooms the canvas when Ctrl is held during a mouse-wheel event.</summary>
+    /// <param name="e">The mouse event data.</param>
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);
@@ -333,6 +343,8 @@ public sealed partial class CanvasControl
         }
     }
 
+    /// <summary>Handles tool shortcuts and pan or selection keyboard input.</summary>
+    /// <param name="e">The key event data.</param>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -417,6 +429,8 @@ public sealed partial class CanvasControl
         e.Handled = true;
     }
 
+    /// <summary>Releases the pan key state and refreshes the tool cursor.</summary>
+    /// <param name="e">The key event data.</param>
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);

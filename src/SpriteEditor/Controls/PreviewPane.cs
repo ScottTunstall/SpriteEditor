@@ -6,6 +6,7 @@ public sealed class PreviewPane : Panel
     private readonly PreviewSurface _surface = new() { Dock = DockStyle.Fill };
     private readonly ToolStripButton _zoomLabel;
 
+    /// <summary>Creates the read-only preview pane and its zoom controls.</summary>
     public PreviewPane()
     {
         _zoomLabel = ZoomButton(string.Empty, "Back to actual size", _surface.ActualSize);
@@ -22,8 +23,12 @@ public sealed class PreviewPane : Panel
         ShowZoom();
     }
 
+    /// <summary>Connects the preview to a canvas.</summary>
+    /// <param name="canvas">The canvas to preview.</param>
     public void SetCanvas(CanvasControl canvas) => _surface.SetCanvas(canvas);
 
+    /// <summary>Sets the tool used by the preview's zoom controls.</summary>
+    /// <param name="tool">The active tool.</param>
     public void SetTool(EditorTool tool) => _surface.SetTool(tool);
 
     private static ToolStripButton ZoomButton(string text, string description, Action action)

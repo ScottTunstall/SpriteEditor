@@ -8,6 +8,9 @@ using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor.Controls;
 
+/// <summary>Describes a request to enter text at a location.</summary>
+/// <param name="location">The image location where text should be entered.</param>
+/// <param name="secondary">true when the secondary color should be used.</param>
 public sealed class TextRequestedEventArgs(PixelPoint location, bool secondary) : EventArgs
 {
     public PixelPoint Location { get; } = location;
@@ -60,10 +63,14 @@ public sealed partial class CanvasControl : Control
     private Rectangle _zoomRectangle;
     private PixelPoint? _cursorPosition;
 
-    public CanvasControl(ImageDocument document, ToolOptions options)
+    /// <summary>Creates a canvas for an image, its editing commands, and its tool settings.</summary>
+    /// <param name="document">The image to display and edit.</param>
+    /// <param name="editor">The commands used to edit the image.</param>
+    /// <param name="options">The current tool settings.</param>
+    public CanvasControl(ImageDocument document, DocumentEditor editor, ToolOptions options)
     {
         _document = document ?? throw new ArgumentNullException(nameof(document));
-        _editor = new DocumentEditor(document);
+        _editor = editor ?? throw new ArgumentNullException(nameof(editor));
         Options = options ?? throw new ArgumentNullException(nameof(options));
         SetStyle(
             ControlStyles.OptimizedDoubleBuffer |
@@ -123,6 +130,8 @@ public sealed partial class CanvasControl : Control
 
     public PixelPoint? CursorPosition => _cursorPosition;
 
+    /// <summary>Changes the active editing tool.</summary>
+    /// <param name="tool">The tool to use.</param>
     public void SetTool(EditorTool tool)
     {
         if (_tool == tool)
@@ -137,24 +146,33 @@ public sealed partial class CanvasControl : Control
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Sets the colors used by painting tools.</summary>
+    /// <param name="primary">The primary drawing color.</param>
+    /// <param name="secondary">The secondary drawing color.</param>
     public void SetColors(Rgba primary, Rgba secondary)
     {
         _primaryColor = primary;
         _secondaryColor = secondary;
     }
 
+    /// <summary>Increases the image magnification.</summary>
     public void ZoomIn() => SetZoomCore(NextZoom(_zoom, direction: 1), fit: false);
 
+    /// <summary>Decreases the image magnification.</summary>
     public void ZoomOut() => SetZoomCore(NextZoom(_zoom, direction: -1), fit: false);
 
+    /// <summary>Sets the image magnification.</summary>
+    /// <param name="zoom">The requested magnification, where 1 means actual size.</param>
     public void SetZoom(double zoom) => SetZoomCore(zoom, fit: false);
 
+    /// <summary>Shows the image at its actual pixel size.</summary>
     public void ActualSize()
     {
         _pan = PointF.Empty;
         SetZoomCore(1, fit: false);
     }
 
+    /// <summary>Magnifies or reduces the image to fit the available canvas.</summary>
     public void FitToWindow()
     {
         if (!_fitActive)
@@ -175,6 +193,7 @@ public sealed partial class CanvasControl : Control
         SetZoomCore(fit, fit: true);
     }
 
+    /// <summary>Switches between fitting the window and the previous magnification.</summary>
     public void ToggleFitToWindow()
     {
         if (_fitActive)
@@ -186,6 +205,7 @@ public sealed partial class CanvasControl : Control
         FitToWindow();
     }
 
+    /// <summary>Magnifies the image so the current selection fills the canvas.</summary>
     public void ZoomToSelection()
     {
         PixelRectangle? bounds = GetSelectionBounds();
@@ -211,6 +231,8 @@ public sealed partial class CanvasControl : Control
             (int)Math.Floor((point.Y - origin.Y) / _zoom));
     }
 
+    /// <summary>Builds the text shown in the status bar.</summary>
+    /// <returns>The current tool, cursor, and selection status.</returns>
     public string GetStatusText()
     {
         string coordinates = GetCoordinatesText(_cursorPosition);
@@ -241,6 +263,8 @@ public sealed partial class CanvasControl : Control
     private static string GetSelectionText(SelectionMask? selection) =>
         selection is null ? string.Empty : $" | Selection: {selection.Count} px";
 
+    /// <summary>Fits the image again when the canvas size changes.</summary>
+    /// <param name="e">The event data.</param>
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
@@ -252,6 +276,8 @@ public sealed partial class CanvasControl : Control
         Invalidate();
     }
 
+    /// <summary>Draws the canvas image, selection, grid, rulers, and active operation.</summary>
+    /// <param name="e">The paint event data.</param>
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
@@ -353,6 +379,9 @@ public sealed partial class CanvasControl : Control
         _document.SelectionChanged += OnSelectionChanged;
     }
 
+    /// <summary>Refreshes the canvas when the document image or history changes.</summary>
+    /// <param name="sender">The document that raised the event.</param>
+    /// <param name="e">The event data.</param>
     private void OnDocumentChanged(object? sender, EventArgs e)
     {
         ResetBitmap();
@@ -360,6 +389,9 @@ public sealed partial class CanvasControl : Control
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Refreshes the canvas when the document selection changes.</summary>
+    /// <param name="sender">The document that raised the event.</param>
+    /// <param name="e">The event data.</param>
     private void OnSelectionChanged(object? sender, EventArgs e)
     {
         Invalidate();
@@ -547,6 +579,8 @@ public sealed partial class CanvasControl : Control
         _advancingOutline = false;
     }
 
+    /// <summary>Raises the image-invalidated event when the canvas needs repainting.</summary>
+    /// <param name="e">The invalidate event data.</param>
     protected override void OnInvalidated(InvalidateEventArgs e)
     {
         base.OnInvalidated(e);

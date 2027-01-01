@@ -6,9 +6,12 @@ namespace SpriteEditor.Core.Selection;
 public static class SelectionOutline
 {
     /// <summary>
-    /// Returns closed loops of pixel-corner coordinates, without repeating the first corner at the end.
+    /// Finds the outside edges and hole edges of a selection and joins them into closed loops.
+    /// The loops contain pixel-corner coordinates, and the first corner is not repeated at the end.
     /// Selected pixels lie to the right of the direction of travel.
     /// </summary>
+    /// <param name="selection">The selection whose edges should be traced.</param>
+    /// <returns>The closed loops that make up the selection outline.</returns>
     public static IReadOnlyList<PixelPoint[]> Trace(SelectionMask selection)
     {
         ArgumentNullException.ThrowIfNull(selection);

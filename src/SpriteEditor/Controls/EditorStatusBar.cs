@@ -3,6 +3,8 @@ using SpriteEditor.Core.Geometry;
 
 namespace SpriteEditor.Controls;
 
+/// <summary>Carries a requested magnification.</summary>
+/// <param name="zoom">The requested magnification, where 1 means actual size.</param>
 public sealed class ZoomChangedEventArgs(double zoom) : EventArgs
 {
     public double Zoom { get; } = zoom;
@@ -33,6 +35,7 @@ public sealed class EditorStatusBar : StatusStrip
     };
     private bool _updating;
 
+    /// <summary>Creates the editor status bar.</summary>
     public EditorStatusBar()
     {
         GripStyle = ToolStripGripStyle.Visible;
@@ -56,6 +59,9 @@ public sealed class EditorStatusBar : StatusStrip
         _zoomSlider.ValueChanged += OnZoomSliderValueChanged;
     }
 
+    /// <summary>Handles Enter in the zoom text box and requests the entered magnification.</summary>
+    /// <param name="sender">The zoom text box.</param>
+    /// <param name="args">The key event data.</param>
     private void OnZoomTextKeyDown(object? sender, KeyEventArgs args)
     {
         if (args.KeyCode != Keys.Enter)
@@ -80,9 +86,15 @@ public sealed class EditorStatusBar : StatusStrip
     private static bool TryParsePositiveZoom(string value, out double percent) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out percent) && percent > 0;
 
+    /// <summary>Requests a toggle between fit-to-window and the previous zoom.</summary>
+    /// <param name="sender">The fit button.</param>
+    /// <param name="e">The event data.</param>
     private void OnZoomToggleClick(object? sender, EventArgs e) =>
         ZoomToggleRequested?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>Requests the magnification selected with the zoom slider.</summary>
+    /// <param name="sender">The zoom slider.</param>
+    /// <param name="e">The event data.</param>
     private void OnZoomSliderValueChanged(object? sender, EventArgs e)
     {
         if (!_updating)
@@ -95,14 +107,23 @@ public sealed class EditorStatusBar : StatusStrip
     public event EventHandler? ZoomToggleRequested;
     private double CurrentZoom { get; set; } = 1;
 
+    /// <summary>Shows help or status text for the active tool.</summary>
+    /// <param name="text">The text to display.</param>
     public void SetToolStatus(string text) => _help.Text = text;
 
+    /// <summary>Shows the image dimensions.</summary>
+    /// <param name="width">The image width in pixels.</param>
+    /// <param name="height">The image height in pixels.</param>
     public void SetImageSize(int width, int height) => _imageSize.Text = $"{width} × {height} px";
 
+    /// <summary>Shows the cursor's image coordinates.</summary>
+    /// <param name="point">The cursor position, or null when the cursor is outside the image.</param>
     public void SetCursor(PixelPoint? point) => _cursor.Text = point is { } value
         ? $"{value.X}, {value.Y}"
         : "—, —";
 
+    /// <summary>Shows the current magnification in the zoom controls.</summary>
+    /// <param name="zoom">The current magnification, where 1 means actual size.</param>
     public void SetZoom(double zoom)
     {
         CurrentZoom = zoom;

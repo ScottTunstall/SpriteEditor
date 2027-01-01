@@ -6,6 +6,7 @@ public sealed class ToolIconSet : IDisposable
     private const string ResourcePrefix = "SpriteEditor.Tools.";
     private readonly Dictionary<EditorTool, Bitmap> _images = new();
 
+    /// <summary>Loads all embedded tool icons.</summary>
     public ToolIconSet()
     {
         foreach (EditorTool tool in Enum.GetValues<EditorTool>())
@@ -26,8 +27,12 @@ public sealed class ToolIconSet : IDisposable
         }
     }
 
+    /// <summary>Gets the image for a tool.</summary>
+    /// <param name="tool">The tool whose image is needed.</param>
+    /// <returns>The tool image.</returns>
     public Bitmap GetImage(EditorTool tool) => _images[tool];
 
+    /// <summary>Releases all loaded images.</summary>
     public void Dispose()
     {
         foreach (Bitmap image in _images.Values)

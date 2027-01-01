@@ -15,6 +15,10 @@ public sealed class ImageDocument
     private DocumentSnapshot? _savedSnapshot;
     private bool _dirty;
 
+    /// <summary>Creates a new image filled with the given color.</summary>
+    /// <param name="width">The number of pixels across the image.</param>
+    /// <param name="height">The number of pixels down the image.</param>
+    /// <param name="background">The color used to fill the image.</param>
     public ImageDocument(int width, int height, Rgba background)
     {
         _pixels = new PixelBuffer(width, height, background);
@@ -24,6 +28,7 @@ public sealed class ImageDocument
     private ImageDocument(PixelBuffer pixels, SelectionMask? selection, bool saved)
     {
         _pixels = pixels.Clone();
+        ValidateSelectionDimensions(selection);
         _selection = selection?.Clone();
         _savedSnapshot = saved ? CaptureSnapshot() : null;
         _dirty = !saved;
@@ -41,12 +46,18 @@ public sealed class ImageDocument
     public bool CanUndo => _transactionSnapshot is null && _undo.Count > 0;
     public bool CanRedo => _transactionSnapshot is null && _redo.Count > 0;
 
+    /// <summary>Creates a saved image from an existing pixel buffer.</summary>
+    /// <param name="buffer">The pixels to copy into the image.</param>
+    /// <param name="selection">The optional selection to copy into the image.</param>
+    /// <returns>The new image.</returns>
     public static ImageDocument FromBuffer(PixelBuffer buffer, SelectionMask? selection = null)
     {
         ArgumentNullException.ThrowIfNull(buffer);
         return new ImageDocument(buffer, selection, saved: true);
     }
 
+    /// <summary>Starts a group of changes that can be saved together or canceled.</summary>
+    /// <returns>The transaction used to make the changes.</returns>
     public DocumentTransaction BeginTransaction()
     {
         if (_transactionSnapshot is not null)
@@ -58,6 +69,8 @@ public sealed class ImageDocument
         return new DocumentTransaction(this);
     }
 
+    /// <summary>Performs a group of changes and saves them as one undoable action.</summary>
+    /// <param name="edit">The changes to perform.</param>
     public void Execute(Action<DocumentTransaction> edit)
     {
         ArgumentNullException.ThrowIfNull(edit);
@@ -66,6 +79,7 @@ public sealed class ImageDocument
         transaction.Commit();
     }
 
+    /// <summary>Reverses the most recent undoable action.</summary>
     public void Undo()
     {
         EnsureNoTransaction();
@@ -83,6 +97,7 @@ public sealed class ImageDocument
         NotifySelectionChanged();
     }
 
+    /// <summary>Reapplies an action that was reversed by undo.</summary>
     public void Redo()
     {
         EnsureNoTransaction();
@@ -100,6 +115,8 @@ public sealed class ImageDocument
         NotifySelectionChanged();
     }
 
+    /// <summary>Marks the current image as saved and records its file location.</summary>
+    /// <param name="path">The saved file location, or null when the image has no file location.</param>
     public void MarkSaved(string? path)
     {
         FilePath = path;

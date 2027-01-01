@@ -6,6 +6,13 @@ namespace SpriteEditor.Core.Imaging;
 /// <summary>Applies hard-edged colors to a buffer while respecting an optional selection.</summary>
 public static class PixelPainter
 {
+    /// <summary>Draws a hard-edged line between two points.</summary>
+    /// <param name="buffer">The image to draw on.</param>
+    /// <param name="start">The point where the line starts.</param>
+    /// <param name="end">The point where the line ends.</param>
+    /// <param name="color">The color of the line.</param>
+    /// <param name="brushSize">The width and height of the brush.</param>
+    /// <param name="selection">The optional area where drawing is allowed.</param>
     public static void DrawLine(
         PixelBuffer buffer,
         PixelPoint start,
@@ -48,9 +55,12 @@ public static class PixelPainter
     }
 
     /// <summary>
-    /// Returns the square a brush covers. Odd sizes center on the point; even sizes have no center pixel,
-    /// so they extend one pixel further right and down.
+    /// Finds the square area covered by a brush at a point. Odd sizes center on the point; even sizes have no
+    /// center pixel, so they extend one pixel further right and down.
     /// </summary>
+    /// <param name="point">The point where the brush is centered.</param>
+    /// <param name="brushSize">The width and height of the brush.</param>
+    /// <returns>The area covered by the brush.</returns>
     public static PixelRectangle GetBrushArea(PixelPoint point, int brushSize)
     {
         ValidateBrushSize(brushSize);
@@ -58,6 +68,10 @@ public static class PixelPainter
         return new PixelRectangle(point.X - offset, point.Y - offset, brushSize, brushSize);
     }
 
+    /// <summary>Fills the allowed area of an image with one color.</summary>
+    /// <param name="buffer">The image to fill.</param>
+    /// <param name="selection">The optional area to fill, or null to fill the whole image.</param>
+    /// <param name="color">The color to use.</param>
     public static void Fill(PixelBuffer buffer, SelectionMask? selection, Rgba color)
     {
         ArgumentNullException.ThrowIfNull(buffer);
@@ -81,6 +95,12 @@ public static class PixelPainter
     private static bool IsSelectionAllowed(SelectionMask? selection, PixelPoint point) =>
         selection is null || selection.Contains(point);
 
+    /// <summary>Changes pixels whose colors are close to a target color.</summary>
+    /// <param name="buffer">The image to recolor.</param>
+    /// <param name="selection">The optional area where recoloring is allowed.</param>
+    /// <param name="target">The color to find.</param>
+    /// <param name="replacement">The color to use instead.</param>
+    /// <param name="tolerance">How closely a pixel color must match the target color.</param>
     public static void Recolor(
         PixelBuffer buffer,
         SelectionMask? selection,
@@ -130,6 +150,13 @@ public static class PixelPainter
         PixelPoint point) =>
         IsSelectionAllowed(selection, point) && target.Difference(buffer[point.X, point.Y]) <= tolerance;
 
+    /// <summary>Fills an image with a gradient between two colors.</summary>
+    /// <param name="buffer">The image to draw on.</param>
+    /// <param name="selection">The optional area where drawing is allowed.</param>
+    /// <param name="start">The point where the first color begins.</param>
+    /// <param name="end">The point where the second color ends.</param>
+    /// <param name="first">The color at the starting point.</param>
+    /// <param name="second">The color at the ending point.</param>
     public static void DrawLinearGradient(
         PixelBuffer buffer,
         SelectionMask? selection,
@@ -185,6 +212,13 @@ public static class PixelPainter
             ? 0
             : Math.Clamp(((x - start.X) * deltaX + (y - start.Y) * deltaY) / lengthSquared, 0, 1);
 
+    /// <summary>Draws a rectangle or ellipse on an image.</summary>
+    /// <param name="buffer">The image to draw on.</param>
+    /// <param name="bounds">The area occupied by the shape.</param>
+    /// <param name="shape">The kind of shape to draw.</param>
+    /// <param name="filled">true to fill the shape; false to draw only its outline.</param>
+    /// <param name="color">The color of the shape.</param>
+    /// <param name="selection">The optional area where drawing is allowed.</param>
     public static void DrawShape(
         PixelBuffer buffer,
         PixelRectangle bounds,
@@ -194,6 +228,11 @@ public static class PixelPainter
         SelectionMask? selection = null)
     {
         ArgumentNullException.ThrowIfNull(buffer);
+        if (!Enum.IsDefined(typeof(EditorShapeKind), shape))
+        {
+            throw new ArgumentOutOfRangeException(nameof(shape));
+        }
+
         SelectionMask mask = CreateShapeMask(buffer, bounds, shape);
         for (int y = 0; y < buffer.Height; y++)
         {

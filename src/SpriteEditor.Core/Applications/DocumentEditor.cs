@@ -6,20 +6,27 @@ using SpriteEditor.Core.Selection;
 namespace SpriteEditor.Core.Applications;
 
 /// <summary>Application commands for the single-layer document.</summary>
+/// <param name="document">The document whose pixels and selection are edited.</param>
 public sealed class DocumentEditor(ImageDocument document)
 {
     private ImageDocument Document { get; } = document ?? throw new ArgumentNullException(nameof(document));
 
+    /// <summary>Fills the current selection with a color.</summary>
+    /// <param name="color">The color to use for the fill.</param>
     public void FillSelection(Rgba color) => Document.Execute(transaction =>
         PixelPainter.Fill(transaction.Pixels, transaction.Selection, color));
 
+    /// <summary>Clears the current selection by making its pixels transparent.</summary>
     public void EraseSelection() => FillSelection(Rgba.Transparent);
 
+    /// <summary>Selects every pixel in the image.</summary>
     public void SelectAll() => Document.Execute(transaction =>
         transaction.SetSelection(SelectionMask.Full(Document.Pixels.Width, Document.Pixels.Height)));
 
+    /// <summary>Clears the current selection.</summary>
     public void Deselect() => Document.Execute(transaction => transaction.SetSelection(null));
 
+    /// <summary>Selects the pixels that are not currently selected.</summary>
     public void InvertSelection()
     {
         if (Document.Selection is null)
@@ -33,6 +40,9 @@ public sealed class DocumentEditor(ImageDocument document)
         Document.Execute(transaction => transaction.SetSelection(inverted));
     }
 
+    /// <summary>Combines a selection with the current selection.</summary>
+    /// <param name="selection">The selection to combine.</param>
+    /// <param name="mode">The way to combine the two selections.</param>
     public void SetSelection(SelectionMask? selection, SelectionCombineMode mode = SelectionCombineMode.Replace)
     {
         ArgumentNullException.ThrowIfNull(selection);
@@ -51,6 +61,11 @@ public sealed class DocumentEditor(ImageDocument document)
         Document.Execute(transaction => transaction.SetSelection(combined));
     }
 
+    /// <summary>Fills pixels that match the color at a starting point.</summary>
+    /// <param name="start">The point where the fill starts.</param>
+    /// <param name="color">The color to use for the fill.</param>
+    /// <param name="tolerance">How closely a pixel color must match the starting color.</param>
+    /// <param name="contiguous">true to fill only connected pixels; false to fill matching pixels anywhere.</param>
     public void PaintBucket(PixelPoint start, Rgba color, int tolerance, bool contiguous = true)
     {
         SelectionMask wand = SelectionTools.MagicWand(Document.Pixels, start, tolerance, contiguous);
@@ -62,6 +77,12 @@ public sealed class DocumentEditor(ImageDocument document)
         Document.Execute(transaction => PixelPainter.Fill(transaction.Pixels, wand, color));
     }
 
+    /// <summary>Changes pixels that match a selected color.</summary>
+    /// <param name="start">The point used to sample the color to replace.</param>
+    /// <param name="primary">The color to use for replacement.</param>
+    /// <param name="secondary">The secondary color used by the alternate sampling mode.</param>
+    /// <param name="tolerance">How closely a pixel color must match the color being replaced.</param>
+    /// <param name="mode">The method used to choose the color to replace.</param>
     public void Recolor(
         PixelPoint start,
         Rgba primary,
@@ -72,6 +93,11 @@ public sealed class DocumentEditor(ImageDocument document)
         if (!Document.Pixels.Contains(start))
         {
             throw new ArgumentOutOfRangeException(nameof(start));
+        }
+
+        if (!Enum.IsDefined(typeof(RecolorMode), mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mode));
         }
 
         Rgba target = mode == RecolorMode.SamplingSecondaryColor
@@ -85,6 +111,11 @@ public sealed class DocumentEditor(ImageDocument document)
             tolerance));
     }
 
+    /// <summary>Fills the image with a color gradient between two points.</summary>
+    /// <param name="start">The point where the first color begins.</param>
+    /// <param name="end">The point where the second color ends.</param>
+    /// <param name="first">The color at the starting point.</param>
+    /// <param name="second">The color at the ending point.</param>
     public void DrawLinearGradient(
         PixelPoint start,
         PixelPoint end,
@@ -100,6 +131,7 @@ public sealed class DocumentEditor(ImageDocument document)
             second));
     }
 
+    /// <summary>Crops the image to the area covered by the current selection.</summary>
     public void CropToSelection()
     {
         PixelRectangle bounds = GetSelectionBounds();
@@ -145,6 +177,9 @@ public sealed class DocumentEditor(ImageDocument document)
         }
     }
 
+    /// <summary>Changes the image size by resampling its pixels.</summary>
+    /// <param name="width">The new number of pixels across the image.</param>
+    /// <param name="height">The new number of pixels down the image.</param>
     public void Resize(int width, int height)
     {
         PixelBuffer resized = ImageTransforms.Resize(Document.Pixels, width, height);
@@ -155,6 +190,10 @@ public sealed class DocumentEditor(ImageDocument document)
         });
     }
 
+    /// <summary>Adds or removes canvas space around the existing image.</summary>
+    /// <param name="width">The new number of pixels across the canvas.</param>
+    /// <param name="height">The new number of pixels down the canvas.</param>
+    /// <param name="anchor">The position that keeps the existing image anchored.</param>
     public void CanvasSize(int width, int height, CanvasAnchor anchor)
     {
         PixelBuffer resized = ImageTransforms.CanvasSize(Document.Pixels, width, height, anchor);
@@ -165,16 +204,24 @@ public sealed class DocumentEditor(ImageDocument document)
         });
     }
 
+    /// <summary>Flips the image from left to right.</summary>
     public void FlipHorizontal() => Transform(ImageTransforms.FlipHorizontal(Document.Pixels));
 
+    /// <summary>Flips the image from top to bottom.</summary>
     public void FlipVertical() => Transform(ImageTransforms.FlipVertical(Document.Pixels));
 
+    /// <summary>Turns the image a quarter turn to the right.</summary>
     public void Rotate90Clockwise() => Transform(ImageTransforms.Rotate90Clockwise(Document.Pixels));
 
+    /// <summary>Turns the image a quarter turn to the left.</summary>
     public void Rotate90CounterClockwise() => Transform(ImageTransforms.Rotate90CounterClockwise(Document.Pixels));
 
+    /// <summary>Turns the image halfway around.</summary>
     public void Rotate180() => Transform(ImageTransforms.Rotate180(Document.Pixels));
 
+    /// <summary>Places copied pixels at a point in the image.</summary>
+    /// <param name="clipboard">The pixels to paste.</param>
+    /// <param name="location">The point where the pasted pixels begin.</param>
     public void Paste(PixelBuffer clipboard, PixelPoint location)
     {
         ArgumentNullException.ThrowIfNull(clipboard);

@@ -7,6 +7,9 @@ namespace SpriteEditor.Core.Palettes;
 /// <summary>Readers for the palette formats documented by LibreSprite.</summary>
 public static class PaletteReader
 {
+    /// <summary>Reads colors from a GIMP palette file.</summary>
+    /// <param name="text">The contents of the palette file.</param>
+    /// <returns>The colors read from the file.</returns>
     public static ColorPalette ReadGpl(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -78,6 +81,9 @@ public static class PaletteReader
         return redValid && greenValid && blueValid;
     }
 
+    /// <summary>Reads colors from a JASC palette file.</summary>
+    /// <param name="text">The contents of the palette file.</param>
+    /// <returns>The colors read from the file.</returns>
     public static ColorPalette ReadPal(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -118,7 +124,7 @@ public static class PaletteReader
     private static int ReadDeclaredCount(string[] lines)
     {
         if (!int.TryParse(lines[2].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int declaredCount) ||
-            declaredCount < 0)
+            declaredCount is < 0 or > 256)
         {
             throw new InvalidDataException("The JASC palette color count is invalid.");
         }
@@ -147,6 +153,9 @@ public static class PaletteReader
         return new PaletteEntry(color, $"Color {entryIndex + 1}");
     }
 
+    /// <summary>Reads colors from an Animator or Animator Pro palette file.</summary>
+    /// <param name="data">The contents of the palette file.</param>
+    /// <returns>The colors read from the file.</returns>
     public static ColorPalette ReadCol(byte[] data)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -155,18 +164,13 @@ public static class PaletteReader
             return ReadAnimatorCol(data, 0, 6);
         }
 
-        ValidateProColLength(data);
-        ValidateProColHeader(data);
-        int count = Math.Min(256, (data.Length - 8) / 3);
-        return ReadAnimatorCol(data, 8, 8, count);
-    }
-
-    private static void ValidateProColLength(byte[] data)
-    {
-        if (data.Length < 8 || (data.Length - 8) % 3 != 0)
+        if (data.Length != 776)
         {
-            throw new InvalidDataException("The COL file has an invalid length.");
+            throw new InvalidDataException("The COL file must contain either 768 or 776 bytes.");
         }
+
+        ValidateProColHeader(data);
+        return ReadAnimatorCol(data, 8, 8, 256);
     }
 
     private static void ValidateProColHeader(byte[] data)
@@ -179,6 +183,10 @@ public static class PaletteReader
         }
     }
 
+    /// <summary>Creates a palette from the colors used by an image.</summary>
+    /// <param name="pixels">The image whose colors should be included.</param>
+    /// <param name="maximumColors">The greatest number of colors the palette may contain.</param>
+    /// <returns>The colors found in the image.</returns>
     public static ColorPalette FromPixels(PixelBuffer pixels, int maximumColors = 256)
     {
         ArgumentNullException.ThrowIfNull(pixels);
@@ -208,7 +216,8 @@ public static class PaletteReader
         HashSet<Rgba> seen)
     {
         // Fully transparent pixels look the same, so their hidden RGB must not use up palette entries.
-        if (!seen.Add(color.A == 0 ? Rgba.Transparent : color))
+        Rgba normalized = color.A == 0 ? Rgba.Transparent : color;
+        if (!seen.Add(normalized))
         {
             return;
         }
@@ -218,7 +227,7 @@ public static class PaletteReader
             throw new InvalidDataException($"The image contains more than {maximumColors} distinct colors.");
         }
 
-        entries.Add(new PaletteEntry(color, $"Color {entries.Count + 1}"));
+        entries.Add(new PaletteEntry(normalized, $"Color {entries.Count + 1}"));
     }
 
     private static ColorPalette ReadAnimatorCol(byte[] data, int offset, int bits, int? count = null)
@@ -245,8 +254,12 @@ public static class PaletteReader
         }
 
         int maximum = (1 << bits) - 1;
-        int clamped = Math.Min(value, maximum);
-        return (byte)Math.Round(clamped * 255.0 / maximum);
+        if (value > maximum)
+        {
+            throw new InvalidDataException("The COL file contains a color channel outside its valid range.");
+        }
+
+        return (byte)Math.Round(value * 255.0 / maximum);
     }
 
     private static bool TryReadByte(string value, out byte result) =>

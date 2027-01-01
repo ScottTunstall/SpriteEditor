@@ -6,12 +6,19 @@ namespace SpriteEditor.Core.Selection;
 /// <summary>Creates selection masks using deterministic, hard-edged algorithms.</summary>
 public static class SelectionTools
 {
+    /// <summary>Creates a rectangular selection, clipped to the image area.</summary>
+    /// <param name="width">The number of pixels across the selection.</param>
+    /// <param name="height">The number of pixels down the selection.</param>
+    /// <param name="rectangle">The requested selection area.</param>
+    /// <param name="kind">The shape information to store with the selection.</param>
+    /// <returns>The new selection.</returns>
     public static SelectionMask FromRectangle(
         int width,
         int height,
         PixelRectangle rectangle,
         SelectionShapeKind kind = SelectionShapeKind.Rectangle)
     {
+        ValidateDimensions(width, height);
         var canvas = new PixelRectangle(0, 0, width, height);
         PixelRectangle clipped = rectangle.Intersect(canvas);
         var cells = new bool[checked(width * height)];
@@ -23,12 +30,19 @@ public static class SelectionTools
         return SelectionMask.Create(width, height, cells, kind, clipped, Array.Empty<PixelPoint>());
     }
 
+    /// <summary>Creates an elliptical selection, clipped to the image area.</summary>
+    /// <param name="width">The number of pixels across the selection.</param>
+    /// <param name="height">The number of pixels down the selection.</param>
+    /// <param name="rectangle">The area occupied by the ellipse.</param>
+    /// <param name="kind">The shape information to store with the selection.</param>
+    /// <returns>The new selection.</returns>
     public static SelectionMask FromEllipse(
         int width,
         int height,
         PixelRectangle rectangle,
         SelectionShapeKind kind = SelectionShapeKind.Ellipse)
     {
+        ValidateDimensions(width, height);
         var canvas = new PixelRectangle(0, 0, width, height);
         PixelRectangle clipped = rectangle.Intersect(canvas);
         var cells = new bool[checked(width * height)];
@@ -40,12 +54,18 @@ public static class SelectionTools
         return SelectionMask.Create(width, height, cells, kind, clipped, Array.Empty<PixelPoint>());
     }
 
+    /// <summary>Creates a selection from a lasso outline.</summary>
+    /// <param name="width">The number of pixels across the selection.</param>
+    /// <param name="height">The number of pixels down the selection.</param>
+    /// <param name="points">The points that make up the lasso outline.</param>
+    /// <returns>The new selection.</returns>
     public static SelectionMask FromLasso(
         int width,
         int height,
         IReadOnlyList<PixelPoint> points)
     {
         ArgumentNullException.ThrowIfNull(points);
+        ValidateDimensions(width, height);
         if (points.Count == 0)
         {
             throw new ArgumentException("A lasso requires at least one point.", nameof(points));
@@ -68,6 +88,11 @@ public static class SelectionTools
         return SelectionMask.Create(width, height, cells, SelectionShapeKind.Lasso, null, points);
     }
 
+    /// <summary>Moves a selection to a new position.</summary>
+    /// <param name="selection">The selection to move.</param>
+    /// <param name="deltaX">The horizontal distance to move the selection.</param>
+    /// <param name="deltaY">The vertical distance to move the selection.</param>
+    /// <returns>A new selection with the moved pixels.</returns>
     public static SelectionMask Move(SelectionMask selection, int deltaX, int deltaY)
     {
         ArgumentNullException.ThrowIfNull(selection);
@@ -84,6 +109,12 @@ public static class SelectionTools
         return SelectionMask.Create(selection.Width, selection.Height, cells, selection.Kind, bounds, points);
     }
 
+    /// <summary>Selects pixels whose colors are close to the color at a starting point.</summary>
+    /// <param name="source">The image to search.</param>
+    /// <param name="start">The point whose color is used for matching.</param>
+    /// <param name="tolerance">How closely a pixel color must match the starting color.</param>
+    /// <param name="contiguous">true to select only connected pixels; false to select matching pixels anywhere.</param>
+    /// <returns>The new selection.</returns>
     public static SelectionMask MagicWand(
         PixelBuffer source,
         PixelPoint start,
@@ -298,6 +329,19 @@ public static class SelectionTools
         }
 
         cells[destination.Y * selection.Width + destination.X] = true;
+    }
+
+    private static void ValidateDimensions(int width, int height)
+    {
+        if (width <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(width));
+        }
+
+        if (height <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(height));
+        }
     }
 
     private static void ValidateTolerance(int tolerance)

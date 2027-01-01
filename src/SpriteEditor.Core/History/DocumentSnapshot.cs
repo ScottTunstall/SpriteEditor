@@ -5,16 +5,30 @@ namespace SpriteEditor.Core.History;
 
 internal sealed class DocumentSnapshot(PixelBuffer pixels, SelectionMask? selection)
 {
-    public PixelBuffer Pixels { get; } = pixels.Clone();
-    public SelectionMask? Selection { get; } = selection?.Clone();
+    internal PixelBuffer Pixels { get; } = pixels.Clone();
+    internal SelectionMask? Selection { get; } = selection?.Clone();
 
-    public bool Matches(PixelBuffer pixels, SelectionMask? selection) =>
+    /// <summary>Checks whether the supplied pixels and selection match this snapshot.</summary>
+    /// <param name="pixels">The pixels to compare.</param>
+    /// <param name="selection">The selection to compare.</param>
+    /// <returns>true when both values match this snapshot; otherwise, false.</returns>
+    internal bool Matches(PixelBuffer pixels, SelectionMask? selection) =>
         HasSameDimensions(pixels) &&
-        SelectionMaskSnapshotExtensions.ContentEquals(selection, Selection) &&
+        SelectionMatches(selection) &&
         HasSamePixels(pixels);
 
     private bool HasSameDimensions(PixelBuffer pixels) =>
         pixels.Width == Pixels.Width && pixels.Height == Pixels.Height;
+
+    private bool SelectionMatches(SelectionMask? selection)
+    {
+        if (selection is null || Selection is null)
+        {
+            return selection is null && Selection is null;
+        }
+
+        return selection.ContentEquals(Selection);
+    }
 
     private bool HasSamePixels(PixelBuffer pixels)
     {
@@ -27,18 +41,5 @@ internal sealed class DocumentSnapshot(PixelBuffer pixels, SelectionMask? select
         }
 
         return true;
-    }
-}
-
-internal static class SelectionMaskSnapshotExtensions
-{
-    public static bool ContentEquals(this SelectionMask? selection, SelectionMask? other)
-    {
-        if (selection is null || other is null)
-        {
-            return selection is null && other is null;
-        }
-
-        return selection.ContentEquals(other);
     }
 }

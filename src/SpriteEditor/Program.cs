@@ -12,8 +12,7 @@ internal static class Program
         Application.SetCompatibleTextRenderingDefault(false);
 
         var document = new ImageDocument(32, 32, Rgba.White);
-        var editor = new DocumentEditor(document);
-        using var form = new MainForm(document, editor);
+        using var form = new MainForm(document, new DocumentEditorFactory());
         Application.Run(form);
     }
 }

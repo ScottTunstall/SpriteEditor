@@ -16,6 +16,10 @@ public sealed class WindowToggleButton : Button
     private readonly ToolTip _toolTip = new();
     private bool _hovered;
 
+    /// <summary>Creates a button that shows or hides a window.</summary>
+    /// <param name="window">The window controlled by the button.</param>
+    /// <param name="iconName">The name of the button icon.</param>
+    /// <param name="description">The text shown to describe the button.</param>
     public WindowToggleButton(Form window, string iconName, string description)
     {
         _window = window ?? throw new ArgumentNullException(nameof(window));
@@ -37,6 +41,8 @@ public sealed class WindowToggleButton : Button
     /// <summary>Raised by a click with Ctrl and Shift held.</summary>
     public event EventHandler? ResetRequested;
 
+    /// <summary>Raises the toggle or reset request for a button click.</summary>
+    /// <param name="e">The event data.</param>
     protected override void OnClick(EventArgs e)
     {
         base.OnClick(e);
@@ -51,18 +57,24 @@ public sealed class WindowToggleButton : Button
         }
     }
 
+    /// <summary>Highlights the button when the pointer enters it.</summary>
+    /// <param name="e">The event data.</param>
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
         SetHovered(true);
     }
 
+    /// <summary>Removes the highlight when the pointer leaves the button.</summary>
+    /// <param name="e">The event data.</param>
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
         SetHovered(false);
     }
 
+    /// <summary>Draws the button icon and visible-window highlight.</summary>
+    /// <param name="pevent">The paint event data.</param>
     protected override void OnPaint(PaintEventArgs pevent)
     {
         pevent.Graphics.Clear(_hovered ? HoverColor : BackColor);
@@ -114,5 +126,8 @@ public sealed class WindowToggleButton : Button
         Invalidate();
     }
 
+    /// <summary>Refreshes the button when its controlled window becomes visible or hidden.</summary>
+    /// <param name="sender">The controlled window.</param>
+    /// <param name="e">The event data.</param>
     private void OnWindowVisibleChanged(object? sender, EventArgs e) => Invalidate();
 }

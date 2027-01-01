@@ -15,10 +15,13 @@ public sealed class SelectionMask
     };
 
     private readonly bool[] _cells;
-    private readonly PixelPoint[] _shapePoints;
+    private readonly IReadOnlyList<PixelPoint> _shapePoints;
 
+    /// <summary>Creates a selection with no selected pixels.</summary>
+    /// <param name="width">The number of pixels across the selection.</param>
+    /// <param name="height">The number of pixels down the selection.</param>
     public SelectionMask(int width, int height)
-        : this(width, height, new bool[checked(width * height)], SelectionShapeKind.None, null, Array.Empty<PixelPoint>())
+        : this(width, height, CreateEmptyCells(width, height), SelectionShapeKind.None, null, Array.Empty<PixelPoint>())
     {
     }
 
@@ -50,7 +53,7 @@ public sealed class SelectionMask
         _cells = cells;
         Kind = kind;
         ShapeBounds = shapeBounds;
-        _shapePoints = shapePoints.ToArray();
+        _shapePoints = Array.AsReadOnly(shapePoints.ToArray());
         Count = CountCells(cells);
     }
 
@@ -70,6 +73,9 @@ public sealed class SelectionMask
         }
     }
 
+    /// <summary>Checks whether a point is selected.</summary>
+    /// <param name="point">The point to check.</param>
+    /// <returns>true when the point is selected; otherwise, false.</returns>
     public bool Contains(PixelPoint point) =>
         IsInside(point) && _cells[GetIndex(point.X, point.Y)];
 
@@ -80,12 +86,22 @@ public sealed class SelectionMask
     private bool IsInside(PixelPoint point) =>
         point.X >= 0 && point.X < Width && point.Y >= 0 && point.Y < Height;
 
+    /// <summary>Creates a selection that contains every pixel.</summary>
+    /// <param name="width">The number of pixels across the selection.</param>
+    /// <param name="height">The number of pixels down the selection.</param>
+    /// <returns>A selection containing the whole area.</returns>
     public static SelectionMask Full(int width, int height) =>
         Create(width, height, CreateFullCells(width, height), SelectionShapeKind.All,
             new PixelRectangle(0, 0, width, height), Array.Empty<PixelPoint>());
 
+    /// <summary>Creates an independent copy of the selection.</summary>
+    /// <returns>A copy with the same selected pixels and shape information.</returns>
     public SelectionMask Clone() => Create(Width, Height, (bool[])_cells.Clone(), Kind, ShapeBounds, _shapePoints);
 
+    /// <summary>Combines this selection with another selection.</summary>
+    /// <param name="other">The selection to combine with.</param>
+    /// <param name="mode">The way to combine the selected pixels.</param>
+    /// <returns>A new selection containing the combined pixels.</returns>
     public SelectionMask Combine(SelectionMask other, SelectionCombineMode mode)
     {
         ArgumentNullException.ThrowIfNull(other);
@@ -128,12 +144,14 @@ public sealed class SelectionMask
             replaceMetadata ? other.ShapeBounds : ShapeBounds,
             replaceMetadata ? other._shapePoints : _shapePoints);
 
+    /// <summary>Removes every selected pixel.</summary>
     public void Clear()
     {
         Array.Clear(_cells);
         Count = 0;
     }
 
+    /// <summary>Selects the pixels that were not selected and clears the pixels that were selected.</summary>
     public void Invert()
     {
         for (int index = 0; index < _cells.Length; index++)
@@ -144,6 +162,8 @@ public sealed class SelectionMask
         Count = CountCells(_cells);
     }
 
+    /// <summary>Finds the smallest rectangle that contains all selected pixels.</summary>
+    /// <returns>The selected area, or null when no pixels are selected.</returns>
     public PixelRectangle? GetBounds()
     {
         if (Count == 0)
@@ -182,6 +202,9 @@ public sealed class SelectionMask
         }
     }
 
+    /// <summary>Compares the selected pixels with another selection.</summary>
+    /// <param name="other">The selection to compare with.</param>
+    /// <returns>true when both selections contain the same information; otherwise, false.</returns>
     public bool ContentEquals(SelectionMask? other)
     {
         if (other is null || !HasSameShape(other))
@@ -219,9 +242,24 @@ public sealed class SelectionMask
 
     private static bool[] CreateFullCells(int width, int height)
     {
-        var cells = new bool[checked(width * height)];
+        bool[] cells = CreateEmptyCells(width, height);
         Array.Fill(cells, true);
         return cells;
+    }
+
+    private static bool[] CreateEmptyCells(int width, int height)
+    {
+        if (width <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(width));
+        }
+
+        if (height <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(height));
+        }
+
+        return new bool[checked(width * height)];
     }
 
     private static int CountCells(bool[] cells) =>

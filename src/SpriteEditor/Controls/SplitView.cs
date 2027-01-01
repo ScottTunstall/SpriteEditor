@@ -8,6 +8,7 @@ public sealed class SplitView : SplitContainer
     private const int GripDotSize = 3;
     private const int GripDotSpacing = 6;
 
+    /// <summary>Creates the split container used by the editor and preview.</summary>
     public SplitView()
     {
         SplitterWidth = BarWidth;
@@ -17,6 +18,8 @@ public sealed class SplitView : SplitContainer
         SplitterMoved += (_, _) => Invalidate();
     }
 
+    /// <summary>Draws the splitter bar and grip.</summary>
+    /// <param name="e">The paint event data.</param>
     protected override void OnPaint(PaintEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);

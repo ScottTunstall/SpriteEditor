@@ -20,6 +20,7 @@ public sealed class ToolOptionsBar : ToolStrip
     private readonly ToolStripLabel _recolorLabel;
     private readonly ToolStripControlHost _recolorHost;
 
+    /// <summary>Creates the options strip for the active tool.</summary>
     public ToolOptionsBar()
     {
         GripStyle = ToolStripGripStyle.Hidden;
@@ -126,6 +127,8 @@ public sealed class ToolOptionsBar : ToolStrip
     public ToolOptions Options => _options;
     public event EventHandler? OptionsChanged;
 
+    /// <summary>Shows only the options that belong to the chosen tool.</summary>
+    /// <param name="tool">The active tool.</param>
     public void SetTool(EditorTool tool)
     {
         bool brush = tool is EditorTool.Paintbrush or EditorTool.Eraser or EditorTool.Line or

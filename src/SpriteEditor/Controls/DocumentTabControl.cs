@@ -7,6 +7,7 @@ public sealed class DocumentTabControl : TabControl
     private const int TabHeight = 30;
     private const int TabTopMargin = 2;
 
+    /// <summary>Creates the document tab strip.</summary>
     public DocumentTabControl()
     {
         Alignment = TabAlignment.Top;

@@ -9,6 +9,9 @@ public sealed class RecentFilesStore
     private readonly string _path;
     private readonly List<string> _files;
 
+    /// <summary>Creates a recent-file list and loads its saved entries.</summary>
+    /// <param name="path">The location of the list, or null to use the default location.</param>
+    /// <param name="fileName">The default file name, or null to use the standard name.</param>
     public RecentFilesStore(string? path = null, string? fileName = null)
     {
         _path = path ?? Path.Combine(
@@ -20,6 +23,8 @@ public sealed class RecentFilesStore
 
     public IReadOnlyList<string> Files => _files.AsReadOnly();
 
+    /// <summary>Adds a file to the front of the recent-file list.</summary>
+    /// <param name="path">The file to add.</param>
     public void Add(string path)
     {
         string fullPath = Path.GetFullPath(path);
@@ -33,6 +38,7 @@ public sealed class RecentFilesStore
         Save();
     }
 
+    /// <summary>Removes every entry from the recent-file list.</summary>
     public void Clear()
     {
         _files.Clear();

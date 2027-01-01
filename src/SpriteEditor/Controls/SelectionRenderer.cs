@@ -17,6 +17,11 @@ public sealed class SelectionRenderer
     /// <summary>Moves the dashes along the outline by one screen pixel.</summary>
     public void Advance() => _dashOffset = (_dashOffset + 1) % (DashLength * 2);
 
+    /// <summary>Draws a translucent highlight over the selected pixels.</summary>
+    /// <param name="graphics">The surface to draw on.</param>
+    /// <param name="selection">The selection to highlight.</param>
+    /// <param name="origin">The screen position of the image's top-left corner.</param>
+    /// <param name="zoom">The image magnification.</param>
     public void DrawTint(Graphics graphics, SelectionMask selection, PointF origin, double zoom)
     {
         ArgumentNullException.ThrowIfNull(graphics);
@@ -34,6 +39,11 @@ public sealed class SelectionRenderer
         graphics.Restore(state);
     }
 
+    /// <summary>Draws the moving dashed outline around the selected pixels.</summary>
+    /// <param name="graphics">The surface to draw on.</param>
+    /// <param name="selection">The selection to outline.</param>
+    /// <param name="origin">The screen position of the image's top-left corner.</param>
+    /// <param name="zoom">The image magnification.</param>
     public void DrawOutline(Graphics graphics, SelectionMask selection, PointF origin, double zoom)
     {
         ArgumentNullException.ThrowIfNull(graphics);

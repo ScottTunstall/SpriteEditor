@@ -8,6 +8,13 @@ namespace SpriteEditor.Infrastructure;
 /// <summary>Rasterizes text without anti-aliased glyph edges.</summary>
 public static class TextRasterizer
 {
+    /// <summary>Converts text into a pixel buffer with hard-edged letters.</summary>
+    /// <param name="text">The text to draw.</param>
+    /// <param name="fontFamily">The name of the font to use.</param>
+    /// <param name="fontSize">The size of the letters in pixels.</param>
+    /// <param name="style">The font style to apply.</param>
+    /// <param name="color">The color of the letters.</param>
+    /// <returns>A buffer containing the rendered text.</returns>
     public static PixelBuffer Render(
         string text,
         string fontFamily,
