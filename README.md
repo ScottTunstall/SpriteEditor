@@ -30,7 +30,7 @@ The build script always compiles `SpriteEditor.sln` in **Release** configuration
 ## Included
 
 - Paint.net-style File, Edit, View, and Image menus, Tools window, tool options bar, floating palette toolbar (F4), and status bar.
-- Tabbed documents in the main window, with independent canvas, undo history, selection, zoom, and pan state per image. New/Open add tabs; Save All saves every dirty image.
+- Tabbed documents on the menu row, to the right of the menu as in Paint.net, with independent canvas, undo history, selection, zoom, and pan state per image. New/Open add tabs; Save All saves every dirty image.
 - Paint.net-inspired icon toolbar plus menu and document-tab icons.
 - Compact floating Tools window uses the reference two-column tool icons, including the Zoom magnifying glass, with hover tooltips showing tool names, shortcuts, and help.
 - New documents default to 32×32 pixels and open zoomed to fill the available client area, including enlargement for small sprites. **Zoom to Window** always refits; the status-bar **Fit** button toggles the previous zoom.

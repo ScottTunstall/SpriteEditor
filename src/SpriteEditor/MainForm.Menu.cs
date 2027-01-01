@@ -17,7 +17,7 @@ public sealed partial class MainForm
 
     private void BuildMenus()
     {
-        var menu = new MenuStrip { Dock = DockStyle.Top, ImageList = _icons };
+        var menu = new MenuStrip { ImageList = _icons };
         MainMenuStrip = menu;
         var file = new ToolStripMenuItem("&File");
         var edit = new ToolStripMenuItem("&Edit");
@@ -110,7 +110,7 @@ public sealed partial class MainForm
             MenuItem("Rotate 180°", Keys.None, (_, _) => RunUiAction(_editor.Rotate180))
         );
 
-        Controls.Add(menu);
+        Controls.Add(new MenuTabRow(menu, _documentTabs));
         RefreshRecentFiles();
         RefreshRecentPalettes();
         UpdateMenuState();

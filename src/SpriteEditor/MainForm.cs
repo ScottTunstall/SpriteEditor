@@ -8,9 +8,18 @@ namespace SpriteEditor;
 
 public sealed partial class MainForm : Form
 {
+    private static readonly Dictionary<Keys, int> TabShortcutOffsets = new()
+    {
+        [Keys.Control | Keys.Tab] = 1,
+        [Keys.Control | Keys.PageDown] = 1,
+        [Keys.Control | Keys.Shift | Keys.Tab] = -1,
+        [Keys.Control | Keys.PageUp] = -1
+    };
+
     private DocumentEditor _editor = null!;
     private CanvasControl _canvas = null!;
     private readonly DocumentTabControl _documentTabs;
+    private readonly Panel _canvasHost;
     private readonly ImageList _icons;
     private readonly ToolStrip _toolBar;
     private readonly PalettePanel _palette;
@@ -43,6 +52,7 @@ public sealed partial class MainForm : Form
         AppIcons.AddTo(_icons);
         _optionsBar = new ToolOptionsBar { Dock = DockStyle.Top };
         _documentTabs = new DocumentTabControl { ImageList = _icons };
+        _canvasHost = new Panel { Dock = DockStyle.Fill };
         _toolBar = new ToolStrip
         {
             Dock = DockStyle.Top,
@@ -55,7 +65,7 @@ public sealed partial class MainForm : Form
         _toolsWindow = new ToolsWindow { Owner = this };
         _paletteWindow = new PaletteWindow(_palette) { Owner = this };
 
-        Controls.Add(_documentTabs);
+        Controls.Add(_canvasHost);
         Controls.Add(_statusBar);
         Controls.Add(_optionsBar);
         Controls.Add(_toolBar);
@@ -163,7 +173,7 @@ public sealed partial class MainForm : Form
         var canvas = new CanvasControl(document, _optionsBar.Options) { Dock = DockStyle.Fill };
         var tab = new DocumentTab(page, canvas, editor ?? new DocumentEditor(document));
         page.Tag = tab;
-        page.Controls.Add(canvas);
+        _canvasHost.Controls.Add(canvas);
         _documentTabs.TabPages.Add(page);
         WireCanvasEvents(canvas);
         AttachDocument(tab);
@@ -193,12 +203,24 @@ public sealed partial class MainForm : Form
     {
         _canvas = tab.Canvas;
         _editor = tab.Editor;
+        ShowCanvas(tab.Canvas);
         tab.Canvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
         SelectTool(_selectedTool);
         UpdateDocumentChrome();
         if (tab.Canvas.IsHandleCreated)
         {
             tab.Canvas.Focus();
+        }
+    }
+
+    private void ShowCanvas(CanvasControl canvas)
+    {
+        // Show the new canvas before hiding the old one so focus and painting never fall through to the host.
+        canvas.Visible = true;
+        canvas.BringToFront();
+        foreach (Control other in _canvasHost.Controls)
+        {
+            other.Visible = ReferenceEquals(other, canvas);
         }
     }
 
@@ -237,6 +259,7 @@ public sealed partial class MainForm : Form
         {
             _documentTabs.TabPages.Remove(tab.Page);
             tab.Page.Dispose();
+            tab.Canvas.Dispose();
             if (_documentTabs.TabPages.Count == 0)
             {
                 _suspendTabEvents = false;
@@ -286,10 +309,9 @@ public sealed partial class MainForm : Form
         return null;
     }
 
-    private static void UpdateTab(DocumentTab tab)
+    private void UpdateTab(DocumentTab tab)
     {
-        tab.Page.Text = GetTabName(tab) + GetDirtySuffix(tab);
-        tab.Page.ImageKey = GetTabImageKey(tab);
+        _documentTabs.SetTabLabel(tab.Page, GetTabName(tab) + GetDirtySuffix(tab), GetTabImageKey(tab));
         tab.Page.ToolTipText = tab.Document.FilePath ?? "Untitled";
     }
 
@@ -447,7 +469,18 @@ public sealed partial class MainForm : Form
             return true;
         }
 
-        return false;
+        return HandleTabShortcut(keyData);
+    }
+
+    private bool HandleTabShortcut(Keys keyData)
+    {
+        if (!TabShortcutOffsets.TryGetValue(keyData, out int offset))
+        {
+            return false;
+        }
+
+        _documentTabs.SelectAdjacentTab(offset);
+        return true;
     }
 
     private bool IsTextInputControl() =>
