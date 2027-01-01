@@ -23,8 +23,9 @@ public sealed class PalettePanel : UserControl
             RowCount = 4,
             Padding = new Padding(5)
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
@@ -32,14 +33,12 @@ public sealed class PalettePanel : UserControl
         _secondaryButton = CreateColorButton();
         _primaryButton.Click += (_, _) => ChooseColor(primary: true);
         _secondaryButton.Click += (_, _) => ChooseColor(primary: false);
-        var colors = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
-        colors.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        colors.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        colors.Controls.Add(_primaryButton, 0, 0);
-        colors.Controls.Add(_secondaryButton, 1, 0);
+        FlowLayoutPanel colors = CreateWrappingRow();
+        colors.Controls.Add(_primaryButton);
+        colors.Controls.Add(_secondaryButton);
         root.Controls.Add(colors, 0, 0);
 
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
+        FlowLayoutPanel actions = CreateWrappingRow();
         var load = new Button { Text = "Load...", AutoSize = true };
         var save = new Button { Text = "Save...", AutoSize = true };
         var fromImage = new Button { Text = "From image", AutoSize = true };
@@ -61,6 +60,8 @@ public sealed class PalettePanel : UserControl
         _swatches.FlowDirection = FlowDirection.LeftToRight;
         _swatches.WrapContents = true;
         _swatches.Padding = new Padding(2);
+        // The first layout after narrowing can leave a horizontal scroll bar that the wrapped swatches do not need.
+        _swatches.SizeChanged += (_, _) => _swatches.PerformLayout();
         root.Controls.Add(_swatches, 0, 3);
         Controls.Add(root);
         SetColors(Rgba.Black, Rgba.White);
@@ -141,16 +142,40 @@ public sealed class PalettePanel : UserControl
     {
         PrimaryColor = primary;
         SecondaryColor = secondary;
-        _primaryButton.BackColor = ToDrawingColor(primary);
-        _secondaryButton.BackColor = ToDrawingColor(secondary);
-        _primaryButton.Text = ToHex(primary);
-        _secondaryButton.Text = ToHex(secondary);
+        ShowColor(_primaryButton, primary);
+        ShowColor(_secondaryButton, secondary);
     }
+
+    private static void ShowColor(Button button, Rgba color)
+    {
+        button.BackColor = ToDrawingColor(color);
+        button.ForeColor = GetReadableTextColor(color);
+        button.Text = ToLabel(color);
+    }
+
+    // Transparent colors are drawn over the panel, so judge the brightness of the blended result.
+    private static DrawingColor GetReadableTextColor(Rgba color)
+    {
+        double opacity = color.A / 255.0;
+        double brightness = (color.R * 0.299 + color.G * 0.587 + color.B * 0.114) * opacity +
+                            SystemColors.Control.GetBrightness() * 255 * (1 - opacity);
+        return brightness < 128 ? DrawingColor.White : DrawingColor.Black;
+    }
+
+    private static FlowLayoutPanel CreateWrappingRow() => new()
+    {
+        Dock = DockStyle.Fill,
+        AutoSize = true,
+        AutoSizeMode = AutoSizeMode.GrowAndShrink,
+        WrapContents = true,
+        Margin = Padding.Empty
+    };
 
     private static Button CreateColorButton() => new()
     {
-        Dock = DockStyle.Fill,
+        Size = new Size(100, 26),
         FlatStyle = FlatStyle.Flat,
+        FlatAppearance = { BorderColor = DrawingColor.Black },
         Margin = new Padding(2),
         Font = new Font("Segoe UI", 8F)
     };
@@ -184,6 +209,10 @@ public sealed class PalettePanel : UserControl
 
     private static DrawingColor ToDrawingColor(Rgba color) =>
         DrawingColor.FromArgb(color.A, color.R, color.G, color.B);
+
+    // Without the alpha value, a transparent color would read the same as its solid counterpart.
+    private static string ToLabel(Rgba color) =>
+        color.A == byte.MaxValue ? ToHex(color) : $"{ToHex(color)} A:{color.A}";
 
     private static string ToHex(Rgba color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
 
