@@ -10,13 +10,13 @@ namespace SpriteEditor.Infrastructure;
 /// <param name="Size">The height of the letters in image pixels.</param>
 /// <param name="Style">Bold, italic, underline, and strikeout choices.</param>
 /// <param name="Alignment">Where each line sits relative to the clicked point.</param>
-/// <param name="Color">The color of the letters.</param>
+/// <param name="Colour">The colour of the letters.</param>
 public sealed record TextAppearance(
     string Family,
     float Size,
     FontStyle Style,
     HorizontalAlignment Alignment,
-    Rgba Color);
+    Rgba Colour);
 
 /// <summary>Text drawn into pixels, positioned relative to the clicked point.</summary>
 /// <param name="Pixels">The drawn letters on a transparent background.</param>
@@ -25,7 +25,7 @@ public sealed record TextAppearance(
 /// <param name="LineHeight">The height of one line.</param>
 public sealed record RenderedText(PixelBuffer Pixels, int OffsetX, Point Caret, int LineHeight);
 
-/// <summary>Rasterizes text without anti-aliased glyph edges.</summary>
+/// <summary>Rasterises text without anti-aliased glyph edges.</summary>
 public static class TextRasterizer
 {
     private const int MaximumSide = 4096;
@@ -75,7 +75,7 @@ public static class TextRasterizer
         using var graphics = Graphics.FromImage(bitmap);
         graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
         graphics.SmoothingMode = SmoothingMode.None;
-        using var brush = new SolidBrush(Color.FromArgb(appearance.Color.ToArgb()));
+        using var brush = new SolidBrush(Color.FromArgb(appearance.Colour.ToArgb()));
         for (int index = 0; index < lines.Length; index++)
         {
             graphics.DrawString(lines[index], font, brush, starts[index], index * lineHeight, format);

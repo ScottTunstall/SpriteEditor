@@ -1,11 +1,11 @@
 namespace SpriteEditor.Dialogs;
 
-/// <summary>The answer to the warning about a palette that lacks some of a sprite's colors.</summary>
+/// <summary>The answer to the warning about a palette that lacks some of a sprite's colours.</summary>
 /// <param name="Continue">Whether to use the palette anyway.</param>
 /// <param name="ShowAgain">Whether to give the warning the next time.</param>
 public sealed record PaletteMismatchAnswer(bool Continue, bool ShowAgain);
 
-/// <summary>Warns that a palette lacks some of a sprite's colors.</summary>
+/// <summary>Warns that a palette lacks some of a sprite's colours.</summary>
 public static class PaletteMismatchPrompt
 {
     /// <summary>Shows the warning and waits for an answer.</summary>

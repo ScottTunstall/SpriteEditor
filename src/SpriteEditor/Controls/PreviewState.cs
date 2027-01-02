@@ -12,9 +12,9 @@ public sealed class PreviewState
     /// <summary>How far the preview was scrolled when the image was last shown.</summary>
     public Point Scroll { get; set; }
 
-    /// <summary>Whether transparent pixels show as a checkerboard instead of the background color.</summary>
+    /// <summary>Whether transparent pixels show as a checkerboard instead of the background colour.</summary>
     public bool ShowTransparency { get; set; } = true;
 
-    /// <summary>The solid color to show in place of transparent pixels.</summary>
+    /// <summary>The solid colour to show in place of transparent pixels.</summary>
     public Color Background { get; set; } = Color.Black;
 }

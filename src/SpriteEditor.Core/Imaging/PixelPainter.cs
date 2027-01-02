@@ -4,21 +4,21 @@ using SpriteEditor.Core.Selection;
 
 namespace SpriteEditor.Core.Imaging;
 
-/// <summary>Applies hard-edged colors to a buffer while respecting an optional selection.</summary>
+/// <summary>Applies hard-edged colours to a buffer while respecting an optional selection.</summary>
 public static class PixelPainter
 {
     /// <summary>Draws a hard-edged line between two points.</summary>
     /// <param name="buffer">The image to draw on.</param>
     /// <param name="start">The point where the line starts.</param>
     /// <param name="end">The point where the line ends.</param>
-    /// <param name="color">The color of the line.</param>
+    /// <param name="colour">The colour of the line.</param>
     /// <param name="brushSize">The width and height of the brush.</param>
     /// <param name="selection">The optional area where drawing is allowed.</param>
     public static void DrawLine(
         PixelBuffer buffer,
         PixelPoint start,
         PixelPoint end,
-        Rgba color,
+        Rgba colour,
         int brushSize = 1,
         SelectionMask? selection = null)
     {
@@ -26,7 +26,7 @@ public static class PixelPainter
         ValidateBrushSize(brushSize);
         foreach (PixelPoint point in Rasterizer.Line(start, end))
         {
-            DrawBrush(buffer, selection, point, color, brushSize);
+            DrawBrush(buffer, selection, point, colour, brushSize);
         }
     }
 
@@ -42,18 +42,18 @@ public static class PixelPainter
         PixelBuffer buffer,
         SelectionMask? selection,
         PixelPoint point,
-        Rgba color,
+        Rgba colour,
         int brushSize)
     {
         foreach (PixelPoint covered in GetBrushPoints(point, brushSize))
         {
-            SetIfAllowed(buffer, selection, covered, color);
+            SetIfAllowed(buffer, selection, covered, colour);
         }
     }
 
-    private static IEnumerable<PixelPoint> GetBrushPoints(PixelPoint center, int brushSize)
+    private static IEnumerable<PixelPoint> GetBrushPoints(PixelPoint centre, int brushSize)
     {
-        PixelRectangle area = GetBrushArea(center, brushSize);
+        PixelRectangle area = GetBrushArea(centre, brushSize);
         for (int y = area.Top; y < area.Bottom; y++)
         {
             for (int x = area.Left; x < area.Right; x++)
@@ -64,10 +64,10 @@ public static class PixelPainter
     }
 
     /// <summary>
-    /// Finds the square area covered by a brush at a point. Odd sizes center on the point; even sizes have no
-    /// center pixel, so they extend one pixel further right and down.
+    /// Finds the square area covered by a brush at a point. Odd sizes centre on the point; even sizes have no
+    /// centre pixel, so they extend one pixel further right and down.
     /// </summary>
-    /// <param name="point">The point where the brush is centered.</param>
+    /// <param name="point">The point where the brush is centred.</param>
     /// <param name="brushSize">The width and height of the brush.</param>
     /// <returns>The area covered by the brush.</returns>
     public static PixelRectangle GetBrushArea(PixelPoint point, int brushSize)
@@ -96,7 +96,7 @@ public static class PixelPainter
     {
         ArgumentNullException.ThrowIfNull(buffer);
         ArgumentNullException.ThrowIfNull(source);
-        foreach (PixelPoint point in Rasterizer.Line(start, end).SelectMany(center => GetBrushPoints(center, brushSize)))
+        foreach (PixelPoint point in Rasterizer.Line(start, end).SelectMany(centre => GetBrushPoints(centre, brushSize)))
         {
             PixelPoint copied = point.Offset(-offset.X, -offset.Y);
             if (source.Contains(copied))
@@ -106,26 +106,26 @@ public static class PixelPainter
         }
     }
 
-    /// <summary>Fills the allowed area of an image with one color.</summary>
+    /// <summary>Fills the allowed area of an image with one colour.</summary>
     /// <param name="buffer">The image to fill.</param>
     /// <param name="selection">The optional area to fill, or null to fill the whole image.</param>
-    /// <param name="color">The color to use.</param>
-    public static void Fill(PixelBuffer buffer, SelectionMask? selection, Rgba color)
+    /// <param name="colour">The colour to use.</param>
+    public static void Fill(PixelBuffer buffer, SelectionMask? selection, Rgba colour)
     {
         ArgumentNullException.ThrowIfNull(buffer);
         for (int y = 0; y < buffer.Height; y++)
         {
-            FillRow(buffer, selection, color, y);
+            FillRow(buffer, selection, colour, y);
         }
     }
 
-    private static void FillRow(PixelBuffer buffer, SelectionMask? selection, Rgba color, int y)
+    private static void FillRow(PixelBuffer buffer, SelectionMask? selection, Rgba colour, int y)
     {
         for (int x = 0; x < buffer.Width; x++)
         {
             if (IsSelectionAllowed(selection, new PixelPoint(x, y)))
             {
-                buffer[x, y] = color;
+                buffer[x, y] = colour;
             }
         }
     }
@@ -133,12 +133,12 @@ public static class PixelPainter
     private static bool IsSelectionAllowed(SelectionMask? selection, PixelPoint point) =>
         selection is null || selection.Contains(point);
 
-    /// <summary>Changes every pixel of one color to another.</summary>
-    /// <param name="buffer">The image to recolor.</param>
-    /// <param name="selection">The optional area where recoloring is allowed.</param>
-    /// <param name="target">The color to find.</param>
-    /// <param name="replacement">The color to use instead.</param>
-    public static void Recolor(
+    /// <summary>Changes every pixel of one colour to another.</summary>
+    /// <param name="buffer">The image to recolour.</param>
+    /// <param name="selection">The optional area where recolouring is allowed.</param>
+    /// <param name="target">The colour to find.</param>
+    /// <param name="replacement">The colour to use instead.</param>
+    public static void Recolour(
         PixelBuffer buffer,
         SelectionMask? selection,
         Rgba target,
@@ -147,11 +147,11 @@ public static class PixelPainter
         ArgumentNullException.ThrowIfNull(buffer);
         for (int y = 0; y < buffer.Height; y++)
         {
-            RecolorRow(buffer, selection, target, replacement, y);
+            RecolourRow(buffer, selection, target, replacement, y);
         }
     }
 
-    private static void RecolorRow(
+    private static void RecolourRow(
         PixelBuffer buffer,
         SelectionMask? selection,
         Rgba target,
@@ -161,28 +161,28 @@ public static class PixelPainter
         for (int x = 0; x < buffer.Width; x++)
         {
             PixelPoint point = new(x, y);
-            if (ShouldRecolor(buffer, selection, target, point))
+            if (ShouldRecolour(buffer, selection, target, point))
             {
                 buffer[x, y] = replacement;
             }
         }
     }
 
-    private static bool ShouldRecolor(
+    private static bool ShouldRecolour(
         PixelBuffer buffer,
         SelectionMask? selection,
         Rgba target,
         PixelPoint point) =>
         IsSelectionAllowed(selection, point) && target.Difference(buffer[point.X, point.Y]) == 0;
 
-    /// <summary>Fills an image with a gradient, mixing dots of palette colors where the exact color is missing.</summary>
+    /// <summary>Fills an image with a gradient, mixing dots of palette colours where the exact colour is missing.</summary>
     /// <param name="buffer">The image to draw on.</param>
     /// <param name="selection">The optional area where drawing is allowed.</param>
-    /// <param name="start">The point where the first color begins.</param>
-    /// <param name="end">The point where the second color ends.</param>
-    /// <param name="first">The color at the starting point.</param>
-    /// <param name="second">The color at the ending point.</param>
-    /// <param name="palette">The colors that may be used.</param>
+    /// <param name="start">The point where the first colour begins.</param>
+    /// <param name="end">The point where the second colour ends.</param>
+    /// <param name="first">The colour at the starting point.</param>
+    /// <param name="second">The colour at the ending point.</param>
+    /// <param name="palette">The colours that may be used.</param>
     public static void DrawLinearGradient(
         PixelBuffer buffer,
         SelectionMask? selection,
@@ -190,7 +190,7 @@ public static class PixelPainter
         PixelPoint end,
         Rgba first,
         Rgba second,
-        ColorPalette palette)
+        ColourPalette palette)
     {
         ArgumentNullException.ThrowIfNull(buffer);
         ArgumentNullException.ThrowIfNull(palette);
@@ -218,7 +218,7 @@ public static class PixelPainter
             if (IsSelectionAllowed(selection, point))
             {
                 double amount = GetGradientAmount(x, y, start, deltaX, deltaY, lengthSquared);
-                buffer[x, y] = blend.GetColor(point, amount);
+                buffer[x, y] = blend.GetColour(point, amount);
             }
         }
     }
@@ -239,7 +239,7 @@ public static class PixelPainter
     /// <param name="bounds">The area occupied by the shape.</param>
     /// <param name="shape">The kind of shape to draw.</param>
     /// <param name="filled">true to fill the shape; false to draw only its outline.</param>
-    /// <param name="color">The color of the shape.</param>
+    /// <param name="colour">The colour of the shape.</param>
     /// <param name="selection">The optional area where drawing is allowed.</param>
     /// <param name="brushSize">The thickness of the outline, which grows inwards from the edge of the area.</param>
     public static void DrawShape(
@@ -247,7 +247,7 @@ public static class PixelPainter
         PixelRectangle bounds,
         EditorShapeKind shape,
         bool filled,
-        Rgba color,
+        Rgba colour,
         SelectionMask? selection = null,
         int brushSize = 1)
     {
@@ -265,7 +265,7 @@ public static class PixelPainter
         SelectionMask? inner = filled ? null : CreateShapeMask(buffer, Shrink(visible, brushSize - 1), shape);
         for (int y = 0; y < buffer.Height; y++)
         {
-            DrawShapeRow(buffer, selection, mask, inner, color, y);
+            DrawShapeRow(buffer, selection, mask, inner, colour, y);
         }
     }
 
@@ -280,14 +280,14 @@ public static class PixelPainter
         SelectionMask? selection,
         SelectionMask mask,
         SelectionMask? inner,
-        Rgba color,
+        Rgba colour,
         int y)
     {
         for (int x = 0; x < buffer.Width; x++)
         {
             if (ShouldDrawShape(mask, inner, x, y))
             {
-                SetIfAllowed(buffer, selection, new PixelPoint(x, y), color);
+                SetIfAllowed(buffer, selection, new PixelPoint(x, y), colour);
             }
         }
     }
@@ -319,13 +319,13 @@ public static class PixelPainter
         PixelBuffer buffer,
         SelectionMask? selection,
         PixelPoint point,
-        Rgba color)
+        Rgba colour)
     {
         if (!buffer.Contains(point) || (selection is not null && !selection.Contains(point)))
         {
             return;
         }
 
-        buffer[point.X, point.Y] = color;
+        buffer[point.X, point.Y] = colour;
     }
 }

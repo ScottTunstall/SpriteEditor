@@ -22,7 +22,7 @@ public sealed class MenuTabRow : TableLayoutPanel
         ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        // A side-docked menu would lay its items out vertically, so center it with an anchor instead.
+        // A side-docked menu would lay its items out vertically, so centre it with an anchor instead.
         menu.Dock = DockStyle.None;
         menu.Anchor = AnchorStyles.Left;
         tabs.Dock = DockStyle.Fill;

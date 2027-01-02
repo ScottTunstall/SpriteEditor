@@ -17,13 +17,13 @@ public sealed class CloneDrag : DragEdit
     /// <param name="start">The point where painting starts.</param>
     /// <param name="source">The point that is copied to the start.</param>
     /// <param name="brushSize">The width and height of the brush.</param>
-    /// <param name="palette">The colors that may be used.</param>
-    public CloneDrag(ImageDocument document, PixelPoint start, PixelPoint source, int brushSize, ColorPalette palette)
+    /// <param name="palette">The colours that may be used.</param>
+    public CloneDrag(ImageDocument document, PixelPoint start, PixelPoint source, int brushSize, ColourPalette palette)
         : base(document, start)
     {
         ArgumentNullException.ThrowIfNull(palette);
 
-        // Copies are drawn with the palette too, even where the picture has other colors.
+        // Copies are drawn with the palette too, even where the picture has other colours.
         _source = palette.Apply(Original);
         _painted = Original.Clone();
         _offset = start.Offset(-source.X, -source.Y);

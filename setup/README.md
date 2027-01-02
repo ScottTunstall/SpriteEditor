@@ -18,7 +18,7 @@ powershell -ExecutionPolicy Bypass -File .\setup\Build-Setup.ps1 -IsccPath "C:\P
 
 `Build-Setup.ps1` always runs `dotnet build SpriteEditor.sln --configuration Release --no-restore`; it cannot be switched to Debug. The installer is written to `setup/Output/SpriteEditorSetup.exe`.
 
-## Installation behavior
+## Installation behaviour
 
 - The **Select Destination Location** page is always shown, so the user can choose the install folder.
 - The optional **Install .NET 10 Desktop Runtime (x64)** task is unchecked by default. When selected, Setup downloads the runtime and installs it silently.

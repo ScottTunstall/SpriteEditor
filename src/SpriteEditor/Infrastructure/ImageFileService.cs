@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
-using CoreColorPalette = SpriteEditor.Core.Palettes.ColorPalette;
+using CoreColourPalette = SpriteEditor.Core.Palettes.ColourPalette;
 
 namespace SpriteEditor.Infrastructure;
 
@@ -13,13 +13,13 @@ public static class ImageFileService
     public const string OpenFilter =
         "Images|*.png;*.bmp;*.jpg;*.jpeg;*.gif;*.tif;*.tiff|All supported images|*.png;*.bmp;*.jpg;*.jpeg;*.gif;*.tif;*.tiff";
 
-    /// <summary>The most colors an image may use. Sprites need few; true-color pictures belong in a paint program.</summary>
-    public const int MaximumColors = 256;
+    /// <summary>The most colours an image may use. Sprites need few; true-colour pictures belong in a paint program.</summary>
+    public const int MaximumColours = 256;
 
     /// <summary>Loads an image file into a pixel buffer.</summary>
     /// <param name="path">The image file to open.</param>
     /// <returns>The pixels read from the file.</returns>
-    /// <exception cref="InvalidDataException">The image uses more than <see cref="MaximumColors"/> colors.</exception>
+    /// <exception cref="InvalidDataException">The image uses more than <see cref="MaximumColours"/> colours.</exception>
     public static PixelBuffer Load(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -28,11 +28,11 @@ public static class ImageFileService
         // transparent pixels and rounds the RGB of partly transparent ones.
         using var bitmap = new Bitmap(stream, useIcm: false);
         PixelBuffer pixels = ToBuffer(bitmap);
-        if (pixels.DistinctColors().Skip(MaximumColors).Any())
+        if (pixels.DistinctColours().Skip(MaximumColours).Any())
         {
             throw new InvalidDataException(
-                $"{Path.GetFileName(path)} uses more than {MaximumColors} colors, which is the most SpriteEditor can open. " +
-                "Use a paint program for photos and other true-color pictures.");
+                $"{Path.GetFileName(path)} uses more than {MaximumColours} colours, which is the most SpriteEditor can open. " +
+                "Use a paint program for photos and other true-colour pictures.");
         }
 
         return pixels;
@@ -70,7 +70,7 @@ public static class ImageFileService
     /// <summary>Loads a palette from a palette file or an image.</summary>
     /// <param name="path">The palette or image file to open.</param>
     /// <returns>The palette read from the file.</returns>
-    public static CoreColorPalette LoadPalette(string path)
+    public static CoreColourPalette LoadPalette(string path)
     {
         string extension = Path.GetExtension(path).ToLowerInvariant();
         return extension switch
@@ -85,7 +85,7 @@ public static class ImageFileService
     /// <summary>Saves a palette to a supported palette file.</summary>
     /// <param name="path">The destination palette file.</param>
     /// <param name="palette">The palette to save.</param>
-    public static void SavePalette(string path, CoreColorPalette palette)
+    public static void SavePalette(string path, CoreColourPalette palette)
     {
         ArgumentNullException.ThrowIfNull(palette);
         string extension = Path.GetExtension(path).ToLowerInvariant();
@@ -143,12 +143,12 @@ public static class ImageFileService
                 Array.Clear(row);
                 for (int x = 0; x < buffer.Width; x++)
                 {
-                    Rgba color = buffer[x, y];
+                    Rgba colour = buffer[x, y];
                     int offset = x * 4;
-                    row[offset] = color.B;
-                    row[offset + 1] = color.G;
-                    row[offset + 2] = color.R;
-                    row[offset + 3] = color.A;
+                    row[offset] = colour.B;
+                    row[offset + 1] = colour.G;
+                    row[offset + 2] = colour.R;
+                    row[offset + 3] = colour.A;
                 }
 
                 Marshal.Copy(row, 0, data.Scan0 + y * data.Stride, row.Length);

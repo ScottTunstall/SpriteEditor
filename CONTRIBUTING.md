@@ -1,6 +1,6 @@
 # Contributing
 
-How SpriteEditor is built, organized, and tested. See [REQUIREMENTS.md](REQUIREMENTS.md) for what it should do and [LEDGER.md](LEDGER.md) for what is left to do.
+How SpriteEditor is built, organised, and tested. See [REQUIREMENTS.md](REQUIREMENTS.md) for what it should do and [LEDGER.md](LEDGER.md) for what is left to do.
 
 ## Build and test
 
@@ -62,11 +62,11 @@ The core project has no reference to Windows Forms and targets plain `net10.0`, 
 - A document owns its pixel buffer, optional selection mask, file path, and undo/redo history.
 - Each document tab owns its canvas and view state. Switching tabs preserves pixels, history, selection, zoom, pan, the tool settings (`ToolOptions`), and how the preview shows the image (`PreviewState`), but the selected tool is the same for every image; the active canvas/editor is the target of shared commands.
 - Every committed edit is an undoable command. A transaction works on a copy, and the document changes and raises its events only when it is committed, so nothing can see or save a half-finished edit.
-- Every drag is a `DragEdit`, which holds a preview and commits it once, on release. The canvas draws the preview in place of the document. Canceling forgets the preview, and so does any other change to the document, because the preview is based on the image as it was.
+- Every drag is a `DragEdit`, which holds a preview and commits it once, on release. The canvas draws the preview in place of the document. Cancelling forgets the preview, and so does any other change to the document, because the preview is based on the image as it was.
 - Undo steps share pixels and selections that did not change, and the oldest are dropped past 100 steps or 256 MB per document.
 - Image transformations replace the buffer atomically and clear or transform the selection according to the operation.
 - Zoom is a view concern and never changes pixels. Fit-to-window preserves the previous zoom for the status-bar toggle and uses the full available content rectangle, allowing small images to fill the limiting client dimension.
-- The canvas uses nearest-neighbor sampling and integer pixel coordinates; the pixel grid is hidden below 200%. Rulers use pixels only, with labels/ticks every 8 pixels; no inch or centimeter mode exists.
+- The canvas uses nearest-neighbour sampling and integer pixel coordinates; the pixel grid is hidden below 200%. Rulers use pixels only, with labels/ticks every 8 pixels; no inch or centimetre mode exists.
 - Palette parsers return a new palette model and report malformed input with useful errors; they do not mutate the document.
 - Recent files, palette preferences, and the view of each image file are stored in per-user application settings, not source control.
 
@@ -81,12 +81,12 @@ The core project has no reference to Windows Forms and targets plain `net10.0`, 
 - Keep business rules independent of WinForms. Domain and application services must not create controls, dialogs, or Windows message loops.
 - Prefer small, cohesive classes with one responsibility. Use interfaces at module boundaries and constructor injection rather than service locators or global mutable state.
 - Follow SOLID where it improves the design; do not introduce abstraction solely for its own sake.
-- Use “tell, don't ask”: commands and domain services mutate state and raise events; the UI observes state instead of reaching into pixel buffers to coordinate behavior. `ImageDocument.Pixels` is read-only, so a transaction is the only way to change an image.
-- Favor principle of least surprise: standard shortcuts, clear enabled states, predictable selection behavior, nearest-neighbor display, and explicit errors for unsupported files.
-- Keep pixel operations deterministic and testable. Use integer pixel coordinates and RGBA values; no hidden anti-aliasing or color blending.
+- Use “tell, don't ask”: commands and domain services mutate state and raise events; the UI observes state instead of reaching into pixel buffers to coordinate behaviour. `ImageDocument.Pixels` is read-only, so a transaction is the only way to change an image.
+- Favour principle of least surprise: standard shortcuts, clear enabled states, predictable selection behaviour, nearest-neighbour display, and explicit errors for unsupported files.
+- Keep pixel operations deterministic and testable. Use integer pixel coordinates and RGBA values; no hidden anti-aliasing or colour blending.
 - Validate file sizes, dimensions, palette entries, and user input at boundaries. Never silently truncate or overflow.
 - Dispose GDI+ images, streams, and WinForms resources deterministically. Do not keep file handles open after an operation.
-- Keep UI event handlers thin. Put editing behavior in application/domain services and keep dialogs limited to presentation.
+- Keep UI event handlers thin. Put editing behaviour in application/domain services and keep dialogs limited to presentation.
 - Add focused tests for pixel operations, selections, history, transformations, palette parsing, and main-window workflows. Build and run the tests before considering a change complete.
 - Do not commit build outputs, user documents, settings, or temporary files.
 - Keep cyclomatic complexity at **4** or less for every method. `CodeMetricsConfig.txt` sets the limit and `CA1502` enforces it, so going over fails the build. Refactor instead of suppressing it.

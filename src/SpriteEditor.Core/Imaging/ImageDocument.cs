@@ -12,10 +12,10 @@ public sealed class ImageDocument
     private DocumentSnapshot? _saved;
     private bool _transactionActive;
 
-    /// <summary>Creates a new image filled with the given color.</summary>
+    /// <summary>Creates a new image filled with the given colour.</summary>
     /// <param name="width">The number of pixels across the image.</param>
     /// <param name="height">The number of pixels down the image.</param>
-    /// <param name="background">The color used to fill the image.</param>
+    /// <param name="background">The colour used to fill the image.</param>
     public ImageDocument(int width, int height, Rgba background)
     {
         _current = new DocumentSnapshot(new PixelBuffer(width, height, background), null);
@@ -58,7 +58,7 @@ public sealed class ImageDocument
         return new ImageDocument(new DocumentSnapshot(buffer.Clone(), selection));
     }
 
-    /// <summary>Starts a group of changes that can be saved together or canceled.</summary>
+    /// <summary>Starts a group of changes that can be saved together or cancelled.</summary>
     /// <returns>The transaction used to make the changes.</returns>
     public DocumentTransaction BeginTransaction()
     {

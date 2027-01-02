@@ -10,16 +10,16 @@ public sealed class DocumentEditor(ImageDocument document)
 {
     private ImageDocument Document { get; } = document ?? throw new ArgumentNullException(nameof(document));
 
-    /// <summary>Fills the current selection with a color.</summary>
-    /// <param name="color">The color to use for the fill.</param>
-    public void FillSelection(Rgba color) => Document.Execute(transaction =>
-        PixelPainter.Fill(transaction.Pixels, transaction.Selection, color));
+    /// <summary>Fills the current selection with a colour.</summary>
+    /// <param name="colour">The colour to use for the fill.</param>
+    public void FillSelection(Rgba colour) => Document.Execute(transaction =>
+        PixelPainter.Fill(transaction.Pixels, transaction.Selection, colour));
 
     /// <summary>Sets one pixel as an undoable action, leaving pixels outside any selection unchanged.</summary>
     /// <param name="point">The pixel to set. Points outside the image are ignored.</param>
-    /// <param name="color">The color to give the pixel.</param>
-    public void PlotPixel(PixelPoint point, Rgba color) => Document.Execute(transaction =>
-        PixelPainter.DrawLine(transaction.Pixels, point, point, color, 1, transaction.Selection));
+    /// <param name="colour">The colour to give the pixel.</param>
+    public void PlotPixel(PixelPoint point, Rgba colour) => Document.Execute(transaction =>
+        PixelPainter.DrawLine(transaction.Pixels, point, point, colour, 1, transaction.Selection));
 
     /// <summary>Clears the current selection by making its pixels transparent.</summary>
     public void EraseSelection() => FillSelection(Rgba.Transparent);
@@ -60,20 +60,20 @@ public sealed class DocumentEditor(ImageDocument document)
         Document.Execute(transaction => transaction.SetSelection(combined));
     }
 
-    /// <summary>Selects pixels that match the color at a starting point.</summary>
-    /// <param name="start">The point whose color is matched.</param>
-    /// <param name="tolerance">How closely a pixel color must match the starting color.</param>
+    /// <summary>Selects pixels that match the colour at a starting point.</summary>
+    /// <param name="start">The point whose colour is matched.</param>
+    /// <param name="tolerance">How closely a pixel colour must match the starting colour.</param>
     /// <param name="contiguous">true to select only connected pixels; false to select matching pixels anywhere.</param>
     /// <param name="mode">The way to combine the pixels with the current selection.</param>
     public void SelectSimilar(PixelPoint start, int tolerance, bool contiguous, SelectionCombineMode mode) =>
         SetSelection(SelectionTools.MagicWand(Document.Pixels, start, tolerance, contiguous), mode);
 
-    /// <summary>Fills pixels that match the color at a starting point.</summary>
+    /// <summary>Fills pixels that match the colour at a starting point.</summary>
     /// <param name="start">The point where the fill starts.</param>
-    /// <param name="color">The color to use for the fill.</param>
-    /// <param name="tolerance">How closely a pixel color must match the starting color.</param>
+    /// <param name="colour">The colour to use for the fill.</param>
+    /// <param name="tolerance">How closely a pixel colour must match the starting colour.</param>
     /// <param name="contiguous">true to fill only connected pixels; false to fill matching pixels anywhere.</param>
-    public void PaintBucket(PixelPoint start, Rgba color, int tolerance, bool contiguous = true)
+    public void PaintBucket(PixelPoint start, Rgba colour, int tolerance, bool contiguous = true)
     {
         SelectionMask wand = SelectionTools.MagicWand(Document.Pixels, start, tolerance, contiguous);
         if (Document.Selection is not null)
@@ -81,7 +81,7 @@ public sealed class DocumentEditor(ImageDocument document)
             wand = Document.Selection.Combine(wand, SelectionCombineMode.Intersect);
         }
 
-        Document.Execute(transaction => PixelPainter.Fill(transaction.Pixels, wand, color));
+        Document.Execute(transaction => PixelPainter.Fill(transaction.Pixels, wand, colour));
     }
 
     /// <summary>Moves the selected pixels and their selection, or the whole image if nothing is selected.</summary>
@@ -164,10 +164,10 @@ public sealed class DocumentEditor(ImageDocument document)
 
     /// <summary>Places copied pixels in the middle of the image. Transparent ones leave the image showing through.</summary>
     /// <param name="clipboard">The pixels to paste.</param>
-    public void PasteCentered(IReadOnlyPixelBuffer clipboard)
+    public void PasteCentred(IReadOnlyPixelBuffer clipboard)
     {
         ArgumentNullException.ThrowIfNull(clipboard);
-        Paste(clipboard, GetCenteredLocation(Document.Pixels, clipboard));
+        Paste(clipboard, GetCentredLocation(Document.Pixels, clipboard));
     }
 
     /// <summary>
@@ -184,7 +184,7 @@ public sealed class DocumentEditor(ImageDocument document)
             Math.Max(Document.Pixels.Height, clipboard.Height),
             CanvasAnchor.TopLeft);
         var pasted = new FloatingPixels(enlarged, null, clipboard);
-        Transform(pasted.ComposeAt(GetCenteredLocation(enlarged, clipboard)));
+        Transform(pasted.ComposeAt(GetCentredLocation(enlarged, clipboard)));
     }
 
     /// <summary>Places copied pixels at a point in the image. Transparent ones leave the image showing through.</summary>
@@ -197,7 +197,7 @@ public sealed class DocumentEditor(ImageDocument document)
         Document.Execute(transaction => transaction.ReplacePixels(pasted.ComposeAt(location)));
     }
 
-    private static PixelPoint GetCenteredLocation(IReadOnlyPixelBuffer canvas, IReadOnlyPixelBuffer pasted) =>
+    private static PixelPoint GetCentredLocation(IReadOnlyPixelBuffer canvas, IReadOnlyPixelBuffer pasted) =>
         new((canvas.Width - pasted.Width) / 2, (canvas.Height - pasted.Height) / 2);
 
     private void Transform(PixelBuffer transformed) => Document.Execute(transaction =>

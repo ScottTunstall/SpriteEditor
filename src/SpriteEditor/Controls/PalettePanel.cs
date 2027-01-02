@@ -1,30 +1,30 @@
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
-using DrawingColor = System.Drawing.Color;
+using DrawingColour = System.Drawing.Color;
 
 namespace SpriteEditor.Controls;
 
-/// <summary>Says which color of a palette something is about.</summary>
-/// <param name="index">The position of the color in the palette.</param>
-public sealed class PaletteColorEventArgs(int index) : EventArgs
+/// <summary>Says which colour of a palette something is about.</summary>
+/// <param name="index">The position of the colour in the palette.</param>
+public sealed class PaletteColourEventArgs(int index) : EventArgs
 {
     public int Index { get; } = index;
 }
 
-/// <summary>Palette swatches and primary/secondary color controls.</summary>
+/// <summary>Palette swatches and primary/secondary colour controls.</summary>
 public sealed class PalettePanel : UserControl
 {
     private readonly FlowLayoutPanel _swatches = new();
     private readonly Button _primaryButton;
     private readonly Button _secondaryButton;
     private readonly Label _nameLabel = new();
-    private readonly PaletteColorMenu _colorMenu = new();
+    private readonly PaletteColourMenu _colourMenu = new();
     private readonly ToolTip _toolTip = new() { ShowAlways = true };
-    private readonly Font _colorFont = new("Segoe UI", 8F);
+    private readonly Font _colourFont = new("Segoe UI", 8F);
 
-    /// <summary>Creates the palette swatches and color controls.</summary>
+    /// <summary>Creates the palette swatches and colour controls.</summary>
     /// <param name="palette">The palette to start with.</param>
-    public PalettePanel(ColorPalette palette)
+    public PalettePanel(ColourPalette palette)
     {
         ArgumentNullException.ThrowIfNull(palette);
         Palette = palette;
@@ -43,14 +43,14 @@ public sealed class PalettePanel : UserControl
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        _primaryButton = CreateColorButton();
-        _secondaryButton = CreateColorButton();
-        _primaryButton.Click += (_, _) => ChooseColor(_primaryButton, primary: true);
-        _secondaryButton.Click += (_, _) => ChooseColor(_secondaryButton, primary: false);
-        FlowLayoutPanel colors = CreateWrappingRow();
-        colors.Controls.Add(_primaryButton);
-        colors.Controls.Add(_secondaryButton);
-        root.Controls.Add(colors, 0, 0);
+        _primaryButton = CreateColourButton();
+        _secondaryButton = CreateColourButton();
+        _primaryButton.Click += (_, _) => ChooseColour(_primaryButton, primary: true);
+        _secondaryButton.Click += (_, _) => ChooseColour(_secondaryButton, primary: false);
+        FlowLayoutPanel colours = CreateWrappingRow();
+        colours.Controls.Add(_primaryButton);
+        colours.Controls.Add(_secondaryButton);
+        root.Controls.Add(colours, 0, 0);
 
         FlowLayoutPanel actions = CreateWrappingRow();
         var load = new Button { Text = "Load...", AutoSize = true };
@@ -81,32 +81,32 @@ public sealed class PalettePanel : UserControl
         _swatches.SizeChanged += (_, _) => _swatches.PerformLayout();
         root.Controls.Add(_swatches, 0, 3);
         Controls.Add(root);
-        SetColors(Rgba.Black, Rgba.White);
+        SetColours(Rgba.Black, Rgba.White);
         SetPalette(palette);
     }
 
-    public Rgba PrimaryColor { get; private set; }
-    public Rgba SecondaryColor { get; private set; }
-    public ColorPalette Palette { get; private set; }
+    public Rgba PrimaryColour { get; private set; }
+    public Rgba SecondaryColour { get; private set; }
+    public ColourPalette Palette { get; private set; }
 
     /// <summary>Menu opened by the Recent button. The main form fills it with recent palettes.</summary>
     public ContextMenuStrip RecentMenu { get; } = new();
 
-    public event EventHandler? ColorsChanged;
+    public event EventHandler? ColoursChanged;
 
-    /// <summary>Raised when a color in the palette is double-clicked, to change it.</summary>
-    public event EventHandler<PaletteColorEventArgs>? ColorEditRequested;
+    /// <summary>Raised when a colour in the palette is double-clicked, to change it.</summary>
+    public event EventHandler<PaletteColourEventArgs>? ColourEditRequested;
     public event EventHandler? LoadPaletteRequested;
     public event EventHandler? SavePaletteRequested;
     public event EventHandler? CreatePaletteRequested;
 
-    /// <summary>Replaces the swatches, and changes the drawing colors to the closest ones in the new palette.</summary>
+    /// <summary>Replaces the swatches, and changes the drawing colours to the closest ones in the new palette.</summary>
     /// <param name="palette">The palette to display.</param>
-    public void SetPalette(ColorPalette palette)
+    public void SetPalette(ColourPalette palette)
     {
         Palette = palette ?? throw new ArgumentNullException(nameof(palette));
         _nameLabel.Text = $"Palette: {palette.Name} ({palette.Entries.Count})";
-        SetColors(PrimaryColor, SecondaryColor);
+        SetColours(PrimaryColour, SecondaryColour);
         _swatches.SuspendLayout();
         try
         {
@@ -125,9 +125,9 @@ public sealed class PalettePanel : UserControl
         if (disposing)
         {
             RecentMenu.Dispose();
-            _colorMenu.Dispose();
+            _colourMenu.Dispose();
             _toolTip.Dispose();
-            _colorFont.Dispose();
+            _colourFont.Dispose();
         }
     }
 
@@ -142,20 +142,20 @@ public sealed class PalettePanel : UserControl
         }
     }
 
-    private void AddSwatches(ColorPalette palette)
+    private void AddSwatches(ColourPalette palette)
     {
         for (int index = 0; index < palette.Entries.Count; index++)
         {
-            ColorSwatch swatch = CreateSwatch(palette.Entries[index].Color);
+            ColourSwatch swatch = CreateSwatch(palette.Entries[index].Colour);
             WireSwatch(swatch, index);
             _toolTip.Describe(
                 swatch,
-                $"{ToLabel(swatch.Color)}\nLeft-click: main color. Right-click: second color.\nDouble-click: change this color.");
+                $"{ToLabel(swatch.Colour)}\nLeft-click: main colour. Right-click: second colour.\nDouble-click: change this colour.");
             _swatches.Controls.Add(swatch);
         }
     }
 
-    private static ColorSwatch CreateSwatch(Rgba color) => new(color)
+    private static ColourSwatch CreateSwatch(Rgba colour) => new(colour)
     {
         Width = 20,
         Height = 20,
@@ -163,55 +163,55 @@ public sealed class PalettePanel : UserControl
         Cursor = Cursors.Hand
     };
 
-    private void WireSwatch(ColorSwatch swatch, int index)
+    private void WireSwatch(ColourSwatch swatch, int index)
     {
         swatch.MouseDown += (_, args) =>
         {
-            SetSwatchColor(swatch, args.Button);
-            NotifyColorsChanged();
+            SetSwatchColour(swatch, args.Button);
+            NotifyColoursChanged();
         };
         swatch.MouseDoubleClick += (_, args) =>
         {
             if (args.Button == MouseButtons.Left)
             {
-                // Changing the color replaces this swatch, so let it finish with the click first.
-                BeginInvoke(() => ColorEditRequested?.Invoke(this, new PaletteColorEventArgs(index)));
+                // Changing the colour replaces this swatch, so let it finish with the click first.
+                BeginInvoke(() => ColourEditRequested?.Invoke(this, new PaletteColourEventArgs(index)));
             }
         };
     }
 
-    private void SetSwatchColor(ColorSwatch swatch, MouseButtons button)
+    private void SetSwatchColour(ColourSwatch swatch, MouseButtons button)
     {
-        SetChosenColor(button != MouseButtons.Right, swatch.Color);
+        SetChosenColour(button != MouseButtons.Right, swatch.Colour);
     }
 
-    private void NotifyColorsChanged() => ColorsChanged?.Invoke(this, EventArgs.Empty);
+    private void NotifyColoursChanged() => ColoursChanged?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>Sets the drawing colors. Colors missing from the palette become the closest ones in it.</summary>
-    /// <param name="primary">The color used by the left mouse button.</param>
-    /// <param name="secondary">The color used by the right mouse button.</param>
-    public void SetColors(Rgba primary, Rgba secondary)
+    /// <summary>Sets the drawing colours. Colours missing from the palette become the closest ones in it.</summary>
+    /// <param name="primary">The colour used by the left mouse button.</param>
+    /// <param name="secondary">The colour used by the right mouse button.</param>
+    public void SetColours(Rgba primary, Rgba secondary)
     {
-        PrimaryColor = Palette.GetClosest(primary);
-        SecondaryColor = Palette.GetClosest(secondary);
-        ShowColor(_primaryButton, PrimaryColor);
-        ShowColor(_secondaryButton, SecondaryColor);
+        PrimaryColour = Palette.GetClosest(primary);
+        SecondaryColour = Palette.GetClosest(secondary);
+        ShowColour(_primaryButton, PrimaryColour);
+        ShowColour(_secondaryButton, SecondaryColour);
     }
 
-    private static void ShowColor(Button button, Rgba color)
+    private static void ShowColour(Button button, Rgba colour)
     {
-        button.BackColor = ToDrawingColor(color);
-        button.ForeColor = GetReadableTextColor(color);
-        button.Text = ToLabel(color);
+        button.BackColor = ToDrawingColour(colour);
+        button.ForeColor = GetReadableTextColour(colour);
+        button.Text = ToLabel(colour);
     }
 
-    // The panel shows through a transparent color, so judge the brightness of the panel instead.
-    private static DrawingColor GetReadableTextColor(Rgba color)
+    // The panel shows through a transparent colour, so judge the brightness of the panel instead.
+    private static DrawingColour GetReadableTextColour(Rgba colour)
     {
-        double brightness = color.A == 0
+        double brightness = colour.A == 0
             ? SystemColors.Control.GetBrightness() * 255
-            : color.R * 0.299 + color.G * 0.587 + color.B * 0.114;
-        return brightness < 128 ? DrawingColor.White : DrawingColor.Black;
+            : colour.R * 0.299 + colour.G * 0.587 + colour.B * 0.114;
+        return brightness < 128 ? DrawingColour.White : DrawingColour.Black;
     }
 
     private static FlowLayoutPanel CreateWrappingRow() => new()
@@ -223,53 +223,53 @@ public sealed class PalettePanel : UserControl
         Margin = Padding.Empty
     };
 
-    private Button CreateColorButton() => new()
+    private Button CreateColourButton() => new()
     {
         Size = new Size(100, 26),
         FlatStyle = FlatStyle.Flat,
-        FlatAppearance = { BorderColor = DrawingColor.Black },
+        FlatAppearance = { BorderColor = DrawingColour.Black },
         Margin = new Padding(2),
-        Font = _colorFont
+        Font = _colourFont
     };
 
-    private void ChooseColor(Button button, bool primary) =>
-        _colorMenu.Open(button, Palette, primary ? PrimaryColor : SecondaryColor, color =>
+    private void ChooseColour(Button button, bool primary) =>
+        _colourMenu.Open(button, Palette, primary ? PrimaryColour : SecondaryColour, colour =>
         {
-            SetChosenColor(primary, color);
-            NotifyColorsChanged();
+            SetChosenColour(primary, colour);
+            NotifyColoursChanged();
         });
 
-    private void SetChosenColor(bool primary, Rgba color)
+    private void SetChosenColour(bool primary, Rgba colour)
     {
-        Rgba primaryColor = primary ? color : PrimaryColor;
-        Rgba secondaryColor = primary ? SecondaryColor : color;
-        SetColors(primaryColor, secondaryColor);
+        Rgba primaryColour = primary ? colour : PrimaryColour;
+        Rgba secondaryColour = primary ? SecondaryColour : colour;
+        SetColours(primaryColour, secondaryColour);
     }
 
-    private static DrawingColor ToDrawingColor(Rgba color) =>
-        DrawingColor.FromArgb(color.A, color.R, color.G, color.B);
+    private static DrawingColour ToDrawingColour(Rgba colour) =>
+        DrawingColour.FromArgb(colour.A, colour.R, colour.G, colour.B);
 
-    private static string ToLabel(Rgba color) => color.A == 0 ? "Transparent" : ToHex(color);
+    private static string ToLabel(Rgba colour) => colour.A == 0 ? "Transparent" : ToHex(colour);
 
-    private static string ToHex(Rgba color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+    private static string ToHex(Rgba colour) => $"#{colour.R:X2}{colour.G:X2}{colour.B:X2}";
 
-    private sealed class ColorSwatch(Rgba color) : Control
+    private sealed class ColourSwatch(Rgba colour) : Control
     {
-        public Rgba Color { get; } = color;
+        public Rgba Colour { get; } = colour;
 
-        /// <summary>Draws a palette color swatch.</summary>
+        /// <summary>Draws a palette colour swatch.</summary>
         /// <param name="e">The paint event data.</param>
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
             e.Graphics.Clear(SystemColors.Control);
-            using var brush = new SolidBrush(ToSwatchColor(Color));
+            using var brush = new SolidBrush(ToSwatchColour(Colour));
             e.Graphics.FillRectangle(brush, ClientRectangle);
             using var pen = new Pen(SystemColors.ControlDark);
             e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
         }
 
-        private static DrawingColor ToSwatchColor(Rgba color) =>
-            DrawingColor.FromArgb(color.A, color.R, color.G, color.B);
+        private static DrawingColour ToSwatchColour(Rgba colour) =>
+            DrawingColour.FromArgb(colour.A, colour.R, colour.G, colour.B);
     }
 }

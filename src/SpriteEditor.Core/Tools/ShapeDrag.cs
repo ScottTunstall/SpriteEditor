@@ -7,9 +7,9 @@ namespace SpriteEditor.Core.Tools;
 /// <summary>How a shape is drawn.</summary>
 /// <param name="Shape">The kind of shape.</param>
 /// <param name="Filled">true to fill the shape; false to draw only its outline.</param>
-/// <param name="Color">The color of the shape.</param>
+/// <param name="Colour">The colour of the shape.</param>
 /// <param name="BrushSize">The thickness of the outline.</param>
-public sealed record ShapeStyle(EditorShapeKind Shape, bool Filled, Rgba Color, int BrushSize);
+public sealed record ShapeStyle(EditorShapeKind Shape, bool Filled, Rgba Colour, int BrushSize);
 
 /// <summary>Draws a shape that fills the rectangle between the two ends of the drag.</summary>
 /// <param name="document">The image to draw on.</param>
@@ -26,7 +26,7 @@ public sealed class ShapeDrag(ImageDocument document, PixelPoint start, ShapeSty
             DragGeometry.GetRectangle(Start, point, modifiers),
             style.Shape,
             style.Filled,
-            style.Color,
+            style.Colour,
             Selection,
             style.BrushSize);
         PreviewPixels = preview;

@@ -36,11 +36,11 @@ public sealed class FloatingPixels(
         return result;
     }
 
-    private void Place(PixelBuffer result, PixelPoint destination, Rgba color)
+    private void Place(PixelBuffer result, PixelPoint destination, Rgba colour)
     {
-        if (color.A > 0 && result.Contains(destination) && IsAllowed(destination))
+        if (colour.A > 0 && result.Contains(destination) && IsAllowed(destination))
         {
-            result[destination.X, destination.Y] = color;
+            result[destination.X, destination.Y] = colour;
         }
     }
 

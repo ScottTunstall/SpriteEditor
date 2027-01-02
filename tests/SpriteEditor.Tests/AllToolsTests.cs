@@ -2,12 +2,12 @@ using SpriteEditor.Controls;
 
 namespace SpriteEditor.Tests;
 
-/// <summary>Tests behavior that every tool, or every drawing tool, shares.</summary>
+/// <summary>Tests behaviour that every tool, or every drawing tool, shares.</summary>
 public sealed class AllToolsTests
 {
     public static TheoryData<EditorTool> Tools => new(Enum.GetValues<EditorTool>());
 
-    /// <summary>Verifies that no tool is missing from the catalog.</summary>
+    /// <summary>Verifies that no tool is missing from the catalogue.</summary>
     /// <param name="tool">The tool to check.</param>
     [Theory]
     [MemberData(nameof(Tools))]
@@ -17,7 +17,7 @@ public sealed class AllToolsTests
         // The tool comes from the list of every tool.
 
         // act
-        ToolDefinition definition = ToolCatalog.Get(tool);
+        ToolDefinition definition = ToolCatalogue.Get(tool);
 
         // assert
         Assert.False(string.IsNullOrWhiteSpace(definition.Name));
@@ -56,7 +56,7 @@ public sealed class AllToolsTests
         // assert
         Assert.Equal(tool, driver.Canvas.Tool);
         Assert.Same(ToolCursors.Get(tool), driver.Canvas.Cursor);
-        Assert.StartsWith(ToolCatalog.Get(tool).Name, driver.Canvas.GetStatusText(), StringComparison.Ordinal);
+        Assert.StartsWith(ToolCatalogue.Get(tool).Name, driver.Canvas.GetStatusText(), StringComparison.Ordinal);
     }
 
     /// <summary>Verifies that Esc cancels a drag that has not finished.</summary>
@@ -66,7 +66,7 @@ public sealed class AllToolsTests
     [InlineData(EditorTool.Pencil)]
     [InlineData(EditorTool.Eraser)]
     [InlineData(EditorTool.Gradient)]
-    [InlineData(EditorTool.Recolor)]
+    [InlineData(EditorTool.Recolour)]
     [InlineData(EditorTool.Line)]
     [InlineData(EditorTool.Shapes)]
     [InlineData(EditorTool.MovePixels)]

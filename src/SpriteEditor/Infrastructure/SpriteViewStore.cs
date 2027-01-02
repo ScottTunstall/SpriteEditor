@@ -7,7 +7,7 @@ namespace SpriteEditor.Infrastructure;
 /// <param name="PreviewZoom">The magnification of the preview, where 1 means actual size.</param>
 /// <param name="PreviewFitToWindow">Whether the image was fitted to the preview.</param>
 /// <param name="ShowTransparency">Whether the preview showed transparent pixels as a checkerboard.</param>
-/// <param name="Background">The color the preview can show in place of transparent pixels, as a 32-bit ARGB value.</param>
+/// <param name="Background">The colour the preview can show in place of transparent pixels, as a 32-bit ARGB value.</param>
 public sealed record SpriteView(
     string Path,
     double Zoom,

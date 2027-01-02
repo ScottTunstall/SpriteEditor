@@ -22,12 +22,12 @@ public sealed class CanvasToolController
     /// <param name="document">The image the tools work on.</param>
     /// <param name="editor">The commands used to edit the image.</param>
     /// <param name="options">The current tool settings.</param>
-    /// <param name="palette">The colors available for drawing.</param>
+    /// <param name="palette">The colours available for drawing.</param>
     public CanvasToolController(
         ImageDocument document,
         DocumentEditor editor,
         ToolOptions options,
-        ColorPalette palette)
+        ColourPalette palette)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(editor);
@@ -37,16 +37,16 @@ public sealed class CanvasToolController
         _editor = editor;
         _options = options;
         Palette = palette;
-        SetColors(Rgba.Black, Rgba.White);
+        SetColours(Rgba.Black, Rgba.White);
     }
 
-    /// <summary>Raised when the Color Picker changes a drawing color.</summary>
-    public event EventHandler? ColorPicked;
+    /// <summary>Raised when the Colour Picker changes a drawing colour.</summary>
+    public event EventHandler? ColourPicked;
 
     public EditorTool Tool { get; private set; } = EditorTool.Paintbrush;
-    public ColorPalette Palette { get; private set; }
-    public Rgba PrimaryColor { get; private set; }
-    public Rgba SecondaryColor { get; private set; }
+    public ColourPalette Palette { get; private set; }
+    public Rgba PrimaryColour { get; private set; }
+    public Rgba SecondaryColour { get; private set; }
 
     /// <summary>The drag in progress, or null if there is none.</summary>
     public DragEdit? CurrentDrag { get; private set; }
@@ -59,21 +59,21 @@ public sealed class CanvasToolController
         Tool = tool;
     }
 
-    /// <summary>Changes the colors available for drawing.</summary>
+    /// <summary>Changes the colours available for drawing.</summary>
     /// <param name="palette">The palette to draw with.</param>
-    public void SetPalette(ColorPalette palette)
+    public void SetPalette(ColourPalette palette)
     {
         Palette = palette ?? throw new ArgumentNullException(nameof(palette));
-        SetColors(PrimaryColor, SecondaryColor);
+        SetColours(PrimaryColour, SecondaryColour);
     }
 
-    /// <summary>Sets the drawing colors. Colors missing from the palette become the closest ones in it.</summary>
-    /// <param name="primary">The primary drawing color.</param>
-    /// <param name="secondary">The secondary drawing color.</param>
-    public void SetColors(Rgba primary, Rgba secondary)
+    /// <summary>Sets the drawing colours. Colours missing from the palette become the closest ones in it.</summary>
+    /// <param name="primary">The primary drawing colour.</param>
+    /// <param name="secondary">The secondary drawing colour.</param>
+    public void SetColours(Rgba primary, Rgba secondary)
     {
-        PrimaryColor = Palette.GetClosest(primary);
-        SecondaryColor = Palette.GetClosest(secondary);
+        PrimaryColour = Palette.GetClosest(primary);
+        SecondaryColour = Palette.GetClosest(secondary);
     }
 
     /// <summary>Uses the tool at a pixel, which either acts at once or starts a drag.</summary>
@@ -131,9 +131,9 @@ public sealed class CanvasToolController
         bool contiguous = _options.Contiguous && !modifiers.HasFlag(Keys.Shift);
         return Tool switch
         {
-            EditorTool.ColorPicker => point => PickColor(point, button),
+            EditorTool.ColourPicker => point => PickColour(point, button),
             EditorTool.PaintBucket => point =>
-                _editor.PaintBucket(point, GetColor(button), _options.Tolerance, contiguous),
+                _editor.PaintBucket(point, GetColour(button), _options.Tolerance, contiguous),
             EditorTool.MagicWand => point =>
                 _editor.SelectSimilar(point, _options.Tolerance, contiguous, GetCombineMode(button, modifiers)),
             _ => null
@@ -151,34 +151,34 @@ public sealed class CanvasToolController
         return true;
     }
 
-    private void PickColor(PixelPoint point, MouseButtons button)
+    private void PickColour(PixelPoint point, MouseButtons button)
     {
-        Rgba color = _document.Pixels[point.X, point.Y];
+        Rgba colour = _document.Pixels[point.X, point.Y];
         if (button == MouseButtons.Right)
         {
-            SetColors(PrimaryColor, color);
+            SetColours(PrimaryColour, colour);
         }
         else
         {
-            SetColors(color, SecondaryColor);
+            SetColours(colour, SecondaryColour);
         }
 
-        ColorPicked?.Invoke(this, EventArgs.Empty);
+        ColourPicked?.Invoke(this, EventArgs.Empty);
     }
 
     private DragEdit? CreateDrag(PixelPoint start, MouseButtons button, Keys modifiers) => Tool switch
     {
-        EditorTool.Paintbrush => new BrushDrag(_document, start, GetColor(button), _options.BrushSize),
-        EditorTool.Pencil => new BrushDrag(_document, start, GetColor(button), 1),
+        EditorTool.Paintbrush => new BrushDrag(_document, start, GetColour(button), _options.BrushSize),
+        EditorTool.Pencil => new BrushDrag(_document, start, GetColour(button), 1),
         EditorTool.Eraser => new BrushDrag(_document, start, Rgba.Transparent, _options.BrushSize),
-        EditorTool.Line => new LineDrag(_document, start, GetColor(button), _options.BrushSize),
+        EditorTool.Line => new LineDrag(_document, start, GetColour(button), _options.BrushSize),
         EditorTool.Shapes => new ShapeDrag(
             _document,
             start,
-            new ShapeStyle(_options.Shape, _options.Filled, GetColor(button), _options.BrushSize)),
-        EditorTool.Gradient => new GradientDrag(_document, start, GetColor(button), GetOtherColor(button), Palette),
+            new ShapeStyle(_options.Shape, _options.Filled, GetColour(button), _options.BrushSize)),
+        EditorTool.Gradient => new GradientDrag(_document, start, GetColour(button), GetOtherColour(button), Palette),
         EditorTool.CloneStamp => CreateCloneDrag(start),
-        EditorTool.Recolor => CreateRecolorDrag(start, button),
+        EditorTool.Recolour => CreateRecolourDrag(start, button),
         EditorTool.MovePixels => new MovePixelsDrag(_document, start),
         EditorTool.MoveSelection => CreateMoveSelectionDrag(start),
         _ => CreateSelectDrag(start, GetCombineMode(button, modifiers))
@@ -197,22 +197,22 @@ public sealed class CanvasToolController
             ? new CloneDrag(_document, start, source, _options.BrushSize, Palette)
             : null;
 
-    private RecolorDrag? CreateRecolorDrag(PixelPoint start, MouseButtons button)
+    private RecolourDrag? CreateRecolourDrag(PixelPoint start, MouseButtons button)
     {
         if (!_document.Pixels.Contains(start))
         {
             return null;
         }
 
-        return new RecolorDrag(_document, start, GetColor(button));
+        return new RecolourDrag(_document, start, GetColour(button));
     }
 
     private MoveSelectionDrag? CreateMoveSelectionDrag(PixelPoint start) =>
         _document.Selection is null ? null : new MoveSelectionDrag(_document, start);
 
-    private Rgba GetColor(MouseButtons button) => button == MouseButtons.Right ? SecondaryColor : PrimaryColor;
+    private Rgba GetColour(MouseButtons button) => button == MouseButtons.Right ? SecondaryColour : PrimaryColour;
 
-    private Rgba GetOtherColor(MouseButtons button) => button == MouseButtons.Right ? PrimaryColor : SecondaryColor;
+    private Rgba GetOtherColour(MouseButtons button) => button == MouseButtons.Right ? PrimaryColour : SecondaryColour;
 
     private static DragModifiers GetDragModifiers(Keys modifiers) =>
         (modifiers.HasFlag(Keys.Shift) ? DragModifiers.Constrain : DragModifiers.None) |

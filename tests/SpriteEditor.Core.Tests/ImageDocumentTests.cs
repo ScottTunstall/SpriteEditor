@@ -74,7 +74,7 @@ public sealed class ImageDocumentTests
         Assert.Equal(Rgba.Black, document.Pixels[0, 0]);
     }
 
-    /// <summary>Verifies that canceling a transaction restores the original pixels.</summary>
+    /// <summary>Verifies that cancelling a transaction restores the original pixels.</summary>
     [Fact]
     public void Should_RestoreOriginalPixels_When_TransactionIsCanceled()
     {
@@ -121,9 +121,9 @@ public sealed class ImageDocumentTests
         Assert.IsType<ArgumentException>(exception);
     }
 
-    /// <summary>Verifies that differently written locations of one file are recognized.</summary>
+    /// <summary>Verifies that differently written locations of one file are recognised.</summary>
     [Fact]
-    public void Should_RecognizeFile_When_PathIsWrittenDifferently()
+    public void Should_RecogniseFile_When_PathIsWrittenDifferently()
     {
         // arrange
         var document = new ImageDocument(1, 1, Rgba.White);
@@ -140,7 +140,7 @@ public sealed class ImageDocumentTests
 
     /// <summary>Verifies that an image without a file matches no location.</summary>
     [Fact]
-    public void Should_NotRecognizeFile_When_ImageHasNoPath()
+    public void Should_NotRecogniseFile_When_ImageHasNoPath()
     {
         // arrange
         var document = new ImageDocument(1, 1, Rgba.White);
@@ -179,7 +179,7 @@ public sealed class ImageDocumentTests
     {
         // arrange
         var document = new ImageDocument(2, 1, Rgba.White);
-        var seen = new List<(string Name, Rgba Color, int? Selected)>();
+        var seen = new List<(string Name, Rgba Colour, int? Selected)>();
         document.Changed += (_, _) => seen.Add(("pixels", document.Pixels[0, 0], document.Selection?.Count));
         document.SelectionChanged += (_, _) => seen.Add(("selection", document.Pixels[0, 0], document.Selection?.Count));
 
@@ -281,8 +281,8 @@ public sealed class ImageDocumentTests
         Assert.Equal(new Rgba(20, 0, 0, 255), document.Pixels[0, 0]);
     }
 
-    private static void Fill(ImageDocument document, Rgba color) =>
-        document.Execute(transaction => PixelPainter.Fill(transaction.Pixels, null, color));
+    private static void Fill(ImageDocument document, Rgba colour) =>
+        document.Execute(transaction => PixelPainter.Fill(transaction.Pixels, null, colour));
 
     private static int UndoAll(ImageDocument document)
     {

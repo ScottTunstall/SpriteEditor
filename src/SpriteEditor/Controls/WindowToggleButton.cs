@@ -6,10 +6,10 @@ public sealed class WindowToggleButton : Button
     private const int ButtonSize = 22;
     private const int IconSize = 16;
     private const string ResourcePrefix = "SpriteEditor.Windows.";
-    private static readonly Color BorderColor = Color.FromArgb(0x01, 0x79, 0xD4);
-    private static readonly Color InnerBorderColor = Color.FromArgb(0xEE, 0xEE, 0xEE);
-    private static readonly Color FillColor = Color.FromArgb(0xAE, 0xCC, 0xE3);
-    private static readonly Color HoverColor = Color.FromArgb(0xD3, 0xE3, 0xF0);
+    private static readonly Color BorderColour = Color.FromArgb(0x01, 0x79, 0xD4);
+    private static readonly Color InnerBorderColour = Color.FromArgb(0xEE, 0xEE, 0xEE);
+    private static readonly Color FillColour = Color.FromArgb(0xAE, 0xCC, 0xE3);
+    private static readonly Color HoverColour = Color.FromArgb(0xD3, 0xE3, 0xF0);
 
     private readonly Form _window;
     private readonly Bitmap _icon;
@@ -79,7 +79,7 @@ public sealed class WindowToggleButton : Button
     /// <param name="pevent">The paint event data.</param>
     protected override void OnPaint(PaintEventArgs pevent)
     {
-        pevent.Graphics.Clear(_hovered ? HoverColor : BackColor);
+        pevent.Graphics.Clear(_hovered ? HoverColour : BackColor);
         if (_window.Visible)
         {
             DrawHighlight(pevent.Graphics);
@@ -103,9 +103,9 @@ public sealed class WindowToggleButton : Button
 
     private static void DrawHighlight(Graphics graphics)
     {
-        using var fill = new SolidBrush(FillColor);
-        using var border = new Pen(BorderColor);
-        using var innerBorder = new Pen(InnerBorderColor);
+        using var fill = new SolidBrush(FillColour);
+        using var border = new Pen(BorderColour);
+        using var innerBorder = new Pen(InnerBorderColour);
         graphics.FillRectangle(fill, 0, 0, ButtonSize, ButtonSize);
         graphics.DrawRectangle(border, 0, 0, ButtonSize - 1, ButtonSize - 1);
         graphics.DrawRectangle(innerBorder, 1, 1, ButtonSize - 3, ButtonSize - 3);

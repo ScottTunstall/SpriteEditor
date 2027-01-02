@@ -8,13 +8,13 @@ public sealed class ToolOptions
 {
     /// <summary>The width and height of the brush.</summary>
     public int BrushSize { get; set; } = 1;
-    /// <summary>How closely colors must match when using a color-based tool.</summary>
+    /// <summary>How closely colours must match when using a colour-based tool.</summary>
     public int Tolerance { get; set; }
     /// <summary>The shape drawn by the shape tool.</summary>
     public EditorShapeKind Shape { get; set; } = EditorShapeKind.Rectangle;
     /// <summary>true to fill shapes; false to draw only their outlines.</summary>
     public bool Filled { get; set; } = true;
-    /// <summary>true to limit color-based selections to connected pixels.</summary>
+    /// <summary>true to limit colour-based selections to connected pixels.</summary>
     public bool Contiguous { get; set; } = true;
     /// <summary>The name of the font used by the text tool.</summary>
     public string FontFamily { get; set; } = "Segoe UI";

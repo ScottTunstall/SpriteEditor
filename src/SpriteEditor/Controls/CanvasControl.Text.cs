@@ -23,7 +23,7 @@ public sealed partial class CanvasControl
 
     public bool IsEditingText => _text is not null;
 
-    /// <summary>Draws the text again after its font, color, or content changes.</summary>
+    /// <summary>Draws the text again after its font, colour, or content changes.</summary>
     public void RefreshText()
     {
         if (_text is not { } text)
@@ -36,7 +36,7 @@ public sealed partial class CanvasControl
             Options.FontSize,
             Options.TextStyle,
             Options.TextAlignment,
-            _textSecondary ? SecondaryColor : PrimaryColor);
+            _textSecondary ? SecondaryColour : PrimaryColour);
         _renderedText = TextRasterizer.Render(text.Text, text.CaretLine, text.CaretColumn, appearance);
         var layer = new FloatingPixels(_document.Pixels, _document.Selection, _renderedText.Pixels);
         _textPreview = layer.ComposeAt(_textAnchor.Offset(_renderedText.OffsetX, 0));

@@ -14,7 +14,7 @@ public sealed class PreferencesStore
         _preferences = SettingsFile.Load<Preferences>(_path);
     }
 
-    /// <summary>Whether to warn when a palette lacks some of the sprite's colors. Changes are saved at once.</summary>
+    /// <summary>Whether to warn when a palette lacks some of the sprite's colours. Changes are saved at once.</summary>
     public bool WarnAboutPaletteMismatch
     {
         get => !_preferences.HidePaletteMismatchWarning;
@@ -28,7 +28,7 @@ public sealed class PreferencesStore
         }
     }
 
-    /// <summary>Whether to remap a sprite when a palette color it uses is changed. Changes are saved at once.</summary>
+    /// <summary>Whether to remap a sprite when a palette colour it uses is changed. Changes are saved at once.</summary>
     public RemapChoice Remap
     {
         get => _preferences.Remap;
@@ -56,7 +56,7 @@ public sealed class PreferencesStore
         }
     }
 
-    // Everything here is off until the user asks for it, so that a missing file means the usual behavior.
+    // Everything here is off until the user asks for it, so that a missing file means the usual behaviour.
     private sealed class Preferences
     {
         public bool HidePaletteMismatchWarning { get; set; }

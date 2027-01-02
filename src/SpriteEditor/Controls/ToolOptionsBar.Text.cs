@@ -51,7 +51,7 @@ public sealed partial class ToolOptionsBar
             StyleButton("S", "Strikethrough", FontStyle.Strikeout),
             new ToolStripSeparator(),
             AlignmentButton("Left", HorizontalAlignment.Left),
-            AlignmentButton("Center", HorizontalAlignment.Center),
+            AlignmentButton("Centre", HorizontalAlignment.Center),
             AlignmentButton("Right", HorizontalAlignment.Right),
             new ToolStripSeparator(),
             new ToolStripButton("\u2713 Finish", null, (_, _) => FinishTextRequested?.Invoke(this, EventArgs.Empty))

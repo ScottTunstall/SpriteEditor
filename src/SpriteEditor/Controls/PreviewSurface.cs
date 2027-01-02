@@ -46,7 +46,7 @@ public sealed class PreviewSurface : Panel
     }
 
     /// <summary>Shows the preview at actual pixel size.</summary>
-    public void ActualSize() => SetZoom(1, ViewCenter);
+    public void ActualSize() => SetZoom(1, ViewCentre);
 
     /// <summary>Fits the image to the preview, and keeps it fitted until the zoom is next changed.</summary>
     public void FitToWindow()
@@ -56,10 +56,10 @@ public sealed class PreviewSurface : Panel
     }
 
     /// <summary>Increases the preview magnification.</summary>
-    public void ZoomIn() => StepZoom(1, ViewCenter);
+    public void ZoomIn() => StepZoom(1, ViewCentre);
 
     /// <summary>Decreases the preview magnification.</summary>
-    public void ZoomOut() => StepZoom(-1, ViewCenter);
+    public void ZoomOut() => StepZoom(-1, ViewCentre);
 
     /// <summary>Draws the current image and border in the preview.</summary>
     /// <param name="e">The paint event data.</param>
@@ -146,7 +146,7 @@ public sealed class PreviewSurface : Panel
     private void ShowCursor(ToolCursorState state) =>
         Cursor = _tool == EditorTool.Zoom ? ToolCursors.Get(_tool, state) : Cursors.Default;
 
-    private Point ViewCenter => new(ClientSize.Width / 2, ClientSize.Height / 2);
+    private Point ViewCentre => new(ClientSize.Width / 2, ClientSize.Height / 2);
 
     private Size ScaledImageSize => _canvas is null
         ? Size.Empty
@@ -217,7 +217,7 @@ public sealed class PreviewSurface : Panel
         ZoomChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // Centers an image that fits; a larger one starts at the scrolled origin.
+    // Centres an image that fits; a larger one starts at the scrolled origin.
     private Rectangle GetImageBounds()
     {
         Size image = ScaledImageSize;

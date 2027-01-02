@@ -14,8 +14,8 @@ public sealed class SelectionShapeTests
         SelectionMask original = SelectionTools.FromEllipse(6, 6, new PixelRectangle(1, 1, 4, 4));
 
         // act
-        string json = SelectionShapeSerializer.Serialize(original);
-        SelectionMask restored = SelectionShapeSerializer.Deserialize(json, 6, 6);
+        string json = SelectionShapeSerialiser.Serialise(original);
+        SelectionMask restored = SelectionShapeSerialiser.Deserialise(json, 6, 6);
 
         // assert
         Assert.True(original.ContentEquals(restored));
@@ -28,10 +28,10 @@ public sealed class SelectionShapeTests
     {
         // arrange
         SelectionMask original = SelectionTools.FromRectangle(2, 2, new PixelRectangle(0, 0, 2, 2));
-        string json = SelectionShapeSerializer.Serialize(original);
+        string json = SelectionShapeSerialiser.Serialise(original);
 
         // act
-        SelectionMask restored = SelectionShapeSerializer.Deserialize(json, 4, 4);
+        SelectionMask restored = SelectionShapeSerialiser.Deserialise(json, 4, 4);
 
         // assert
         Assert.Equal(4, restored.Width);

@@ -5,8 +5,8 @@ using SpriteEditor.Infrastructure;
 namespace SpriteEditor.Dialogs;
 
 /// <summary>The choices that the Settings window can change.</summary>
-/// <param name="WarnAboutPaletteMismatch">Whether to warn when a palette lacks some of the sprite's colors.</param>
-/// <param name="Remap">What to do about the sprite when a palette color it uses is changed.</param>
+/// <param name="WarnAboutPaletteMismatch">Whether to warn when a palette lacks some of the sprite's colours.</param>
+/// <param name="Remap">What to do about the sprite when a palette colour it uses is changed.</param>
 /// <param name="RememberViews">Whether to remember the zoom and preview settings of each image file.</param>
 /// <param name="SettledPalettes">The sprites that open without a question about their palette, by path.</param>
 public sealed record EditorSettings(
@@ -52,7 +52,7 @@ public sealed class SettingsDialog : Form
         _hideMismatchWarning.AutoSize = true;
         _toolTip.Describe(
             _hideMismatchWarning,
-            "Untick to be warned when you load a palette that lacks some of the sprite's colors.");
+            "Untick to be warned when you load a palette that lacks some of the sprite's colours.");
         ConfigureRemap();
         ConfigureSettledPalettes();
 
@@ -66,7 +66,7 @@ public sealed class SettingsDialog : Form
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.Controls.Add(_rememberViews);
         layout.Controls.Add(_hideMismatchWarning);
-        layout.Controls.Add(CreateLabel("When I change a palette color that the &sprite uses:"));
+        layout.Controls.Add(CreateLabel("When I change a palette colour that the &sprite uses:"));
         layout.Controls.Add(_remap);
         layout.Controls.Add(CreateLabel("Don't ask about the &palette when I open these sprites:"));
         layout.Controls.Add(_settledPalettes);
@@ -110,7 +110,7 @@ public sealed class SettingsDialog : Form
         _remap.Width = 260;
         _remap.Items.AddRange("Ask whether to remap the sprite", "Always remap the sprite", "Never remap the sprite");
         _remap.SelectedIndex = (int)_current.Remap;
-        _toolTip.Describe(_remap, "Remapping changes the sprite's colors to match the palette.");
+        _toolTip.Describe(_remap, "Remapping changes the sprite's colours to match the palette.");
     }
 
     private void ConfigureSettledPalettes()

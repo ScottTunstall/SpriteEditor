@@ -20,9 +20,9 @@ public interface IReadOnlyPixelBuffer
     /// <returns>A new array containing the pixel values.</returns>
     Rgba[] ToArray();
 
-    /// <summary>Lists each color once, in the order the colors first appear.</summary>
-    /// <returns>The colors used. Fully transparent pixels look the same, so they count as one color.</returns>
-    IEnumerable<Rgba> DistinctColors();
+    /// <summary>Lists each colour once, in the order the colours first appear.</summary>
+    /// <returns>The colours used. Fully transparent pixels look the same, so they count as one colour.</returns>
+    IEnumerable<Rgba> DistinctColours();
 
     /// <summary>Creates an independent copy that can be changed.</summary>
     /// <returns>A copy with the same dimensions and pixels.</returns>

@@ -21,9 +21,9 @@ public sealed class ShapeToolTests
         Assert.Equal(["#....", ".#...", "..#..", "...#."], driver.Picture);
     }
 
-    /// <summary>Verifies that the right button draws with the secondary color.</summary>
+    /// <summary>Verifies that the right button draws with the secondary colour.</summary>
     [Fact]
-    public void Should_DrawWithSecondaryColor_When_LineIsDraggedWithRightButton()
+    public void Should_DrawWithSecondaryColour_When_LineIsDraggedWithRightButton()
     {
         // arrange
         using var driver = new CanvasDriver("....");

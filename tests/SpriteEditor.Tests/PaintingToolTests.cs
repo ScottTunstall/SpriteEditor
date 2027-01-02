@@ -3,12 +3,12 @@ using SpriteEditor.Core.Imaging;
 
 namespace SpriteEditor.Tests;
 
-/// <summary>Tests the Paintbrush, Pencil, Eraser, and Color Picker.</summary>
+/// <summary>Tests the Paintbrush, Pencil, Eraser, and Colour Picker.</summary>
 public sealed class PaintingToolTests
 {
     /// <summary>Verifies that the left button paints every pixel along a drag.</summary>
     [Fact]
-    public void Should_PaintWithPrimaryColor_When_PaintbrushIsDraggedWithLeftButton()
+    public void Should_PaintWithPrimaryColour_When_PaintbrushIsDraggedWithLeftButton()
     {
         // arrange
         using var driver = new CanvasDriver("......", "......", "......", "......");
@@ -21,9 +21,9 @@ public sealed class PaintingToolTests
         Assert.Equal(["......", ".####.", "......", "......"], driver.Picture);
     }
 
-    /// <summary>Verifies that the right button paints with the secondary color.</summary>
+    /// <summary>Verifies that the right button paints with the secondary colour.</summary>
     [Fact]
-    public void Should_PaintWithSecondaryColor_When_PaintbrushIsUsedWithRightButton()
+    public void Should_PaintWithSecondaryColour_When_PaintbrushIsUsedWithRightButton()
     {
         // arrange
         using var driver = new CanvasDriver("......", "......", "......", "......");
@@ -101,9 +101,9 @@ public sealed class PaintingToolTests
         Assert.Equal(["......", "......", ".###..", "......"], driver.Picture);
     }
 
-    /// <summary>Verifies that the right button draws with the secondary color.</summary>
+    /// <summary>Verifies that the right button draws with the secondary colour.</summary>
     [Fact]
-    public void Should_DrawWithSecondaryColor_When_PencilIsUsedWithRightButton()
+    public void Should_DrawWithSecondaryColour_When_PencilIsUsedWithRightButton()
     {
         // arrange
         using var driver = new CanvasDriver("......", "......", "......", "......");
@@ -148,45 +148,45 @@ public sealed class PaintingToolTests
         Assert.Equal(["#__#", "#__#"], driver.Picture);
     }
 
-    /// <summary>Verifies that a left-click picks only the primary color.</summary>
+    /// <summary>Verifies that a left-click picks only the primary colour.</summary>
     [Fact]
-    public void Should_SetPrimaryColor_When_ColorPickerIsLeftClicked()
+    public void Should_SetPrimaryColour_When_ColourPickerIsLeftClicked()
     {
         // arrange
         using var driver = new CanvasDriver("B.");
-        driver.Canvas.SetTool(EditorTool.ColorPicker);
+        driver.Canvas.SetTool(EditorTool.ColourPicker);
 
         // act
         driver.Click(0, 0);
 
         // assert
-        Assert.Equal(CanvasDriver.Blue, driver.Canvas.PrimaryColor);
-        Assert.Equal(CanvasDriver.Red, driver.Canvas.SecondaryColor);
+        Assert.Equal(CanvasDriver.Blue, driver.Canvas.PrimaryColour);
+        Assert.Equal(CanvasDriver.Red, driver.Canvas.SecondaryColour);
     }
 
-    /// <summary>Verifies that a right-click picks only the secondary color.</summary>
+    /// <summary>Verifies that a right-click picks only the secondary colour.</summary>
     [Fact]
-    public void Should_SetSecondaryColor_When_ColorPickerIsRightClicked()
+    public void Should_SetSecondaryColour_When_ColourPickerIsRightClicked()
     {
         // arrange
         using var driver = new CanvasDriver("B.");
-        driver.Canvas.SetTool(EditorTool.ColorPicker);
+        driver.Canvas.SetTool(EditorTool.ColourPicker);
 
         // act
         driver.Click(0, 0, MouseButtons.Right);
 
         // assert
-        Assert.Equal(Rgba.Black, driver.Canvas.PrimaryColor);
-        Assert.Equal(CanvasDriver.Blue, driver.Canvas.SecondaryColor);
+        Assert.Equal(Rgba.Black, driver.Canvas.PrimaryColour);
+        Assert.Equal(CanvasDriver.Blue, driver.Canvas.SecondaryColour);
     }
 
-    /// <summary>Verifies that picking a color is not an edit.</summary>
+    /// <summary>Verifies that picking a colour is not an edit.</summary>
     [Fact]
-    public void Should_LeavePictureUnchanged_When_ColorPickerIsUsed()
+    public void Should_LeavePictureUnchanged_When_ColourPickerIsUsed()
     {
         // arrange
         using var driver = new CanvasDriver("B.");
-        driver.Canvas.SetTool(EditorTool.ColorPicker);
+        driver.Canvas.SetTool(EditorTool.ColourPicker);
 
         // act
         driver.Click(0, 0);

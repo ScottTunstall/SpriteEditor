@@ -41,15 +41,15 @@ public sealed class SelectionTests
         SelectionMask ellipse = SelectionTools.FromEllipse(5, 5, new PixelRectangle(0, 0, 5, 5));
 
         // act
-        bool lassoCenter = lasso[2, 2];
+        bool lassoCentre = lasso[2, 2];
         bool lassoCorner = lasso[0, 0];
-        bool ellipseCenter = ellipse[2, 2];
+        bool ellipseCentre = ellipse[2, 2];
         bool ellipseCorner = ellipse[0, 0];
 
         // assert
-        Assert.True(lassoCenter);
+        Assert.True(lassoCentre);
         Assert.False(lassoCorner);
-        Assert.True(ellipseCenter);
+        Assert.True(ellipseCentre);
         Assert.False(ellipseCorner);
     }
 
@@ -75,9 +75,9 @@ public sealed class SelectionTests
         Assert.False(global[1, 0]);
     }
 
-    /// <summary>Verifies that transparent pixels with different hidden colors match each other.</summary>
+    /// <summary>Verifies that transparent pixels with different hidden colours match each other.</summary>
     [Fact]
-    public void Should_IgnoreHiddenColors_When_TransparentPixelsAreMatched()
+    public void Should_IgnoreHiddenColours_When_TransparentPixelsAreMatched()
     {
         // arrange
         var magenta = new Rgba(255, 0, 255, 0);

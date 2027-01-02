@@ -27,14 +27,14 @@ public sealed class PixelPainterTests
         PixelPainter.DrawLine(buffer, point, point, Rgba.Black, brushSize);
 
         // assert
-        Assert.Equal(brushSize * brushSize, buffer.ToArray().Count(color => color == Rgba.Black));
+        Assert.Equal(brushSize * brushSize, buffer.ToArray().Count(colour => colour == Rgba.Black));
         Assert.Equal(Rgba.Black, buffer[first, first]);
         Assert.Equal(Rgba.Black, buffer[last, last]);
     }
 
-    /// <summary>Verifies that recoloring changes only the exact color, and only inside the selection.</summary>
+    /// <summary>Verifies that recolouring changes only the exact colour, and only inside the selection.</summary>
     [Fact]
-    public void Should_RecolorOnlyExactMatches_When_SelectionIsProvided()
+    public void Should_RecolourOnlyExactMatches_When_SelectionIsProvided()
     {
         // arrange
         var target = new Rgba(10, 10, 10, 255);
@@ -43,7 +43,7 @@ public sealed class PixelPainterTests
         SelectionMask selection = SelectionTools.FromRectangle(3, 1, new PixelRectangle(0, 0, 2, 1));
 
         // act
-        PixelPainter.Recolor(buffer, selection, target, Rgba.Black);
+        PixelPainter.Recolour(buffer, selection, target, Rgba.Black);
 
         // assert
         Assert.Equal([Rgba.Black, similar, target], buffer.ToArray());
@@ -83,7 +83,7 @@ public sealed class PixelPainterTests
             buffer, bounds, EditorShapeKind.Rectangle, filled: false, Rgba.Black, brushSize: brushSize);
 
         // assert
-        Assert.Equal(expected, buffer.ToArray().Count(color => color == Rgba.Black));
+        Assert.Equal(expected, buffer.ToArray().Count(colour => colour == Rgba.Black));
         Assert.Equal(Rgba.Black, buffer[2, 2]);
         Assert.Equal(Rgba.White, buffer[1, 1]);
     }

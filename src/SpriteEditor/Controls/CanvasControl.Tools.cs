@@ -11,14 +11,14 @@ public sealed partial class CanvasControl
     {
         base.OnMouseDown(e);
         HideKeyboardCursor();
-        InitializeMouseDown(e);
+        InitialiseMouseDown(e);
         PixelPoint imagePoint = ViewToImage(e.Location);
         UpdateMouseCursor(imagePoint);
         HandleMouseDown(e, imagePoint);
         RefreshCursor();
     }
 
-    private void InitializeMouseDown(MouseEventArgs e)
+    private void InitialiseMouseDown(MouseEventArgs e)
     {
         Focus();
         Capture = true;
@@ -402,6 +402,6 @@ public sealed partial class CanvasControl
         int bottom = (int)Math.Ceiling((Math.Max(rectangle.Top, rectangle.Bottom) - origin.Y) / _zoom);
         var bounds = new PixelRectangle(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top));
         SetZoomCore(CalculateFit(bounds), fit: false);
-        CenterOn(bounds);
+        CentreOn(bounds);
     }
 }

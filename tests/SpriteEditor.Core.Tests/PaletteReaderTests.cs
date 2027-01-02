@@ -6,7 +6,7 @@ namespace SpriteEditor.Core.Tests;
 /// <summary>Tests reading palette files, including damaged ones.</summary>
 public sealed class PaletteReaderTests
 {
-    /// <summary>Verifies that the extra lines GIMP writes are not mistaken for colors.</summary>
+    /// <summary>Verifies that the extra lines GIMP writes are not mistaken for colours.</summary>
     [Fact]
     public void Should_IgnoreExtraLines_When_GplWasSavedByGimp()
     {
@@ -14,7 +14,7 @@ public sealed class PaletteReaderTests
         const string text = "GIMP Palette\nName: Bears\nColumns: 16\n#\n\n  8   9  10\tgrey3\n; note\n255 255 255\tWhite\n";
 
         // act
-        ColorPalette palette = PaletteReader.ReadGpl(text);
+        ColourPalette palette = PaletteReader.ReadGpl(text);
 
         // assert
         Assert.Equal("Bears", palette.Name);
@@ -23,22 +23,22 @@ public sealed class PaletteReaderTests
             palette.Entries);
     }
 
-    /// <summary>Verifies that names may have several words, and that unnamed colors are numbered.</summary>
+    /// <summary>Verifies that names may have several words, and that unnamed colours are numbered.</summary>
     [Fact]
-    public void Should_NameColors_When_GplNamesAreLongOrMissing()
+    public void Should_NameColours_When_GplNamesAreLongOrMissing()
     {
         // arrange
         const string text = "GIMP Palette\n1 2 3 Dark Forest Green\n4 5 6\n";
 
         // act
-        ColorPalette palette = PaletteReader.ReadGpl(text);
+        ColourPalette palette = PaletteReader.ReadGpl(text);
 
         // assert
         Assert.Equal("Palette", palette.Name);
-        Assert.Equal(["Dark Forest Green", "Color 2"], palette.Entries.Select(entry => entry.Name));
+        Assert.Equal(["Dark Forest Green", "Colour 2"], palette.Entries.Select(entry => entry.Name));
     }
 
-    /// <summary>Verifies that files with the wrong first line, or without colors, are rejected.</summary>
+    /// <summary>Verifies that files with the wrong first line, or without colours, are rejected.</summary>
     /// <param name="first">The first line of the file.</param>
     /// <param name="second">The second line of the file.</param>
     [Theory]
@@ -46,7 +46,7 @@ public sealed class PaletteReaderTests
     [InlineData("JASC-PAL", "1 2 3")]
     [InlineData("GIMP Palette", "")]
     [InlineData("GIMP Palette", "Name: Empty")]
-    public void Should_Throw_When_GplHasWrongHeaderOrNoColors(string first, string second)
+    public void Should_Throw_When_GplHasWrongHeaderOrNoColours(string first, string second)
     {
         // arrange
         string text = $"{first}\n{second}\n";
@@ -67,7 +67,7 @@ public sealed class PaletteReaderTests
     [InlineData("0 0 256")]
     [InlineData("-1 0 0")]
     [InlineData("red 0 0")]
-    public void Should_ReportLineNumber_When_GplColorIsInvalid(string line)
+    public void Should_ReportLineNumber_When_GplColourIsInvalid(string line)
     {
         // arrange
         string text = $"GIMP Palette\n# comment\n1 2 3\n{line}\n";
@@ -79,9 +79,9 @@ public sealed class PaletteReaderTests
         Assert.Contains("line 4", Assert.Throws<InvalidDataException>(act).Message, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies that a palette is limited to 256 colors.</summary>
+    /// <summary>Verifies that a palette is limited to 256 colours.</summary>
     [Fact]
-    public void Should_Throw_When_GplHasTooManyColors()
+    public void Should_Throw_When_GplHasTooManyColours()
     {
         // arrange
         string text = "GIMP Palette\n" + string.Concat(Enumerable.Repeat("1 2 3\n", 257));
@@ -99,33 +99,33 @@ public sealed class PaletteReaderTests
     [InlineData("\r\n")]
     [InlineData("\r")]
     [InlineData("\n")]
-    public void Should_ReadEveryColor_When_PalUsesOtherLineEndings(string lineEnding)
+    public void Should_ReadEveryColour_When_PalUsesOtherLineEndings(string lineEnding)
     {
         // arrange
         string text = string.Join(lineEnding, "JASC-PAL", "0100", "2", "1 2 3", "4 5 6", "");
 
         // act
-        ColorPalette palette = PaletteReader.ReadPal(text);
+        ColourPalette palette = PaletteReader.ReadPal(text);
 
         // assert
         Assert.Equal(
-            [new PaletteEntry(new Rgba(1, 2, 3, 255), "Color 1"), new PaletteEntry(new Rgba(4, 5, 6, 255), "Color 2")],
+            [new PaletteEntry(new Rgba(1, 2, 3, 255), "Colour 1"), new PaletteEntry(new Rgba(4, 5, 6, 255), "Colour 2")],
             palette.Entries);
     }
 
     /// <summary>Verifies that the largest allowed palette can be read.</summary>
     [Fact]
-    public void Should_ReadEveryColor_When_PalIsFull()
+    public void Should_ReadEveryColour_When_PalIsFull()
     {
         // arrange
         string text = "JASC-PAL\n0100\n256\n" + string.Concat(Enumerable.Range(0, 256).Select(index => $"{index} 0 0\n"));
 
         // act
-        ColorPalette palette = PaletteReader.ReadPal(text);
+        ColourPalette palette = PaletteReader.ReadPal(text);
 
         // assert
         Assert.Equal(256, palette.Entries.Count);
-        Assert.Equal(new Rgba(255, 0, 0, 255), palette.Entries[255].Color);
+        Assert.Equal(new Rgba(255, 0, 0, 255), palette.Entries[255].Colour);
     }
 
     /// <summary>Verifies that a damaged JASC palette is rejected with a useful message.</summary>
@@ -138,7 +138,7 @@ public sealed class PaletteReaderTests
     [InlineData("JASC-PAL|0100|-1|1 2 3", "count is invalid")]
     [InlineData("JASC-PAL|0100|257|1 2 3", "count is invalid")]
     [InlineData("JASC-PAL|0100|many|1 2 3", "count is invalid")]
-    [InlineData("JASC-PAL|0100|0", "no colors")]
+    [InlineData("JASC-PAL|0100|0", "no colours")]
     [InlineData("JASC-PAL|0100|2|1 2 3", "ended before")]
     public void Should_ExplainProblem_When_PalIsDamaged(string lines, string expected)
     {
@@ -154,7 +154,7 @@ public sealed class PaletteReaderTests
 
     /// <summary>Verifies that the message says which line is wrong.</summary>
     [Fact]
-    public void Should_ReportLineNumber_When_PalColorIsInvalid()
+    public void Should_ReportLineNumber_When_PalColourIsInvalid()
     {
         // arrange
         const string text = "JASC-PAL\n0100\n2\n1 2 3\n4 5 300\n";
@@ -168,7 +168,7 @@ public sealed class PaletteReaderTests
 
     /// <summary>Verifies that the 0 to 63 range of the older format becomes 0 to 255.</summary>
     [Fact]
-    public void Should_BrightenColors_When_ColUsesSixBits()
+    public void Should_BrightenColours_When_ColUsesSixBits()
     {
         // arrange
         var data = new byte[768];
@@ -177,18 +177,18 @@ public sealed class PaletteReaderTests
         data[767] = 1;
 
         // act
-        ColorPalette palette = PaletteReader.ReadCol(data);
+        ColourPalette palette = PaletteReader.ReadCol(data);
 
         // assert
         Assert.Equal(256, palette.Entries.Count);
-        Assert.Equal(Rgba.Black, palette.Entries[0].Color);
-        Assert.Equal(new PaletteEntry(new Rgba(255, 130, 0, 255), "Color 2"), palette.Entries[1]);
-        Assert.Equal(new Rgba(0, 0, 4, 255), palette.Entries[255].Color);
+        Assert.Equal(Rgba.Black, palette.Entries[0].Colour);
+        Assert.Equal(new PaletteEntry(new Rgba(255, 130, 0, 255), "Colour 2"), palette.Entries[1]);
+        Assert.Equal(new Rgba(0, 0, 4, 255), palette.Entries[255].Colour);
     }
 
-    /// <summary>Verifies that the newer format is read without changing its colors.</summary>
+    /// <summary>Verifies that the newer format is read without changing its colours.</summary>
     [Fact]
-    public void Should_KeepColorsExact_When_ColUsesEightBits()
+    public void Should_KeepColoursExact_When_ColUsesEightBits()
     {
         // arrange
         byte[] data = CreateProCol();
@@ -197,12 +197,12 @@ public sealed class PaletteReaderTests
         data[775] = 1;
 
         // act
-        ColorPalette palette = PaletteReader.ReadCol(data);
+        ColourPalette palette = PaletteReader.ReadCol(data);
 
         // assert
         Assert.Equal(256, palette.Entries.Count);
-        Assert.Equal(new Rgba(255, 64, 0, 255), palette.Entries[1].Color);
-        Assert.Equal(new Rgba(0, 0, 1, 255), palette.Entries[255].Color);
+        Assert.Equal(new Rgba(255, 64, 0, 255), palette.Entries[1].Colour);
+        Assert.Equal(new Rgba(0, 0, 1, 255), palette.Entries[255].Colour);
     }
 
     /// <summary>Verifies that files of the right size but another type are rejected.</summary>
@@ -245,23 +245,23 @@ public sealed class PaletteReaderTests
         Assert.Contains("768 or 776", Assert.Throws<InvalidDataException>(act).Message, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies that colors are listed in the order they appear.</summary>
+    /// <summary>Verifies that colours are listed in the order they appear.</summary>
     [Fact]
-    public void Should_ListEachColorOnce_When_CreatingPaletteFromPixels()
+    public void Should_ListEachColourOnce_When_CreatingPaletteFromPixels()
     {
         // arrange
         var pixels = new PixelBuffer(4, 1, Rgba.White) { [1, 0] = Rgba.Black, [3, 0] = Rgba.Black };
 
         // act
-        ColorPalette palette = PaletteReader.FromPixels(pixels, 2);
+        ColourPalette palette = PaletteReader.FromPixels(pixels, 2);
 
         // assert
-        Assert.Equal([new PaletteEntry(Rgba.White, "Color 1"), new PaletteEntry(Rgba.Black, "Color 2")], palette.Entries);
+        Assert.Equal([new PaletteEntry(Rgba.White, "Colour 1"), new PaletteEntry(Rgba.Black, "Colour 2")], palette.Entries);
     }
 
-    /// <summary>Verifies that an image with more colors than allowed is rejected.</summary>
+    /// <summary>Verifies that an image with more colours than allowed is rejected.</summary>
     [Fact]
-    public void Should_Throw_When_ImageHasTooManyColors()
+    public void Should_Throw_When_ImageHasTooManyColours()
     {
         // arrange
         var pixels = new PixelBuffer(2, 1, Rgba.White) { [1, 0] = Rgba.Black };
@@ -274,17 +274,17 @@ public sealed class PaletteReaderTests
     }
 
     /// <summary>Verifies that the limit must be between 1 and 256.</summary>
-    /// <param name="maximumColors">The limit to reject.</param>
+    /// <param name="maximumColours">The limit to reject.</param>
     [Theory]
     [InlineData(0)]
     [InlineData(257)]
-    public void Should_Throw_When_MaximumColorsIsOutOfRange(int maximumColors)
+    public void Should_Throw_When_MaximumColoursIsOutOfRange(int maximumColours)
     {
         // arrange
         var pixels = new PixelBuffer(1, 1, Rgba.White);
 
         // act
-        Action act = () => PaletteReader.FromPixels(pixels, maximumColors);
+        Action act = () => PaletteReader.FromPixels(pixels, maximumColours);
 
         // assert
         Assert.Throws<ArgumentOutOfRangeException>(act);

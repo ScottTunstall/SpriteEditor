@@ -11,8 +11,8 @@ public sealed class ToolsWindow : Form
         EditorTool.MagicWand, EditorTool.Pan,
         EditorTool.PaintBucket, EditorTool.Gradient,
         EditorTool.Paintbrush, EditorTool.Eraser,
-        EditorTool.Pencil, EditorTool.ColorPicker,
-        EditorTool.CloneStamp, EditorTool.Recolor,
+        EditorTool.Pencil, EditorTool.ColourPicker,
+        EditorTool.CloneStamp, EditorTool.Recolour,
         EditorTool.Text, EditorTool.Line,
         EditorTool.Shapes
     ];
@@ -30,14 +30,14 @@ public sealed class ToolsWindow : Form
     /// <summary>Creates the floating tool palette.</summary>
     public ToolsWindow()
     {
-        InitializeForm();
-        InitializeGrid();
+        InitialiseForm();
+        InitialiseGrid();
         CreateToolButtons();
         Controls.Add(_grid);
         SelectTool(EditorTool.Paintbrush);
     }
 
-    private void InitializeForm()
+    private void InitialiseForm()
     {
         Text = "Tools";
         StartPosition = FormStartPosition.Manual;
@@ -50,7 +50,7 @@ public sealed class ToolsWindow : Form
         BackColor = Color.White;
     }
 
-    private void InitializeGrid()
+    private void InitialiseGrid()
     {
         _grid.Dock = DockStyle.Fill;
         _grid.BackColor = Color.White;
@@ -79,8 +79,8 @@ public sealed class ToolsWindow : Form
 
     private Button CreateToolButton(EditorTool tool)
     {
-        ToolDefinition definition = ToolCatalog.Get(tool);
-        var button = new Button
+        ToolDefinition definition = ToolCatalogue.Get(tool);
+        var button = new ToolButton
         {
             Width = GetButtonWidth(tool),
             Height = 26,
@@ -199,5 +199,13 @@ public sealed class ToolsWindow : Form
             _toolTip.Dispose();
             _icons.Dispose();
         }
+    }
+
+    /// <summary>A button that only ever looks selected when its tool is.</summary>
+    private sealed class ToolButton : Button
+    {
+        /// <summary>Ignores becoming the window's default button, which would draw a black box around it.</summary>
+        /// <param name="value">Whether the button is the default one.</param>
+        public override void NotifyDefault(bool value) => base.NotifyDefault(false);
     }
 }

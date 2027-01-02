@@ -17,9 +17,9 @@ Pick a tool from the **Tools** window, or press its key. Then click or drag on t
 | ![](../../src/SpriteEditor/Resources/Tools/Gradient.png) | **Gradient** | G | Drag to fill with a blend from one colour to the other. See [below](#gradient). |
 | ![](../../src/SpriteEditor/Resources/Tools/Line.png) | **Line / Curve** | O | Draws a straight line. Hold **Shift** to keep it at a neat angle. |
 | ![](../../src/SpriteEditor/Resources/Tools/Shapes.png) | **Shapes** | O, then O again | Draws a rectangle or ellipse. Hold **Shift** for a perfect square or circle. |
-| ![](../../src/SpriteEditor/Resources/Tools/ColorPicker.png) | **Color Picker** | K | Picks up a colour from the picture. Left-click sets your main colour, right-click sets your second. |
+| ![](../../src/SpriteEditor/Resources/Tools/ColourPicker.png) | **Colour Picker** | K | Picks up a colour from the picture. Left-click sets your main colour, right-click sets your second. |
 | ![](../../src/SpriteEditor/Resources/Tools/CloneStamp.png) | **Clone Stamp** | L | Copies one part of the picture onto another. |
-| ![](../../src/SpriteEditor/Resources/Tools/Recolor.png) | **Recolor** | R | Swaps one colour for another. |
+| ![](../../src/SpriteEditor/Resources/Tools/Recolour.png) | **Recolour** | R | Swaps one colour for another. |
 | ![](../../src/SpriteEditor/Resources/Tools/Text.png) | **Text** | T | Types words. See [Adding text](../text/README.md). |
 
 When two tools share a key, press it twice quickly to get the second one.
@@ -45,7 +45,7 @@ In the options bar, choose **Rectangle** or **Ellipse**, and tick **Filled** for
 
 If the part you're copying has colours that aren't in your palette, the copy uses the closest ones.
 
-### Recolor
+### Recolour
 
 - **Left-click** a colour to replace it with your main colour.
 - **Right-click** it to replace it with your second colour.

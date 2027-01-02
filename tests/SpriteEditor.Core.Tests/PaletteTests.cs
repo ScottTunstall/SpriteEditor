@@ -14,11 +14,11 @@ public sealed class PaletteTests
         const string text = "GIMP Palette\nName: Test\n# comment\n255 0 1 Red\n2 3 4 Blue\n";
 
         // act
-        ColorPalette palette = PaletteReader.ReadGpl(text);
+        ColourPalette palette = PaletteReader.ReadGpl(text);
 
         // assert
         Assert.Equal("Test", palette.Name);
-        Assert.Equal(new Rgba(255, 0, 1, 255), palette.Entries[0].Color);
+        Assert.Equal(new Rgba(255, 0, 1, 255), palette.Entries[0].Colour);
     }
 
     /// <summary>Verifies that JASC palette text is read correctly.</summary>
@@ -29,12 +29,12 @@ public sealed class PaletteTests
         const string text = "JASC-PAL\n0100\n2\n10 20 30\n40 50 60\n";
 
         // act
-        ColorPalette palette = PaletteReader.ReadPal(text);
+        ColourPalette palette = PaletteReader.ReadPal(text);
 
         // assert
         Assert.Equal(2, palette.Entries.Count);
-        Assert.Equal(new Rgba(10, 20, 30, 255), palette.Entries[0].Color);
-        Assert.Equal(new Rgba(40, 50, 60, 255), palette.Entries[1].Color);
+        Assert.Equal(new Rgba(10, 20, 30, 255), palette.Entries[0].Colour);
+        Assert.Equal(new Rgba(40, 50, 60, 255), palette.Entries[1].Colour);
     }
 
     /// <summary>Verifies that Animator Pro palette data is read correctly.</summary>
@@ -50,11 +50,11 @@ public sealed class PaletteTests
         data[10] = 7;
 
         // act
-        ColorPalette palette = PaletteReader.ReadCol(data);
+        ColourPalette palette = PaletteReader.ReadCol(data);
 
         // assert
         Assert.Equal(256, palette.Entries.Count);
-        Assert.Equal(new Rgba(9, 8, 7, 255), palette.Entries[0].Color);
+        Assert.Equal(new Rgba(9, 8, 7, 255), palette.Entries[0].Colour);
     }
 
     /// <summary>Verifies that blank lines do not hide JASC palette entries.</summary>
@@ -65,16 +65,16 @@ public sealed class PaletteTests
         const string text = "JASC-PAL\n0100\n2\n1 2 3\n\n4 5 6\n";
 
         // act
-        ColorPalette palette = PaletteReader.ReadPal(text);
+        ColourPalette palette = PaletteReader.ReadPal(text);
 
         // assert
         Assert.Equal(2, palette.Entries.Count);
-        Assert.Equal(new Rgba(4, 5, 6, 255), palette.Entries[1].Color);
+        Assert.Equal(new Rgba(4, 5, 6, 255), palette.Entries[1].Colour);
     }
 
-    /// <summary>Verifies that hidden colors in transparent pixels do not consume palette entries.</summary>
+    /// <summary>Verifies that hidden colours in transparent pixels do not consume palette entries.</summary>
     [Fact]
-    public void Should_IgnoreHiddenColors_When_CreatingPaletteFromPixels()
+    public void Should_IgnoreHiddenColours_When_CreatingPaletteFromPixels()
     {
         // arrange
         var buffer = new PixelBuffer(3, 1, Rgba.Transparent)
@@ -84,11 +84,11 @@ public sealed class PaletteTests
         };
 
         // act
-        ColorPalette palette = PaletteReader.FromPixels(buffer);
+        ColourPalette palette = PaletteReader.FromPixels(buffer);
 
         // assert
         Assert.Equal(2, palette.Entries.Count);
-        Assert.Equal(Rgba.Transparent, palette.Entries[0].Color);
+        Assert.Equal(Rgba.Transparent, palette.Entries[0].Colour);
     }
 
     /// <summary>Verifies that an unexpected COL file length is rejected.</summary>
@@ -105,7 +105,7 @@ public sealed class PaletteTests
         Assert.IsType<InvalidDataException>(exception);
     }
 
-    /// <summary>Verifies that color channels outside the COL format are rejected.</summary>
+    /// <summary>Verifies that colour channels outside the COL format are rejected.</summary>
     [Fact]
     public void Should_Throw_When_ColChannelIsInvalid()
     {
@@ -125,14 +125,14 @@ public sealed class PaletteTests
     public void Should_RoundTripPalette_When_GplFormatIsUsed()
     {
         // arrange
-        var palette = new ColorPalette("Test", [new PaletteEntry(new Rgba(1, 2, 3, 255), "One")]);
+        var palette = new ColourPalette("Test", [new PaletteEntry(new Rgba(1, 2, 3, 255), "One")]);
 
         // act
         string text = PaletteWriter.WriteGpl(palette);
-        ColorPalette restored = PaletteReader.ReadGpl(text);
+        ColourPalette restored = PaletteReader.ReadGpl(text);
 
         // assert
-        Assert.Equal(palette.Entries[0].Color, restored.Entries[0].Color);
+        Assert.Equal(palette.Entries[0].Colour, restored.Entries[0].Colour);
         Assert.Equal("Test", restored.Name);
     }
 }

@@ -1,11 +1,11 @@
 namespace SpriteEditor.Dialogs;
 
 /// <summary>The answer to the question about remapping a sprite.</summary>
-/// <param name="Remap">Whether to change the sprite's colors to ones in the palette.</param>
+/// <param name="Remap">Whether to change the sprite's colours to ones in the palette.</param>
 /// <param name="AskAgain">Whether to ask the next time, instead of giving the same answer.</param>
 public sealed record RemapAnswer(bool Remap, bool AskAgain);
 
-/// <summary>Asks whether to change a sprite's colors to ones in its changed palette.</summary>
+/// <summary>Asks whether to change a sprite's colours to ones in its changed palette.</summary>
 public static class RemapPrompt
 {
     /// <summary>Shows the question and waits for an answer.</summary>

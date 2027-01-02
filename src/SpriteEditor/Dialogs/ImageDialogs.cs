@@ -258,7 +258,7 @@ public sealed class CanvasSizeDialog : Form
         _anchor.Dock = DockStyle.Fill;
         _anchor.DropDownStyle = ComboBoxStyle.DropDownList;
         _anchor.Items.AddRange(
-            "Top left", "Top", "Top right", "Left", "Center", "Right", "Bottom left", "Bottom", "Bottom right"
+            "Top left", "Top", "Top right", "Left", "Centre", "Right", "Bottom left", "Bottom", "Bottom right"
         );
         _anchor.SelectedIndex = 4;
         var layout = new TableLayoutPanel

@@ -59,7 +59,7 @@ Choose **File > Settings** to change what SpriteEditor remembers, or to bring ba
 
 - **Remember the zoom and preview settings of each image** opens each picture [the way you last looked at it](../zoom-and-preview/README.md#spriteeditor-remembers-your-view). Untick it to open every picture in the usual way.
 - **Don't warn me when a palette is incompatible with the sprite** turns off the warning you get when you load a palette that doesn't have all the colours in your picture.
-- **When I change a palette color that the sprite uses** decides what happens to your picture when you [change a colour in the palette](../colours/README.md#change-a-colour-in-the-palette). It can ask you, always change the picture to match, or never change it.
+- **When I change a palette colour that the sprite uses** decides what happens to your picture when you [change a colour in the palette](../colours/README.md#change-a-colour-in-the-palette). It can ask you, always change the picture to match, or never change it.
 - **Don't ask about the palette when I open these sprites** lists the pictures that always or never load [the palette they were last used with](../colours/README.md#spriteeditor-remembers-your-palette). Untick one to be asked again. If a line is too long to read, drag the edge of the window to make it bigger.
 
 ---

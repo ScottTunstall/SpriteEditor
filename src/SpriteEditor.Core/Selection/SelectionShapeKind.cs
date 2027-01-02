@@ -11,7 +11,7 @@ public enum SelectionShapeKind
     Ellipse,
     /// <summary>The selection was made with a lasso.</summary>
     Lasso,
-    /// <summary>The selection was made with a color-based wand.</summary>
+    /// <summary>The selection was made with a colour-based wand.</summary>
     MagicWand,
     /// <summary>The selection contains the whole image.</summary>
     All

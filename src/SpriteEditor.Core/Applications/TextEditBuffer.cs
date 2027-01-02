@@ -30,9 +30,9 @@ public sealed class TextEditBuffer
     public void Insert(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        string normalized = value.ReplaceLineEndings("\n");
-        Text = Text.Insert(Caret, normalized);
-        Caret += normalized.Length;
+        string normalised = value.ReplaceLineEndings("\n");
+        Text = Text.Insert(Caret, normalised);
+        Caret += normalised.Length;
     }
 
     /// <summary>Removes the character before the caret.</summary>

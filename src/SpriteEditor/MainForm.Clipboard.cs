@@ -42,11 +42,11 @@ public sealed partial class MainForm
         }
         else
         {
-            ActiveEditor.PasteCentered(pasted);
+            ActiveEditor.PasteCentred(pasted);
         }
     }
 
-    // A new image takes the pasted colors as its palette, so there is only a question if they are too many for one.
+    // A new image takes the pasted colours as its palette, so there is only a question if they are too many for one.
     private void PasteIntoNewImage() => RunUiAction(() =>
     {
         if (ReadClipboardImage() is not { } clipboard)
@@ -67,7 +67,7 @@ public sealed partial class MainForm
     {
         SelectionMask selection = ActiveCanvas.Document.Selection ??
             throw new InvalidOperationException("Select an area before copying its shape.");
-        Clipboard.SetText(SelectionShapeSerializer.Serialize(selection));
+        Clipboard.SetText(SelectionShapeSerialiser.Serialise(selection));
     });
 
     private void PasteSelectionShape(SelectionCombineMode mode) => RunUiAction(() =>
@@ -77,7 +77,7 @@ public sealed partial class MainForm
             return;
         }
 
-        SelectionMask selection = SelectionShapeSerializer.Deserialize(
+        SelectionMask selection = SelectionShapeSerialiser.Deserialise(
             Clipboard.GetText(),
             ActiveCanvas.Document.Pixels.Width,
             ActiveCanvas.Document.Pixels.Height);

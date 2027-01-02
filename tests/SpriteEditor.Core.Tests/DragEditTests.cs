@@ -12,14 +12,14 @@ public sealed class DragEditTests
     private static readonly PixelPoint First = new(0, 0);
     private static readonly PixelPoint Last = new(3, 0);
     private static readonly Rgba CloseToBlack = new(0, 0, 1, 255);
-    private static readonly ColorPalette Palette =
+    private static readonly ColourPalette Palette =
         new("Test", [new PaletteEntry(Rgba.Black, "Black"), new PaletteEntry(Rgba.White, "White")]);
 
     private static readonly Dictionary<string, Func<ImageDocument, DragEdit>> Drags = new()
     {
         ["Brush"] = document => new BrushDrag(document, First, Rgba.Black, 1),
         ["Clone"] = document => new CloneDrag(document, First, Last, 1, Palette),
-        ["Recolor"] = document => new RecolorDrag(document, First, Rgba.Black),
+        ["Recolour"] = document => new RecolourDrag(document, First, Rgba.Black),
         ["Line"] = document => new LineDrag(document, First, Rgba.Black, 1),
         ["Gradient"] = document => new GradientDrag(document, First, Rgba.Black, Rgba.White, Palette),
         ["Shape"] = document =>
@@ -62,15 +62,15 @@ public sealed class DragEditTests
         Assert.False(document.CanUndo);
     }
 
-    /// <summary>Verifies that every pixel of the first pixel's color changes, and no others.</summary>
+    /// <summary>Verifies that every pixel of the first pixel's colour changes, and no others.</summary>
     [Fact]
-    public void Should_ReplaceColorOfFirstPixel_When_Recoloring()
+    public void Should_ReplaceColourOfFirstPixel_When_Recolouring()
     {
         // arrange
         ImageDocument document = ImageDocument.FromBuffer(new PixelBuffer(4, 1, Rgba.Black) { [2, 0] = CloseToBlack });
 
         // act
-        new RecolorDrag(document, First, Rgba.White).Commit(First);
+        new RecolourDrag(document, First, Rgba.White).Commit(First);
 
         // assert
         Assert.Equal([Rgba.White, Rgba.White, CloseToBlack, Rgba.White], document.Pixels.ToArray());

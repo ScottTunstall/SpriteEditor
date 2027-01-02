@@ -114,7 +114,7 @@ public sealed partial class ToolOptionsBar : ToolStrip
         _toolTip.Describe(_brushHost, "How wide the brush is, in pixels.", _brushLabel);
         _toolTip.Describe(
             _toleranceHost,
-            "How different a color can be and still match. 0 matches only the exact color.",
+            "How different a colour can be and still match. 0 matches only the exact colour.",
             _toleranceLabel);
         _toolTip.Describe(_shapeHost, "The shape to draw.", _shapeLabel);
         _toolTip.Describe(
@@ -123,7 +123,7 @@ public sealed partial class ToolOptionsBar : ToolStrip
             _filledLabel);
         _toolTip.Describe(
             _contiguousHost,
-            "Ticked: only the connected area you click.\nUnticked, or with Shift held: that color everywhere in the image.");
+            "Ticked: only the connected area you click.\nUnticked, or with Shift held: that colour everywhere in the image.");
     }
 
     private void NotifyOptionsChanged() => NotifyUnlessShowing(OptionsChanged);

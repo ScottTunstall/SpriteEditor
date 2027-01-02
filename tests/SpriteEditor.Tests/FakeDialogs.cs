@@ -20,8 +20,8 @@ internal sealed class FakeDialogs : IEditorDialogs
 
     public RemapAnswer RemapSprite { get; set; } = new(false, true);
 
-    /// <summary>The color chosen when any color is asked for, or null to cancel.</summary>
-    public Rgba? NewColor { get; set; }
+    /// <summary>The colour chosen when any colour is asked for, or null to cancel.</summary>
+    public Rgba? NewColour { get; set; }
 
     /// <summary>Makes the changes in the Settings window. Without it, the user cancels.</summary>
     public Func<EditorSettings, EditorSettings>? ChangeSettings { get; set; }
@@ -50,8 +50,8 @@ internal sealed class FakeDialogs : IEditorDialogs
     public bool ConfirmEnlargeCanvas() => Answer("enlarge canvas?", EnlargeCanvas);
 
     /// <inheritdoc/>
-    public ColorPalette? ChoosePastePalette(IReadOnlyList<PasteOption> options) =>
-        Answer<ColorPalette?>("paste palette?", null);
+    public ColourPalette? ChoosePastePalette(IReadOnlyList<PasteOption> options) =>
+        Answer<ColourPalette?>("paste palette?", null);
 
     /// <inheritdoc/>
     public PaletteAnswer AskToLoadPalette(string spriteName, string palettePath) =>
@@ -61,7 +61,7 @@ internal sealed class FakeDialogs : IEditorDialogs
     public PaletteMismatchAnswer AskToUseMismatchedPalette() => Answer("use mismatched palette?", UseMismatchedPalette);
 
     /// <inheritdoc/>
-    public Rgba? ChooseColor(Rgba current) => Answer("color?", NewColor);
+    public Rgba? ChooseColour(Rgba current) => Answer("colour?", NewColour);
 
     /// <inheritdoc/>
     public RemapAnswer AskToRemapSprite() => Answer("remap?", RemapSprite);

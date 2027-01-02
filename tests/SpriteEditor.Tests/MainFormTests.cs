@@ -49,7 +49,7 @@ public sealed class MainFormTests : IDisposable
     [InlineData("a.png", "b.png")]
     [InlineData("b.png", "c.png")]
     [InlineData("c.png", "b.png")]
-    public void Should_ShowNeighboringTab_When_ActiveTabIsClosed(string closed, string expected)
+    public void Should_ShowNeighbouringTab_When_ActiveTabIsClosed(string closed, string expected)
     {
         // arrange
         OpenThreeFiles();
@@ -280,7 +280,7 @@ public sealed class MainFormTests : IDisposable
         Assert.Equal(expected, next.Files.Recent.Select(Path.GetFileName));
     }
 
-    /// <summary>Verifies that each image keeps its own palette and colors, and the Palette window follows the tabs.</summary>
+    /// <summary>Verifies that each image keeps its own palette and colours, and the Palette window follows the tabs.</summary>
     [Fact]
     public void Should_ShowPaletteOfImage_When_TabsAreSwitched()
     {
@@ -289,38 +289,38 @@ public sealed class MainFormTests : IDisposable
         DocumentSession first = Active;
         DocumentSession second = Workspace.Add(new ImageDocument(2, 2, Rgba.White));
         _form.Palettes.Load(path);
-        second.Canvas.SetColors(Red, Rgba.White);
+        second.Canvas.SetColours(Red, Rgba.White);
         PalettePanel panel = FindPalettePanel();
-        ColorPalette loaded = panel.Palette;
+        ColourPalette loaded = panel.Palette;
 
         // act
         Workspace.Activate(first);
-        (ColorPalette, Rgba) shownForFirst = (panel.Palette, panel.PrimaryColor);
+        (ColourPalette, Rgba) shownForFirst = (panel.Palette, panel.PrimaryColour);
         Workspace.Activate(second);
-        (ColorPalette, Rgba) shownForSecond = (panel.Palette, panel.PrimaryColor);
+        (ColourPalette, Rgba) shownForSecond = (panel.Palette, panel.PrimaryColour);
 
         // assert
         Assert.Equal((DocumentPalettes.Default, Rgba.Black), shownForFirst);
         Assert.Equal((loaded, Red), shownForSecond);
-        Assert.Equal([Red, Rgba.White], loaded.Entries.Select(entry => entry.Color));
+        Assert.Equal([Red, Rgba.White], loaded.Entries.Select(entry => entry.Colour));
     }
 
-    /// <summary>Verifies that an opened image gets a palette that has all its colors.</summary>
-    /// <param name="useUnusualColor">Whether the image has a color that the default palette lacks.</param>
+    /// <summary>Verifies that an opened image gets a palette that has all its colours.</summary>
+    /// <param name="useUnusualColour">Whether the image has a colour that the default palette lacks.</param>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Should_HaveEveryColor_When_ImageIsOpened(bool useUnusualColor)
+    public void Should_HaveEveryColour_When_ImageIsOpened(bool useUnusualColour)
     {
         // arrange
-        string path = CreateImage("a.png", useUnusualColor ? Olive : Red);
+        string path = CreateImage("a.png", useUnusualColour ? Olive : Red);
 
         // act
         _form.Files.Open(path);
 
         // assert
-        Assert.True(Active.Canvas.Palette.HasAllColors(Active.Document.Pixels));
-        Assert.Equal(!useUnusualColor, ReferenceEquals(DocumentPalettes.Default, Active.Canvas.Palette));
+        Assert.True(Active.Canvas.Palette.HasAllColours(Active.Document.Pixels));
+        Assert.Equal(!useUnusualColour, ReferenceEquals(DocumentPalettes.Default, Active.Canvas.Palette));
     }
 
     /// <summary>Verifies that a sprite offers the palette it was last used with, but not once Recent is cleared.</summary>
@@ -413,7 +413,7 @@ public sealed class MainFormTests : IDisposable
         (string first, _) = CreateSpritesSharingPalette();
         _dialogs.LoadPalette = new PaletteAnswer(true, PaletteLoadChoice.Ask);
         _form.Files.Open(first);
-        ColorPalette palette = Active.Canvas.Palette;
+        ColourPalette palette = Active.Canvas.Palette;
         Active.Editor.FillSelection(Blue);
         _dialogs.Reload = true;
         _dialogs.Asked.Clear();
@@ -428,16 +428,16 @@ public sealed class MainFormTests : IDisposable
         Assert.True(Active.IsPaletteLoaded);
     }
 
-    /// <summary>Verifies that a palette lacking some of the sprite's colors is only used if the user agrees.</summary>
+    /// <summary>Verifies that a palette lacking some of the sprite's colours is only used if the user agrees.</summary>
     /// <param name="use">Whether the user agrees.</param>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Should_FollowAnswer_When_PaletteLacksColorsOfSprite(bool use)
+    public void Should_FollowAnswer_When_PaletteLacksColoursOfSprite(bool use)
     {
         // arrange
         _form.Files.Open(CreateImage("a.png", Red));
-        ColorPalette previous = Active.Canvas.Palette;
+        ColourPalette previous = Active.Canvas.Palette;
         _dialogs.UseMismatchedPalette = new PaletteMismatchAnswer(use, ShowAgain: true);
 
         // act
@@ -451,9 +451,9 @@ public sealed class MainFormTests : IDisposable
         Assert.Equal(Red, Active.Document.Pixels[0, 0]);
     }
 
-    /// <summary>Verifies that there is no warning when the palette has every color, or the rest is transparent.</summary>
+    /// <summary>Verifies that there is no warning when the palette has every colour, or the rest is transparent.</summary>
     [Fact]
-    public void Should_NotWarn_When_PaletteHasEveryColorOfSprite()
+    public void Should_NotWarn_When_PaletteHasEveryColourOfSprite()
     {
         // arrange
         string path = GetPath("a.png");
@@ -513,7 +513,7 @@ public sealed class MainFormTests : IDisposable
         string[] question = ["load palette for a.png?"];
         Assert.Equal(choice == PaletteLoadChoice.Always ? question : [.. question, .. question], _dialogs.Asked);
         Assert.True(Active.IsPaletteLoaded);
-        Assert.False(Active.Canvas.Palette.HasAllColors(Active.Document.Pixels));
+        Assert.False(Active.Canvas.Palette.HasAllColours(Active.Document.Pixels));
     }
 
     /// <summary>Verifies that the settings start with the warning on, and can turn it off and on again.</summary>
@@ -542,7 +542,7 @@ public sealed class MainFormTests : IDisposable
 
     /// <summary>Verifies that unticking a sprite in the settings brings its question back, even after it is saved.</summary>
     /// <param name="load">Whether the palette was always loaded, rather than never.</param>
-    /// <param name="cancel">Whether the settings are canceled instead.</param>
+    /// <param name="cancel">Whether the settings are cancelled instead.</param>
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, false)]
@@ -574,24 +574,24 @@ public sealed class MainFormTests : IDisposable
         Assert.Equal(cancel ? [] : ["load palette for a.png?"], _dialogs.Asked);
     }
 
-    /// <summary>Verifies that a changed palette color is drawn with from then on, and leaves the image as it was.</summary>
+    /// <summary>Verifies that a changed palette colour is drawn with from then on, and leaves the image as it was.</summary>
     [Fact]
-    public void Should_ReplaceColorAndKeepImage_When_PaletteColorIsEdited()
+    public void Should_ReplaceColourAndKeepImage_When_PaletteColourIsEdited()
     {
         // arrange
         string sprite = CreateImage("a.png", Red);
         _form.Files.Open(sprite);
         _form.Palettes.Load(CreatePalette("two.gpl", Red, Blue));
-        Active.Canvas.SetColors(Red, Blue);
-        _dialogs.NewColor = Olive;
+        Active.Canvas.SetColours(Red, Blue);
+        _dialogs.NewColour = Olive;
 
         // act
-        _form.Palettes.EditColor(0);
+        _form.Palettes.EditColour(0);
 
         // assert
-        Assert.Equal([Olive, Blue], FindPalettePanel().Palette.Entries.Select(entry => entry.Color));
-        Assert.Equal((Olive, Blue), (Active.Canvas.PrimaryColor, Active.Canvas.SecondaryColor));
-        Assert.Equal((Olive, Blue), (FindPalettePanel().PrimaryColor, FindPalettePanel().SecondaryColor));
+        Assert.Equal([Olive, Blue], FindPalettePanel().Palette.Entries.Select(entry => entry.Colour));
+        Assert.Equal((Olive, Blue), (Active.Canvas.PrimaryColour, Active.Canvas.SecondaryColour));
+        Assert.Equal((Olive, Blue), (FindPalettePanel().PrimaryColour, FindPalettePanel().SecondaryColour));
         Assert.Equal(Red, Active.Document.Pixels[0, 0]);
         Assert.Null(Active.Palette);
     }
@@ -604,12 +604,12 @@ public sealed class MainFormTests : IDisposable
         _form.Files.Open(CreateImage("a.png", Red));
         string file = CreatePalette("two.gpl", Red, Blue);
         _form.Palettes.Load(file);
-        Active.Canvas.SetColors(Red, Blue);
-        _dialogs.NewColor = Olive;
+        Active.Canvas.SetColours(Red, Blue);
+        _dialogs.NewColour = Olive;
         _dialogs.RemapSprite = new RemapAnswer(true, AskAgain: true);
 
         // act
-        _form.Palettes.EditColor(0);
+        _form.Palettes.EditColour(0);
         (Rgba, Rgba, Rgba) edited = Describe();
         bool linked = Active.Palette is not null;
         Active.Document.Undo();
@@ -626,7 +626,7 @@ public sealed class MainFormTests : IDisposable
         Assert.Null(Active.Palette);
 
         (Rgba, Rgba, Rgba) Describe() =>
-            (Active.Document.Pixels[0, 0], FindPalettePanel().Palette.Entries[0].Color, FindPalettePanel().PrimaryColor);
+            (Active.Document.Pixels[0, 0], FindPalettePanel().Palette.Entries[0].Colour, FindPalettePanel().PrimaryColour);
     }
 
     /// <summary>Verifies that "Don't ask me again" repeats the answer, until the settings say otherwise.</summary>
@@ -649,54 +649,54 @@ public sealed class MainFormTests : IDisposable
         };
 
         // act
-        _dialogs.NewColor = Olive;
-        _form.Palettes.EditColor(0);
-        _dialogs.NewColor = Rgba.Black;
-        _form.Palettes.EditColor(0);
+        _dialogs.NewColour = Olive;
+        _form.Palettes.EditColour(0);
+        _dialogs.NewColour = Rgba.Black;
+        _form.Palettes.EditColour(0);
         Rgba pixel = Active.Document.Pixels[0, 0];
         _form.Palettes.EditSettings();
-        _dialogs.NewColor = Olive;
-        _form.Palettes.EditColor(0);
+        _dialogs.NewColour = Olive;
+        _form.Palettes.EditColour(0);
 
         // assert
         Assert.Equal(remap ? Rgba.Black : Red, pixel);
         Assert.Equal(remap ? RemapChoice.Always : RemapChoice.Never, shown);
-        Assert.Equal(["color?", "remap?", "color?", "settings", "color?", "remap?"], _dialogs.Asked);
+        Assert.Equal(["colour?", "remap?", "colour?", "settings", "colour?", "remap?"], _dialogs.Asked);
     }
 
-    /// <summary>Verifies that there is no question when the sprite does not use the color being changed.</summary>
+    /// <summary>Verifies that there is no question when the sprite does not use the colour being changed.</summary>
     [Fact]
-    public void Should_NotAskToRemap_When_SpriteLacksChangedColor()
+    public void Should_NotAskToRemap_When_SpriteLacksChangedColour()
     {
         // arrange
         _form.Files.Open(CreateImage("a.png", Red));
         _form.Palettes.Load(CreatePalette("two.gpl", Red, Blue));
         _dialogs.Asked.Clear();
-        _dialogs.NewColor = Olive;
+        _dialogs.NewColour = Olive;
 
         // act
-        _form.Palettes.EditColor(1);
+        _form.Palettes.EditColour(1);
 
         // assert
-        Assert.Equal(["color?"], _dialogs.Asked);
+        Assert.Equal(["colour?"], _dialogs.Asked);
         Assert.Equal(Red, Active.Document.Pixels[0, 0]);
     }
 
-    /// <summary>Verifies that canceling, or choosing the same color, keeps the palette and its link to a file.</summary>
+    /// <summary>Verifies that cancelling, or choosing the same colour, keeps the palette and its link to a file.</summary>
     /// <param name="cancel">Whether the user cancels.</param>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Should_KeepPalette_When_ColorIsNotChanged(bool cancel)
+    public void Should_KeepPalette_When_ColourIsNotChanged(bool cancel)
     {
         // arrange
         _form.Files.Open(CreateImage("a.png", Red));
         _form.Palettes.Load(CreatePalette("two.gpl", Red, Blue));
-        ColorPalette palette = Active.Canvas.Palette;
-        _dialogs.NewColor = cancel ? null : Red;
+        ColourPalette palette = Active.Canvas.Palette;
+        _dialogs.NewColour = cancel ? null : Red;
 
         // act
-        _form.Palettes.EditColor(0);
+        _form.Palettes.EditColour(0);
 
         // assert
         Assert.Same(palette, Active.Canvas.Palette);
@@ -835,8 +835,8 @@ public sealed class MainFormTests : IDisposable
         Active.Canvas.PreProcessMessage(ref message);
 
         // assert
-        Assert.Equal(selected ? Active.Canvas.PrimaryColor : Red, Active.Document.Pixels[0, 0]);
-        Assert.NotEqual(Red, Active.Canvas.PrimaryColor);
+        Assert.Equal(selected ? Active.Canvas.PrimaryColour : Red, Active.Document.Pixels[0, 0]);
+        Assert.NotEqual(Red, Active.Canvas.PrimaryColour);
         Assert.Equal(Rgba.White, Active.Document.Pixels[1, 0]);
     }
 
@@ -950,17 +950,17 @@ public sealed class MainFormTests : IDisposable
 
     private string GetPath(string name) => Path.Combine(_folder.FullName, name);
 
-    private string CreateImage(string name, Rgba color)
+    private string CreateImage(string name, Rgba colour)
     {
         string path = GetPath(name);
-        ImageFileService.Save(path, new PixelBuffer(2, 2, color));
+        ImageFileService.Save(path, new PixelBuffer(2, 2, colour));
         return path;
     }
 
-    private string CreatePalette(string name, params Rgba[] colors)
+    private string CreatePalette(string name, params Rgba[] colours)
     {
         string path = GetPath(name);
-        ImageFileService.SavePalette(path, CanvasDriver.CreatePalette(colors));
+        ImageFileService.SavePalette(path, CanvasDriver.CreatePalette(colours));
         return path;
     }
 

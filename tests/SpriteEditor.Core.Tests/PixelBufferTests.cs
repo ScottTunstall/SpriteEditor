@@ -92,7 +92,7 @@ public sealed class PixelBufferTests
         Assert.IsType<ArgumentException>(exception);
     }
 
-    /// <summary>Verifies that a point is recognized only inside the buffer.</summary>
+    /// <summary>Verifies that a point is recognised only inside the buffer.</summary>
     [Fact]
     public void Should_CheckBounds_When_PointIsTested()
     {
@@ -108,9 +108,9 @@ public sealed class PixelBufferTests
         Assert.False(outside);
     }
 
-    /// <summary>Verifies that colors are listed once, and that hidden colors in transparent pixels are not counted.</summary>
+    /// <summary>Verifies that colours are listed once, and that hidden colours in transparent pixels are not counted.</summary>
     [Fact]
-    public void Should_ListEachColorOnce_When_ColorsRepeat()
+    public void Should_ListEachColourOnce_When_ColoursRepeat()
     {
         // arrange
         var pixels = new PixelBuffer(5, 1, Rgba.White)
@@ -121,9 +121,9 @@ public sealed class PixelBufferTests
         };
 
         // act
-        IEnumerable<Rgba> colors = pixels.DistinctColors();
+        IEnumerable<Rgba> colours = pixels.DistinctColours();
 
         // assert
-        Assert.Equal([Rgba.White, Rgba.Transparent, Rgba.Black], colors);
+        Assert.Equal([Rgba.White, Rgba.Transparent, Rgba.Black], colours);
     }
 }

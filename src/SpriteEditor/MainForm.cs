@@ -168,14 +168,14 @@ public sealed partial class MainForm : Form
             window.KeyDown += OnFloatingWindowKeyDown;
         }
 
-        _palette.ColorsChanged += (_, _) =>
+        _palette.ColoursChanged += (_, _) =>
         {
-            ActiveCanvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
+            ActiveCanvas.SetColours(_palette.PrimaryColour, _palette.SecondaryColour);
             FocusCanvas();
         };
-        _palette.ColorEditRequested += (_, args) =>
+        _palette.ColourEditRequested += (_, args) =>
         {
-            Palettes.EditColor(args.Index);
+            Palettes.EditColour(args.Index);
             FocusCanvas();
         };
         _palette.LoadPaletteRequested += (_, _) => Palettes.Load();
@@ -203,7 +203,7 @@ public sealed partial class MainForm : Form
         ShowPalette();
         _optionsBar.SetOptions(ActiveCanvas.Options);
 
-        // The tool stays in hand from one image to the next. Its settings and colors belong to each image.
+        // The tool stays in hand from one image to the next. Its settings and colours belong to each image.
         SelectTool(_selectedTool);
         UpdateDocumentChrome();
         if (ActiveCanvas.IsHandleCreated)
@@ -220,14 +220,14 @@ public sealed partial class MainForm : Form
             previous.CursorMoved -= OnCanvasCursorMoved;
             previous.ZoomChanged -= OnCanvasZoomChanged;
             previous.ToolStatusChanged -= OnCanvasToolStatusChanged;
-            previous.ColorsChanged -= OnCanvasColorsChanged;
+            previous.ColoursChanged -= OnCanvasColoursChanged;
         }
 
         _followedCanvas = canvas;
         canvas.CursorMoved += OnCanvasCursorMoved;
         canvas.ZoomChanged += OnCanvasZoomChanged;
         canvas.ToolStatusChanged += OnCanvasToolStatusChanged;
-        canvas.ColorsChanged += OnCanvasColorsChanged;
+        canvas.ColoursChanged += OnCanvasColoursChanged;
     }
 
     /// <summary>Updates the status bar when the active canvas cursor moves.</summary>
@@ -249,11 +249,11 @@ public sealed partial class MainForm : Form
     /// <param name="e">The event data.</param>
     private void OnCanvasToolStatusChanged(object? sender, EventArgs e) => ShowToolStatus();
 
-    /// <summary>Updates the Palette window when a color is picked from the image.</summary>
+    /// <summary>Updates the Palette window when a colour is picked from the image.</summary>
     /// <param name="sender">The canvas that raised the event.</param>
     /// <param name="e">The event data.</param>
-    private void OnCanvasColorsChanged(object? sender, EventArgs e) =>
-        _palette.SetColors(ActiveCanvas.PrimaryColor, ActiveCanvas.SecondaryColor);
+    private void OnCanvasColoursChanged(object? sender, EventArgs e) =>
+        _palette.SetColours(ActiveCanvas.PrimaryColour, ActiveCanvas.SecondaryColour);
 
     /// <summary>Lets Delete act on the image while the Tools or Palette window has the keyboard.</summary>
     /// <param name="sender">The floating window.</param>
@@ -275,7 +275,7 @@ public sealed partial class MainForm : Form
         ActiveCanvas.Focus();
     }
 
-    // Each image has its own palette and drawing colors. The Palette window shows those of the active image.
+    // Each image has its own palette and drawing colours. The Palette window shows those of the active image.
     private void ShowPalette()
     {
         CanvasControl canvas = ActiveCanvas;
@@ -284,7 +284,7 @@ public sealed partial class MainForm : Form
             _palette.SetPalette(canvas.Palette);
         }
 
-        _palette.SetColors(canvas.PrimaryColor, canvas.SecondaryColor);
+        _palette.SetColours(canvas.PrimaryColour, canvas.SecondaryColour);
     }
 
     private void ToggleSplit()
@@ -322,7 +322,7 @@ public sealed partial class MainForm : Form
 
     private bool HandleToolShortcut(char shortcut)
     {
-        List<ToolDefinition> group = ToolCatalog.WithShortcut(shortcut).ToList();
+        List<ToolDefinition> group = ToolCatalogue.WithShortcut(shortcut).ToList();
         if (group.Count == 0)
         {
             return false;
@@ -483,7 +483,7 @@ public sealed partial class MainForm : Form
     {
         if (ActiveCanvas.Document.Selection is not null)
         {
-            RunUiAction(() => ActiveEditor.FillSelection(ActiveCanvas.PrimaryColor));
+            RunUiAction(() => ActiveEditor.FillSelection(ActiveCanvas.PrimaryColour));
         }
     }
 

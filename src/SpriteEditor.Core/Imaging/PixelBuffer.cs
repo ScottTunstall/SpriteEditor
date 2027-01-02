@@ -15,10 +15,10 @@ public sealed class PixelBuffer : IReadOnlyPixelBuffer
     {
     }
 
-    /// <summary>Creates a pixel buffer and fills it with one color.</summary>
+    /// <summary>Creates a pixel buffer and fills it with one colour.</summary>
     /// <param name="width">The number of pixels across the buffer.</param>
     /// <param name="height">The number of pixels down the buffer.</param>
-    /// <param name="fill">The color used to fill the buffer.</param>
+    /// <param name="fill">The colour used to fill the buffer.</param>
     public PixelBuffer(int width, int height, Rgba fill)
     {
         if (width <= 0)
@@ -53,10 +53,10 @@ public sealed class PixelBuffer : IReadOnlyPixelBuffer
     /// <returns>A new array containing the pixel values.</returns>
     public Rgba[] ToArray() => (Rgba[])_pixels.Clone();
 
-    /// <summary>Lists each color once, in the order the colors first appear.</summary>
-    /// <returns>The colors used. Fully transparent pixels look the same, so they count as one color.</returns>
-    public IEnumerable<Rgba> DistinctColors() =>
-        _pixels.Select(color => color.A == 0 ? Rgba.Transparent : color).Distinct();
+    /// <summary>Lists each colour once, in the order the colours first appear.</summary>
+    /// <returns>The colours used. Fully transparent pixels look the same, so they count as one colour.</returns>
+    public IEnumerable<Rgba> DistinctColours() =>
+        _pixels.Select(colour => colour.A == 0 ? Rgba.Transparent : colour).Distinct();
 
     /// <summary>Creates an independent copy of the buffer.</summary>
     /// <returns>A copy with the same dimensions and pixels.</returns>
@@ -80,7 +80,7 @@ public sealed class PixelBuffer : IReadOnlyPixelBuffer
         Array.Copy(source._pixels, _pixels, _pixels.Length);
     }
 
-    private void Fill(Rgba color) => Array.Fill(_pixels, color);
+    private void Fill(Rgba colour) => Array.Fill(_pixels, colour);
 
     /// <summary>Checks whether a point is inside the buffer.</summary>
     /// <param name="point">The point to check.</param>

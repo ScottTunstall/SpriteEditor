@@ -9,7 +9,7 @@ public enum EditorTool
     LassoSelect,
     /// <summary>Selects an elliptical area.</summary>
     EllipseSelect,
-    /// <summary>Selects pixels with similar colors.</summary>
+    /// <summary>Selects pixels with similar colours.</summary>
     MagicWand,
     /// <summary>Moves pixels.</summary>
     MovePixels,
@@ -19,9 +19,9 @@ public enum EditorTool
     Zoom,
     /// <summary>Moves the visible image area.</summary>
     Pan,
-    /// <summary>Fills an area with similar colors.</summary>
+    /// <summary>Fills an area with similar colours.</summary>
     PaintBucket,
-    /// <summary>Draws a color gradient.</summary>
+    /// <summary>Draws a colour gradient.</summary>
     Gradient,
     /// <summary>Paints with a brush.</summary>
     Paintbrush,
@@ -29,12 +29,12 @@ public enum EditorTool
     Eraser,
     /// <summary>Draws a one-pixel line.</summary>
     Pencil,
-    /// <summary>Picks a color from the image.</summary>
-    ColorPicker,
+    /// <summary>Picks a colour from the image.</summary>
+    ColourPicker,
     /// <summary>Copies pixels from one place to another.</summary>
     CloneStamp,
-    /// <summary>Replaces colors in the image.</summary>
-    Recolor,
+    /// <summary>Replaces colours in the image.</summary>
+    Recolour,
     /// <summary>Adds text to the image.</summary>
     Text,
     /// <summary>Draws a line.</summary>

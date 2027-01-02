@@ -125,7 +125,7 @@ public sealed class NumberPadTests
         Assert.Equal(new PixelPoint(corner, corner), driver.PixelAt(corner, corner));
     }
 
-    /// <summary>Verifies that Enter uses the primary color, and Shift+Enter the secondary color.</summary>
+    /// <summary>Verifies that Enter uses the primary colour, and Shift+Enter the secondary colour.</summary>
     /// <param name="held">The key held down.</param>
     /// <param name="expected">The expected bottom row.</param>
     [Theory]
@@ -345,6 +345,6 @@ public sealed class NumberPadTests
         Color[] edge = [screen.GetPixel(11, 18), screen.GetPixel(12, 18), screen.GetPixel(13, 18), screen.GetPixel(18, 18)];
         Assert.Equal(
             [Color.Black.ToArgb(), Color.White.ToArgb(), Color.Black.ToArgb(), Color.Blue.ToArgb()],
-            edge.Select(color => color.ToArgb()));
+            edge.Select(colour => colour.ToArgb()));
     }
 }

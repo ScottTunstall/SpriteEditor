@@ -28,7 +28,7 @@ public sealed class PreviewPaneTests : IDisposable
     private CheckBox Transparency =>
         (CheckBox)Bar.Items.OfType<ToolStripControlHost>().Single(host => host.Control is CheckBox).Control;
     private string? ZoomText => Bar.Items.Cast<ToolStripItem>().Single(item => item.AccessibleName == "Back to actual size").Text;
-    private ToolStripItem Swatch => Bar.Items.Cast<ToolStripItem>().Single(item => item.AccessibleName == "Background color");
+    private ToolStripItem Swatch => Bar.Items.Cast<ToolStripItem>().Single(item => item.AccessibleName == "Background colour");
 
     /// <summary>Releases the preview and its canvas.</summary>
     public void Dispose()
@@ -37,7 +37,7 @@ public sealed class PreviewPaneTests : IDisposable
         _driver.Dispose();
     }
 
-    /// <summary>Verifies that the preview starts with the usual checkerboard and no color to choose.</summary>
+    /// <summary>Verifies that the preview starts with the usual checkerboard and no colour to choose.</summary>
     [Fact]
     public void Should_ShowCheckerboard_When_TransparencyIsOn()
     {
@@ -50,9 +50,9 @@ public sealed class PreviewPaneTests : IDisposable
         Assert.Equal((Checkerboard.ToArgb(), Color.Red.ToArgb()), (left.ToArgb(), right.ToArgb()));
     }
 
-    /// <summary>Verifies that a solid color replaces only the transparent pixels, and can then be changed.</summary>
+    /// <summary>Verifies that a solid colour replaces only the transparent pixels, and can then be changed.</summary>
     [Fact]
-    public void Should_ShowSolidColor_When_TransparencyIsOff()
+    public void Should_ShowSolidColour_When_TransparencyIsOff()
     {
         // act
         Transparency.Checked = false;
@@ -63,13 +63,13 @@ public sealed class PreviewPaneTests : IDisposable
         Assert.Equal((Color.Black.ToArgb(), Color.Red.ToArgb()), (left.ToArgb(), right.ToArgb()));
     }
 
-    /// <summary>Verifies that the chosen color appears in the preview and nowhere else.</summary>
+    /// <summary>Verifies that the chosen colour appears in the preview and nowhere else.</summary>
     [Fact]
-    public void Should_ChangeOnlyPreview_When_ColorIsChosen()
+    public void Should_ChangeOnlyPreview_When_ColourIsChosen()
     {
         // arrange
         Transparency.Checked = false;
-        _dialogs.NewColor = new Rgba(10, 120, 30, 255);
+        _dialogs.NewColour = new Rgba(10, 120, 30, 255);
         int completed = 0;
         _pane.ChoiceCompleted += (_, _) => completed++;
 
@@ -86,31 +86,31 @@ public sealed class PreviewPaneTests : IDisposable
         Assert.Equal(Checkerboard.ToArgb(), canvas.GetPixel(3, 3).ToArgb());
     }
 
-    /// <summary>Verifies that canceling the color picker keeps the present color.</summary>
+    /// <summary>Verifies that cancelling the colour picker keeps the present colour.</summary>
     [Fact]
-    public void Should_KeepColor_When_ColorPickerIsCanceled()
+    public void Should_KeepColour_When_ColourPickerIsCanceled()
     {
         // arrange
         Transparency.Checked = false;
-        _dialogs.NewColor = CanvasDriver.Blue;
+        _dialogs.NewColour = CanvasDriver.Blue;
         Swatch.PerformClick();
-        _dialogs.NewColor = null;
+        _dialogs.NewColour = null;
 
         // act
         Swatch.PerformClick();
 
         // assert
-        Assert.Equal(["color?", "color?"], _dialogs.Asked);
+        Assert.Equal(["colour?", "colour?"], _dialogs.Asked);
         Assert.Equal(Color.Blue.ToArgb(), CapturePixels().Left.ToArgb());
     }
 
-    /// <summary>Verifies that the checkerboard comes back, and that the chosen color is kept for next time.</summary>
+    /// <summary>Verifies that the checkerboard comes back, and that the chosen colour is kept for next time.</summary>
     [Fact]
-    public void Should_RememberColor_When_TransparencyIsTurnedOnAndOff()
+    public void Should_RememberColour_When_TransparencyIsTurnedOnAndOff()
     {
         // arrange
         Transparency.Checked = false;
-        _dialogs.NewColor = CanvasDriver.Blue;
+        _dialogs.NewColour = CanvasDriver.Blue;
         Swatch.PerformClick();
 
         // act
@@ -132,7 +132,7 @@ public sealed class PreviewPaneTests : IDisposable
         var otherState = new PreviewState();
         _pane.ZoomIn();
         Transparency.Checked = false;
-        _dialogs.NewColor = CanvasDriver.Blue;
+        _dialogs.NewColour = CanvasDriver.Blue;
         Swatch.PerformClick();
         int completed = 0;
         _pane.ChoiceCompleted += (_, _) => completed++;
@@ -144,7 +144,7 @@ public sealed class PreviewPaneTests : IDisposable
         _pane.ZoomIn();
         _pane.ZoomIn();
         Transparency.Checked = false;
-        _dialogs.NewColor = CanvasDriver.Red;
+        _dialogs.NewColour = CanvasDriver.Red;
         Swatch.PerformClick();
         Transparency.Checked = true;
         completed = 0;

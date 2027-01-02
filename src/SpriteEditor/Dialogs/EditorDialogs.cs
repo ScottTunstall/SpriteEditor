@@ -82,7 +82,7 @@ public sealed class EditorDialogs(IWin32Window owner) : IEditorDialogs
             MessageBoxIcon.Question) == DialogResult.Yes;
 
     /// <inheritdoc/>
-    public ColorPalette? ChoosePastePalette(IReadOnlyList<PasteOption> options) => PastePrompt.Show(owner, options);
+    public ColourPalette? ChoosePastePalette(IReadOnlyList<PasteOption> options) => PastePrompt.Show(owner, options);
 
     /// <inheritdoc/>
     public PaletteAnswer AskToLoadPalette(string spriteName, string palettePath) =>
@@ -92,7 +92,7 @@ public sealed class EditorDialogs(IWin32Window owner) : IEditorDialogs
     public PaletteMismatchAnswer AskToUseMismatchedPalette() => PaletteMismatchPrompt.Show(owner);
 
     /// <inheritdoc/>
-    public Rgba? ChooseColor(Rgba current)
+    public Rgba? ChooseColour(Rgba current)
     {
         using var dialog = new ColorDialog
         {

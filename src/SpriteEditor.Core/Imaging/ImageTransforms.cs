@@ -77,7 +77,7 @@ public static class ImageTransforms
         IReadOnlyPixelBuffer source,
         int width,
         int height,
-        CanvasAnchor anchor = CanvasAnchor.Center)
+        CanvasAnchor anchor = CanvasAnchor.Centre)
     {
         ArgumentNullException.ThrowIfNull(source);
         ValidateDimensions(width, height);
@@ -86,7 +86,7 @@ public static class ImageTransforms
             throw new ArgumentOutOfRangeException(nameof(anchor));
         }
 
-        // CanvasAnchor values are arranged in a 3×3 grid: left/center/right and top/middle/bottom.
+        // CanvasAnchor values are arranged in a 3×3 grid: left/centre/right and top/middle/bottom.
         int offsetX = GetAnchorOffset((int)anchor % 3, width - source.Width);
         int offsetY = GetAnchorOffset((int)anchor / 3, height - source.Height);
         var result = new PixelBuffer(width, height);

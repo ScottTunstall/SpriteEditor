@@ -16,7 +16,7 @@ Use the options bar above the picture. You can change these while you type:
 - **Font**: the list shows a sample of each one.
 - **Size**: the height of the letters in pixels.
 - **B**, **I**, **U** and **S**: bold, italic, underline and strikethrough.
-- **Left**, **Center** and **Right**: how the lines are lined up.
+- **Left**, **Centre** and **Right**: how the lines are lined up.
 
 ## Move it
 

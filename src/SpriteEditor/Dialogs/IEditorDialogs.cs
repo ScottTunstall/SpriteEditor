@@ -26,7 +26,7 @@ public interface IEditorDialogs
     /// <returns>The path of the file, or null if the user cancels.</returns>
     string? ChooseImageToSave(string suggestedName);
 
-    /// <summary>Asks for a palette file, or an image to take colors from.</summary>
+    /// <summary>Asks for a palette file, or an image to take colours from.</summary>
     /// <returns>The path of the file, or null if the user cancels.</returns>
     string? ChoosePaletteToOpen();
 
@@ -46,10 +46,10 @@ public interface IEditorDialogs
     /// <returns>true to enlarge the canvas; otherwise, false.</returns>
     bool ConfirmEnlargeCanvas();
 
-    /// <summary>Asks what to do with pasted colors that the palette lacks.</summary>
+    /// <summary>Asks what to do with pasted colours that the palette lacks.</summary>
     /// <param name="options">The choices to offer.</param>
     /// <returns>The palette to paste with, or null to cancel.</returns>
-    ColorPalette? ChoosePastePalette(IReadOnlyList<PasteOption> options);
+    ColourPalette? ChoosePastePalette(IReadOnlyList<PasteOption> options);
 
     /// <summary>Asks whether to load the palette a sprite was last used with.</summary>
     /// <param name="spriteName">The name of the sprite.</param>
@@ -57,16 +57,16 @@ public interface IEditorDialogs
     /// <returns>The answer.</returns>
     PaletteAnswer AskToLoadPalette(string spriteName, string palettePath);
 
-    /// <summary>Warns that a palette lacks some of the sprite's colors, and asks whether to use it anyway.</summary>
+    /// <summary>Warns that a palette lacks some of the sprite's colours, and asks whether to use it anyway.</summary>
     /// <returns>The answer.</returns>
     PaletteMismatchAnswer AskToUseMismatchedPalette();
 
-    /// <summary>Asks for any color, whether or not it is in the palette.</summary>
-    /// <param name="current">The color to start from.</param>
-    /// <returns>A solid color, or null if the user cancels.</returns>
-    Rgba? ChooseColor(Rgba current);
+    /// <summary>Asks for any colour, whether or not it is in the palette.</summary>
+    /// <param name="current">The colour to start from.</param>
+    /// <returns>A solid colour, or null if the user cancels.</returns>
+    Rgba? ChooseColour(Rgba current);
 
-    /// <summary>Asks whether to change the sprite's colors to ones in its changed palette.</summary>
+    /// <summary>Asks whether to change the sprite's colours to ones in its changed palette.</summary>
     /// <returns>The answer.</returns>
     RemapAnswer AskToRemapSprite();
 

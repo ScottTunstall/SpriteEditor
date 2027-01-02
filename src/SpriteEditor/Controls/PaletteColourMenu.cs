@@ -1,11 +1,11 @@
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
-using DrawingColor = System.Drawing.Color;
+using DrawingColour = System.Drawing.Color;
 
 namespace SpriteEditor.Controls;
 
-/// <summary>A popup for choosing a drawing color, which only offers colors that can be drawn with.</summary>
-public sealed class PaletteColorMenu : ToolStripDropDown
+/// <summary>A popup for choosing a drawing colour, which only offers colours that can be drawn with.</summary>
+public sealed class PaletteColourMenu : ToolStripDropDown
 {
     private const int SwatchSize = 22;
     private const int SwatchMargin = 1;
@@ -14,25 +14,25 @@ public sealed class PaletteColorMenu : ToolStripDropDown
     private readonly ToolTip _toolTip = new() { ShowAlways = true };
     private Action<Rgba> _choose = _ => { };
 
-    /// <summary>Shows the colors of a palette below a control.</summary>
+    /// <summary>Shows the colours of a palette below a control.</summary>
     /// <param name="anchor">The control to show them below.</param>
     /// <param name="palette">The palette to choose from.</param>
-    /// <param name="current">The color in use, which is marked.</param>
-    /// <param name="choose">Receives the chosen color. It is not called if the popup is closed without a choice.</param>
-    public void Open(Control anchor, ColorPalette palette, Rgba current, Action<Rgba> choose)
+    /// <param name="current">The colour in use, which is marked.</param>
+    /// <param name="choose">Receives the chosen colour. It is not called if the popup is closed without a choice.</param>
+    public void Open(Control anchor, ColourPalette palette, Rgba current, Action<Rgba> choose)
     {
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(choose);
         _choose = choose;
         Fill(palette, current);
         Show(anchor, new Point(0, anchor.Height));
-        FindButtons().FirstOrDefault(button => button.Tag is Rgba color && color == current)?.Focus();
+        FindButtons().FirstOrDefault(button => button.Tag is Rgba colour && colour == current)?.Focus();
     }
 
-    /// <summary>Replaces the colors on offer with those of a palette, and Transparent.</summary>
+    /// <summary>Replaces the colours on offer with those of a palette, and Transparent.</summary>
     /// <param name="palette">The palette to choose from.</param>
-    /// <param name="current">The color in use, which is marked.</param>
-    public void Fill(ColorPalette palette, Rgba current)
+    /// <param name="current">The colour in use, which is marked.</param>
+    public void Fill(ColourPalette palette, Rgba current)
     {
         ArgumentNullException.ThrowIfNull(palette);
         Clear();
@@ -43,10 +43,10 @@ public sealed class PaletteColorMenu : ToolStripDropDown
             MaximumSize = new Size(Columns * (SwatchSize + 2 * SwatchMargin), 0),
             Margin = Padding.Empty
         };
-        Button[] swatches = palette.Entries.Select(entry => entry.Color)
-            .Where(color => color.A > 0)
+        Button[] swatches = palette.Entries.Select(entry => entry.Colour)
+            .Where(colour => colour.A > 0)
             .Distinct()
-            .Select(color => CreateSwatch(color, current))
+            .Select(colour => CreateSwatch(colour, current))
             .ToArray();
         panel.Controls.AddRange(swatches);
         if (swatches.Length > 0)
@@ -80,11 +80,11 @@ public sealed class PaletteColorMenu : ToolStripDropDown
     private IEnumerable<Button> FindButtons() => Items.OfType<ToolStripControlHost>()
         .SelectMany(host => host.Control.Controls.OfType<Button>());
 
-    private Button CreateSwatch(Rgba color, Rgba current)
+    private Button CreateSwatch(Rgba colour, Rgba current)
     {
-        Button button = CreateButton(color, current, $"#{color.R:X2}{color.G:X2}{color.B:X2}");
+        Button button = CreateButton(colour, current, $"#{colour.R:X2}{colour.G:X2}{colour.B:X2}");
         button.Size = new Size(SwatchSize, SwatchSize);
-        button.BackColor = DrawingColor.FromArgb(color.R, color.G, color.B);
+        button.BackColor = DrawingColour.FromArgb(colour.R, colour.G, colour.B);
         button.FlatAppearance.MouseOverBackColor = button.BackColor;
         _toolTip.SetToolTip(button, button.AccessibleName);
         return button;
@@ -98,22 +98,22 @@ public sealed class PaletteColorMenu : ToolStripDropDown
         return button;
     }
 
-    private Button CreateButton(Rgba color, Rgba current, string name)
+    private Button CreateButton(Rgba colour, Rgba current, string name)
     {
         var button = new Button
         {
             FlatStyle = FlatStyle.Flat,
             Margin = new Padding(SwatchMargin),
             AccessibleName = name,
-            Tag = color
+            Tag = colour
         };
-        bool marked = color == current;
+        bool marked = colour == current;
         button.FlatAppearance.BorderSize = marked ? 3 : 1;
         button.FlatAppearance.BorderColor = marked ? SystemColors.Highlight : SystemColors.ControlDark;
         button.Click += (_, _) =>
         {
             Close(ToolStripDropDownCloseReason.ItemClicked);
-            _choose(color);
+            _choose(colour);
         };
         return button;
     }

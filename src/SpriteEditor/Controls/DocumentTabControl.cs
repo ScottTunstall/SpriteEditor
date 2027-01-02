@@ -13,12 +13,12 @@ public sealed class DocumentTabControl : TabControl
     private const int CrossInset = 5;
     private const int IconSpace = 22;
 
-    // The icon and label are centered, so the room the close button needs is reserved on both sides.
+    // The icon and label are centred, so the room the close button needs is reserved on both sides.
     private const int MaxLabelWidth = TabWidth - 2 * (CloseSize + 2 * CloseInset) - IconSpace;
     private const int PaintMessage = 0x000F;
     private const int LeftButtonDownMessage = 0x0201;
     private const int LeftButtonDoubleClickMessage = 0x0203;
-    private static readonly Color CloseColor = Color.FromArgb(201, 79, 70);
+    private static readonly Color CloseColour = Color.FromArgb(201, 79, 70);
 
     private int _hoveredIndex = -1;
     private TabPage? _pressedPage;
@@ -189,7 +189,7 @@ public sealed class DocumentTabControl : TabControl
 
         Rectangle bounds = GetCloseBounds(_hoveredIndex);
         using Graphics graphics = Graphics.FromHwnd(Handle);
-        using var background = new SolidBrush(CloseColor);
+        using var background = new SolidBrush(CloseColour);
         graphics.FillRectangle(background, bounds);
         bounds.Inflate(-CrossInset, -CrossInset);
         graphics.SmoothingMode = SmoothingMode.AntiAlias;

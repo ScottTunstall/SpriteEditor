@@ -8,7 +8,7 @@ namespace SpriteEditor.Controls;
 public sealed class SelectionRenderer
 {
     private const int DashLength = 4;
-    private static readonly Color TintColor = Color.FromArgb(56, 51, 153, 255);
+    private static readonly Color TintColour = Color.FromArgb(56, 51, 153, 255);
 
     private SelectionMask? _selection;
     private IReadOnlyList<PixelPoint[]> _outline = [];
@@ -34,7 +34,7 @@ public sealed class SelectionRenderer
         GraphicsState state = graphics.Save();
         graphics.SmoothingMode = SmoothingMode.None;
         graphics.PixelOffsetMode = PixelOffsetMode.Half;
-        using var brush = new SolidBrush(TintColor);
+        using var brush = new SolidBrush(TintColour);
         graphics.FillPath(brush, path);
         graphics.Restore(state);
     }

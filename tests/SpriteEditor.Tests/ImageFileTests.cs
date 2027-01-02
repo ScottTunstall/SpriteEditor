@@ -3,7 +3,7 @@ using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor.Tests;
 
-/// <summary>Tests loading image files, which may use up to 256 colors.</summary>
+/// <summary>Tests loading image files, which may use up to 256 colours.</summary>
 public sealed class ImageFileTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("SpriteEditorTests");
@@ -11,12 +11,12 @@ public sealed class ImageFileTests : IDisposable
     /// <summary>Deletes the files made by the test.</summary>
     public void Dispose() => _folder.Delete(recursive: true);
 
-    /// <summary>Verifies that an image with as many colors as allowed keeps every pixel.</summary>
+    /// <summary>Verifies that an image with as many colours as allowed keeps every pixel.</summary>
     /// <param name="fileName">The name of the file, which sets its format.</param>
     [Theory]
     [InlineData("sprite.png")]
     [InlineData("sprite.bmp")]
-    public void Should_LoadEveryPixel_When_ImageUses256Colors(string fileName)
+    public void Should_LoadEveryPixel_When_ImageUses256Colours(string fileName)
     {
         // arrange
         PixelBuffer pixels = CreateImage(256);
@@ -29,12 +29,12 @@ public sealed class ImageFileTests : IDisposable
         Assert.Equal(pixels.ToArray(), loaded.ToArray());
     }
 
-    /// <summary>Verifies that an image with one color too many is refused, and that the message names the file.</summary>
+    /// <summary>Verifies that an image with one colour too many is refused, and that the message names the file.</summary>
     /// <param name="fileName">The name of the file, which sets its format.</param>
     [Theory]
     [InlineData("photo.png")]
     [InlineData("photo.bmp")]
-    public void Should_Throw_When_ImageUsesMoreThan256Colors(string fileName)
+    public void Should_Throw_When_ImageUsesMoreThan256Colours(string fileName)
     {
         // arrange
         string path = Save(fileName, CreateImage(257));
@@ -44,14 +44,14 @@ public sealed class ImageFileTests : IDisposable
 
         // assert
         Assert.StartsWith(
-            $"{fileName} uses more than 256 colors",
+            $"{fileName} uses more than 256 colours",
             Assert.Throws<InvalidDataException>(act).Message,
             StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies that the limit is on colors, not on the size of the image.</summary>
+    /// <summary>Verifies that the limit is on colours, not on the size of the image.</summary>
     [Fact]
-    public void Should_LoadImage_When_LargeImageUsesFewColors()
+    public void Should_LoadImage_When_LargeImageUsesFewColours()
     {
         // arrange
         string path = Save("large.png", new PixelBuffer(600, 400, CanvasDriver.Red) { [599, 399] = CanvasDriver.Blue });
@@ -60,12 +60,12 @@ public sealed class ImageFileTests : IDisposable
         PixelBuffer loaded = ImageFileService.Load(path);
 
         // assert
-        Assert.Equal([CanvasDriver.Red, CanvasDriver.Blue], loaded.DistinctColors());
+        Assert.Equal([CanvasDriver.Red, CanvasDriver.Blue], loaded.DistinctColours());
     }
 
     /// <summary>Verifies that a refused image cannot be used as a palette either.</summary>
     [Fact]
-    public void Should_Throw_When_PaletteIsLoadedFromImageWithTooManyColors()
+    public void Should_Throw_When_PaletteIsLoadedFromImageWithTooManyColours()
     {
         // arrange
         string path = Save("photo.png", CreateImage(257));
@@ -77,7 +77,7 @@ public sealed class ImageFileTests : IDisposable
         Assert.Throws<InvalidDataException>(act);
     }
 
-    /// <summary>Verifies that partly transparent pixels become solid or transparent, and keep their color when solid.</summary>
+    /// <summary>Verifies that partly transparent pixels become solid or transparent, and keep their colour when solid.</summary>
     [Fact]
     public void Should_MakePixelsSolidOrTransparent_When_ImageHasSoftEdges()
     {
@@ -99,11 +99,11 @@ public sealed class ImageFileTests : IDisposable
         Assert.Equal([solid, solid, solid.WithAlpha(0), Rgba.Transparent], loaded.ToArray());
     }
 
-    // The last colors are at the end, so that the whole image has to be checked.
-    private static PixelBuffer CreateImage(int colors)
+    // The last colours are at the end, so that the whole image has to be checked.
+    private static PixelBuffer CreateImage(int colours)
     {
         var pixels = new PixelBuffer(300, 1, Rgba.Black);
-        for (int index = 1; index < colors; index++)
+        for (int index = 1; index < colours; index++)
         {
             pixels[pixels.Width - index, 0] = new Rgba((byte)index, (byte)(index / 256), 200, 255);
         }

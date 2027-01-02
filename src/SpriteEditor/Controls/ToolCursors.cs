@@ -20,7 +20,7 @@ public static class ToolCursors
 
     // The last row and column of each image are not part of the cursor: a red pixel in each marks the hot spot.
     private const int CursorSize = 32;
-    private static readonly int MarkerColor = Color.Red.ToArgb();
+    private static readonly int MarkerColour = Color.Red.ToArgb();
 
     private static readonly Dictionary<(EditorTool Tool, ToolCursorState State), string> Images = new()
     {
@@ -50,10 +50,10 @@ public static class ToolCursors
         [(EditorTool.Paintbrush, ToolCursorState.Normal)] = "PaintBrushTool",
         [(EditorTool.Eraser, ToolCursorState.Normal)] = "EraserTool",
         [(EditorTool.Pencil, ToolCursorState.Normal)] = "PencilTool",
-        [(EditorTool.ColorPicker, ToolCursorState.Normal)] = "ColorPickerTool",
+        [(EditorTool.ColourPicker, ToolCursorState.Normal)] = "ColourPickerTool",
         [(EditorTool.CloneStamp, ToolCursorState.Normal)] = "CloneStampTool",
         [(EditorTool.CloneStamp, ToolCursorState.Control)] = "CloneStampToolSetSource",
-        [(EditorTool.Recolor, ToolCursorState.Normal)] = "RecolorTool",
+        [(EditorTool.Recolour, ToolCursorState.Normal)] = "RecolourTool",
         [(EditorTool.Text, ToolCursorState.Normal)] = "TextTool",
         [(EditorTool.Line, ToolCursorState.Normal)] = "ShapesTool",
         [(EditorTool.Line, ToolCursorState.Pressed)] = "ShapesToolMouseDown",
@@ -107,11 +107,11 @@ public static class ToolCursors
     {
         IEnumerable<int> positions = Enumerable.Range(0, CursorSize);
         return new Point(
-            positions.First(x => source.GetPixel(x, CursorSize).ToArgb() == MarkerColor),
-            positions.First(y => source.GetPixel(CursorSize, y).ToArgb() == MarkerColor));
+            positions.First(x => source.GetPixel(x, CursorSize).ToArgb() == MarkerColour),
+            positions.First(y => source.GetPixel(CursorSize, y).ToArgb() == MarkerColour));
     }
 
-    // Windows Forms can only load monochrome cursors, so create the color cursor through Windows.
+    // Windows Forms can only load monochrome cursors, so create the colour cursor through Windows.
     private static Cursor ToCursor(Bitmap image, Point hotSpot)
     {
         IntPtr icon = image.GetHicon();

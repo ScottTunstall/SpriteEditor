@@ -128,10 +128,10 @@ public static class SelectionTools
             : new SelectionMask(added.Width, added.Height).Combine(added, mode);
     }
 
-    /// <summary>Selects pixels whose colors are close to the color at a starting point.</summary>
+    /// <summary>Selects pixels whose colours are close to the colour at a starting point.</summary>
     /// <param name="source">The image to search.</param>
-    /// <param name="start">The point whose color is used for matching.</param>
-    /// <param name="tolerance">How closely a pixel color must match the starting color.</param>
+    /// <param name="start">The point whose colour is used for matching.</param>
+    /// <param name="tolerance">How closely a pixel colour must match the starting colour.</param>
     /// <param name="contiguous">true to select only connected pixels; false to select matching pixels anywhere.</param>
     /// <returns>The new selection.</returns>
     public static SelectionMask MagicWand(
@@ -177,11 +177,11 @@ public static class SelectionTools
     {
         double radiusX = clipped.Width / 2.0;
         double radiusY = clipped.Height / 2.0;
-        double centerX = clipped.Left + radiusX;
-        double centerY = clipped.Top + radiusY;
+        double centreX = clipped.Left + radiusX;
+        double centreY = clipped.Top + radiusY;
         for (int x = clipped.Left; x < clipped.Right; x++)
         {
-            if (IsInsideEllipse(x, y, centerX, centerY, radiusX, radiusY))
+            if (IsInsideEllipse(x, y, centreX, centreY, radiusX, radiusY))
             {
                 cells[y * width + x] = true;
             }
@@ -191,14 +191,14 @@ public static class SelectionTools
     private static bool IsInsideEllipse(
         int x,
         int y,
-        double centerX,
-        double centerY,
+        double centreX,
+        double centreY,
         double radiusX,
         double radiusY)
     {
-        double normalizedX = (x + 0.5 - centerX) / radiusX;
-        double normalizedY = (y + 0.5 - centerY) / radiusY;
-        return normalizedX * normalizedX + normalizedY * normalizedY <= 1.0;
+        double normalisedX = (x + 0.5 - centreX) / radiusX;
+        double normalisedY = (y + 0.5 - centreY) / radiusY;
+        return normalisedX * normalisedX + normalisedY * normalisedY <= 1.0;
     }
 
     private static void SetIfInside(bool[] cells, int width, int height, PixelPoint point)
@@ -418,11 +418,11 @@ public static class SelectionTools
             int index = pending.Dequeue();
             int x = index % source.Width;
             int y = index / source.Width;
-            EnqueueNeighbors(source, target, tolerance, cells, pending, x, y);
+            EnqueueNeighbours(source, target, tolerance, cells, pending, x, y);
         }
     }
 
-    private static void EnqueueNeighbors(
+    private static void EnqueueNeighbours(
         IReadOnlyPixelBuffer source,
         Rgba target,
         int tolerance,

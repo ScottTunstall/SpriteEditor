@@ -12,7 +12,7 @@ public sealed class ImageStateTests : IDisposable
 {
     private const int KeyDownMessage = 0x0100;
     private const string BrushSize = "How wide the brush is";
-    private const string Tolerance = "How different a color can be";
+    private const string Tolerance = "How different a colour can be";
     private const string Shape = "The shape to draw";
     private const string Filled = "Ticked: draw a solid shape";
     private const string Contiguous = "Ticked: only the connected area";
@@ -47,24 +47,24 @@ public sealed class ImageStateTests : IDisposable
         _folder.Delete(recursive: true);
     }
 
-    /// <summary>Verifies that the palette and both drawing colors belong to the image.</summary>
+    /// <summary>Verifies that the palette and both drawing colours belong to the image.</summary>
     [Fact]
-    public void Should_RestorePaletteAndColors_When_SwitchingTabs()
+    public void Should_RestorePaletteAndColours_When_SwitchingTabs()
     {
         // arrange
-        ColorPalette firstPalette = CanvasDriver.CreatePalette(CanvasDriver.Red, CanvasDriver.Blue);
-        ColorPalette secondPalette = CanvasDriver.CreatePalette(Rgba.Black, Rgba.White);
+        ColourPalette firstPalette = CanvasDriver.CreatePalette(CanvasDriver.Red, CanvasDriver.Blue);
+        ColourPalette secondPalette = CanvasDriver.CreatePalette(Rgba.Black, Rgba.White);
         _form.Palettes.Give(firstPalette);
-        _first.Canvas.SetColors(CanvasDriver.Blue, CanvasDriver.Red);
+        _first.Canvas.SetColours(CanvasDriver.Blue, CanvasDriver.Red);
 
         // act
         _form.Workspace.Activate(_second);
         _form.Palettes.Give(secondPalette);
-        _second.Canvas.SetColors(Rgba.White, Rgba.Black);
+        _second.Canvas.SetColours(Rgba.White, Rgba.Black);
         _form.Workspace.Activate(_first);
-        var first = (Palette.Palette, Palette.PrimaryColor, Palette.SecondaryColor);
+        var first = (Palette.Palette, Palette.PrimaryColour, Palette.SecondaryColour);
         _form.Workspace.Activate(_second);
-        var second = (Palette.Palette, Palette.PrimaryColor, Palette.SecondaryColor);
+        var second = (Palette.Palette, Palette.PrimaryColour, Palette.SecondaryColour);
 
         // assert
         Assert.Equal((firstPalette, CanvasDriver.Blue, CanvasDriver.Red), first);
@@ -89,21 +89,21 @@ public sealed class ImageStateTests : IDisposable
         Assert.Equal((2, 12, 4), (second, _first.Canvas.Zoom, _second.Canvas.Zoom));
     }
 
-    /// <summary>Verifies that the tool stays in hand, but draws with the colors of the image being shown.</summary>
+    /// <summary>Verifies that the tool stays in hand, but draws with the colours of the image being shown.</summary>
     [Fact]
-    public void Should_KeepToolButRestoreColors_When_SwitchingTabs()
+    public void Should_KeepToolButRestoreColours_When_SwitchingTabs()
     {
         // arrange
-        _second.Canvas.SetColors(CanvasDriver.Blue, Rgba.White);
+        _second.Canvas.SetColours(CanvasDriver.Blue, Rgba.White);
         PressShortcut(Keys.P);
-        _first.Canvas.SetColors(CanvasDriver.Red, Rgba.Black);
+        _first.Canvas.SetColours(CanvasDriver.Red, Rgba.Black);
 
         // act
         _form.Workspace.Activate(_second);
-        var second = (_second.Canvas.Tool, Tools.SelectedTool, Palette.PrimaryColor, Palette.SecondaryColor);
+        var second = (_second.Canvas.Tool, Tools.SelectedTool, Palette.PrimaryColour, Palette.SecondaryColour);
         PressShortcut(Keys.E);
         _form.Workspace.Activate(_first);
-        var first = (_first.Canvas.Tool, Tools.SelectedTool, Palette.PrimaryColor, Palette.SecondaryColor);
+        var first = (_first.Canvas.Tool, Tools.SelectedTool, Palette.PrimaryColour, Palette.SecondaryColour);
 
         // assert
         Assert.Equal((EditorTool.Pencil, EditorTool.Pencil, CanvasDriver.Blue, Rgba.White), second);
@@ -136,7 +136,7 @@ public sealed class ImageStateTests : IDisposable
         // act
         _form.Workspace.Activate(_second);
         string[] untouched = ReadSettings();
-        ChangeSettings(size: 3, index: 1, ticked: false, font: "Courier New", fontSize: "8", bold: false, align: "Center");
+        ChangeSettings(size: 3, index: 1, ticked: false, font: "Courier New", fontSize: "8", bold: false, align: "Centre");
         string[] second = ReadSettings();
         _form.Workspace.Activate(_first);
         string[] firstAgain = ReadSettings();
@@ -150,15 +150,15 @@ public sealed class ImageStateTests : IDisposable
         Assert.Equal(second, secondAgain);
     }
 
-    /// <summary>Verifies that Recolor has no settings, because it always does the same thing.</summary>
+    /// <summary>Verifies that Recolour has no settings, because it always does the same thing.</summary>
     [Fact]
-    public void Should_ShowNoSettings_When_RecolorIsSelected()
+    public void Should_ShowNoSettings_When_RecolourIsSelected()
     {
         // act
         PressShortcut(Keys.R);
 
         // assert
-        Assert.Equal(EditorTool.Recolor, _first.Canvas.Tool);
+        Assert.Equal(EditorTool.Recolour, _first.Canvas.Tool);
         Assert.DoesNotContain(Bar.Items.Cast<ToolStripItem>(), item => item is not ToolStripSeparator && item.Available);
     }
 

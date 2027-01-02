@@ -58,19 +58,19 @@ public sealed partial class CanvasControl
     // Until the cursor is showing, these keys keep their usual meaning.
     private bool HandlePadEdit(Keys key, bool shift, bool extended)
     {
-        if (_keyboardCell is null || GetPadColor(key, shift, extended) is not { } color)
+        if (_keyboardCell is null || GetPadColour(key, shift, extended) is not { } colour)
         {
             return false;
         }
 
-        PlotAtKeyboardCell(color);
+        PlotAtKeyboardCell(colour);
         return true;
     }
 
     // The pad's Enter is extended and the main one is not; for Delete it is the other way round.
-    private Rgba? GetPadColor(Keys key, bool shift, bool extended) => key switch
+    private Rgba? GetPadColour(Keys key, bool shift, bool extended) => key switch
     {
-        Keys.Enter when extended => shift ? SecondaryColor : PrimaryColor,
+        Keys.Enter when extended => shift ? SecondaryColour : PrimaryColour,
         Keys.Decimal => Rgba.Transparent,
         Keys.Delete when !extended => Rgba.Transparent,
         _ => null
@@ -115,11 +115,11 @@ public sealed partial class CanvasControl
     private static float GetScroll(float start, float end, int minimum, int maximum) =>
         Math.Max(0, minimum - start) + Math.Min(0, maximum - end);
 
-    private void PlotAtKeyboardCell(Rgba color)
+    private void PlotAtKeyboardCell(Rgba colour)
     {
         if (_keyboardCell is { } cell && !IsDragging)
         {
-            _editor.PlotPixel(cell, color);
+            _editor.PlotPixel(cell, colour);
         }
     }
 
@@ -150,7 +150,7 @@ public sealed partial class CanvasControl
             return;
         }
 
-        // A white line inside a black one shows up on any color.
+        // A white line inside a black one shows up on any colour.
         Rectangle area = Rectangle.Round(GetCellRectangle(ClampToImage(cell)));
         using var outer = new Pen(Color.Black, 3);
         using var inner = new Pen(Color.White, 1);

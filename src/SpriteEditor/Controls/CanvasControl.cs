@@ -45,8 +45,8 @@ public sealed partial class CanvasControl : Control
     /// <param name="document">The image to display and edit.</param>
     /// <param name="editor">The commands used to edit the image.</param>
     /// <param name="options">The current tool settings.</param>
-    /// <param name="palette">The colors available for drawing.</param>
-    public CanvasControl(ImageDocument document, DocumentEditor editor, ToolOptions options, ColorPalette palette)
+    /// <param name="palette">The colours available for drawing.</param>
+    public CanvasControl(ImageDocument document, DocumentEditor editor, ToolOptions options, ColourPalette palette)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(editor);
@@ -55,9 +55,9 @@ public sealed partial class CanvasControl : Control
         _editor = editor;
         Options = options;
         _tools = new CanvasToolController(document, editor, options, palette);
-        _tools.ColorPicked += (_, _) =>
+        _tools.ColourPicked += (_, _) =>
         {
-            ColorsChanged?.Invoke(this, EventArgs.Empty);
+            ColoursChanged?.Invoke(this, EventArgs.Empty);
             NotifyToolStatusChanged();
         };
         SetStyle(
@@ -75,7 +75,7 @@ public sealed partial class CanvasControl : Control
 
     public event EventHandler? CursorMoved;
     public event EventHandler? ZoomChanged;
-    public event EventHandler? ColorsChanged;
+    public event EventHandler? ColoursChanged;
     public event EventHandler? ToolStatusChanged;
 
     /// <summary>Raised when the image may look different, but not when only the selection outline moves.</summary>
@@ -87,9 +87,9 @@ public sealed partial class CanvasControl : Control
     public ToolOptions Options { get; }
 
     public EditorTool Tool => _tools.Tool;
-    public ColorPalette Palette => _tools.Palette;
-    public Rgba PrimaryColor => _tools.PrimaryColor;
-    public Rgba SecondaryColor => _tools.SecondaryColor;
+    public ColourPalette Palette => _tools.Palette;
+    public Rgba PrimaryColour => _tools.PrimaryColour;
+    public Rgba SecondaryColour => _tools.SecondaryColour;
     public double Zoom => _zoom;
 
     /// <summary>Whether the image stays fitted to the canvas until the zoom is next changed.</summary>
@@ -144,20 +144,20 @@ public sealed partial class CanvasControl : Control
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Changes the colors available for drawing. The image itself stays as it is.</summary>
+    /// <summary>Changes the colours available for drawing. The image itself stays as it is.</summary>
     /// <param name="palette">The palette to draw with.</param>
-    public void SetPalette(ColorPalette palette)
+    public void SetPalette(ColourPalette palette)
     {
         _tools.SetPalette(palette);
         RefreshText();
     }
 
-    /// <summary>Sets the colors used by painting tools. Colors missing from the palette become the closest ones in it.</summary>
-    /// <param name="primary">The primary drawing color.</param>
-    /// <param name="secondary">The secondary drawing color.</param>
-    public void SetColors(Rgba primary, Rgba secondary)
+    /// <summary>Sets the colours used by painting tools. Colours missing from the palette become the closest ones in it.</summary>
+    /// <param name="primary">The primary drawing colour.</param>
+    /// <param name="secondary">The secondary drawing colour.</param>
+    public void SetColours(Rgba primary, Rgba secondary)
     {
-        _tools.SetColors(primary, secondary);
+        _tools.SetColours(primary, secondary);
         RefreshText();
     }
 
@@ -222,7 +222,7 @@ public sealed partial class CanvasControl : Control
 
         _pan = PointF.Empty;
         SetZoomCore(CalculateFit(bounds.Value), fit: false);
-        CenterOn(bounds.Value);
+        CentreOn(bounds.Value);
     }
 
     // Panning, zooming, and moving text are drags that the tools know nothing about.
@@ -251,7 +251,7 @@ public sealed partial class CanvasControl : Control
         }
 
         string selectionText = GetSelectionText(CurrentSelection);
-        return $"{ToolCatalog.Get(Tool).Name}: {ToolCatalog.Get(Tool).Help}{coordinates}{selectionText}";
+        return $"{ToolCatalogue.Get(Tool).Name}: {ToolCatalogue.Get(Tool).Help}{coordinates}{selectionText}";
     }
 
     private static string GetCoordinatesText(PixelPoint? cursorPosition) =>
@@ -266,7 +266,7 @@ public sealed partial class CanvasControl : Control
             EditorTool.Shapes => "Drag to draw a shape; Shift constrains proportions",
             EditorTool.Zoom => "Drag a rectangle to zoom",
             EditorTool.Pan => "Panning",
-            _ => ToolCatalog.Get(Tool).Help
+            _ => ToolCatalogue.Get(Tool).Help
         };
 
     private static string GetSelectionText(SelectionMask? selection) =>
@@ -310,7 +310,7 @@ public sealed partial class CanvasControl : Control
     /// <summary>Draws the image as currently shown, including any operation in progress.</summary>
     /// <param name="graphics">The surface to draw on.</param>
     /// <param name="bounds">Where to draw the image.</param>
-    /// <param name="background">The color to show through transparent pixels, or null for a checkerboard.</param>
+    /// <param name="background">The colour to show through transparent pixels, or null for a checkerboard.</param>
     public void DrawImage(Graphics graphics, RectangleF bounds, Color? background = null)
     {
         ArgumentNullException.ThrowIfNull(graphics);
@@ -457,16 +457,16 @@ public sealed partial class CanvasControl : Control
         return Math.Clamp(Math.Min(availableWidth / bounds.Width, availableHeight / bounds.Height), 0.05, 64);
     }
 
-    private void CenterOn(PixelRectangle bounds)
+    private void CentreOn(PixelRectangle bounds)
     {
         Rectangle content = ContentRectangle;
-        double centerX = bounds.X + bounds.Width / 2.0;
-        double centerY = bounds.Y + bounds.Height / 2.0;
+        double centreX = bounds.X + bounds.Width / 2.0;
+        double centreY = bounds.Y + bounds.Height / 2.0;
         float baseX = content.X + (content.Width - _document.Pixels.Width * (float)_zoom) / 2;
         float baseY = content.Y + (content.Height - _document.Pixels.Height * (float)_zoom) / 2;
         _pan = new PointF(
-            (float)(content.X + content.Width / 2.0 - baseX - centerX * _zoom),
-            (float)(content.Y + content.Height / 2.0 - baseY - centerY * _zoom));
+            (float)(content.X + content.Width / 2.0 - baseX - centreX * _zoom),
+            (float)(content.Y + content.Height / 2.0 - baseY - centreY * _zoom));
         Invalidate();
     }
 
@@ -490,9 +490,9 @@ public sealed partial class CanvasControl : Control
     private static double NextZoomDown(double current) =>
         ZoomSteps.Where(step => step < current - 0.0001).DefaultIfEmpty(current).Last();
 
-    private static void DrawBackground(Graphics graphics, RectangleF rectangle, Color? color)
+    private static void DrawBackground(Graphics graphics, RectangleF rectangle, Color? colour)
     {
-        if (color is not { } solid)
+        if (colour is not { } solid)
         {
             DrawCheckerboard(graphics, rectangle);
             return;
@@ -572,7 +572,7 @@ public sealed partial class CanvasControl : Control
 
     private SelectionMask? VisibleSelection => CurrentSelection is { Count: > 0 } selection ? selection : null;
 
-    // Like paint.net, tint only while a selection tool is active so colors stay accurate for painting.
+    // Like paint.net, tint only while a selection tool is active so colours stay accurate for painting.
     private void DrawSelectionTint(Graphics graphics)
     {
         if (VisibleSelection is { } selection && IsSelectionTool(Tool))

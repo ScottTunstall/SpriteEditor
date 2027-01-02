@@ -104,9 +104,9 @@ public sealed class SelectionToolTests
         Assert.Equal(["..###.", ".#####", ".#####", ".#####", "..###."], driver.Selection);
     }
 
-    /// <summary>Verifies that the wand stops where the color changes.</summary>
+    /// <summary>Verifies that the wand stops where the colour changes.</summary>
     [Fact]
-    public void Should_SelectConnectedColor_When_MagicWandIsClicked()
+    public void Should_SelectConnectedColour_When_MagicWandIsClicked()
     {
         // arrange
         using var driver = new CanvasDriver("..#.", "..#.");
@@ -121,7 +121,7 @@ public sealed class SelectionToolTests
 
     /// <summary>Verifies that Shift selects areas that are not connected.</summary>
     [Fact]
-    public void Should_SelectColorEverywhere_When_MagicWandIsClickedWithShift()
+    public void Should_SelectColourEverywhere_When_MagicWandIsClickedWithShift()
     {
         // arrange
         using var driver = new CanvasDriver("..#.", "..#.");

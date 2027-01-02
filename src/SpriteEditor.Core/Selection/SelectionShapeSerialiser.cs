@@ -4,10 +4,10 @@ using SpriteEditor.Core.Geometry;
 
 namespace SpriteEditor.Core.Selection;
 
-/// <summary>Serializes a selection shape without serializing image pixels.</summary>
-public static class SelectionShapeSerializer
+/// <summary>Serialises a selection shape without serialising image pixels.</summary>
+public static class SelectionShapeSerialiser
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new()
+    private static readonly JsonSerializerOptions SerialiserOptions = new()
     {
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter() }
@@ -16,7 +16,7 @@ public static class SelectionShapeSerializer
     /// <summary>Converts a selection and its shape information into text that can be saved.</summary>
     /// <param name="selection">The selection to save.</param>
     /// <returns>Text containing the selection data.</returns>
-    public static string Serialize(SelectionMask selection)
+    public static string Serialise(SelectionMask selection)
     {
         ArgumentNullException.ThrowIfNull(selection);
         if (selection.Count == 0)
@@ -27,16 +27,16 @@ public static class SelectionShapeSerializer
         var data = new SelectionShapeData
         {
             Kind = selection.Kind,
-            Bounds = ToSerializedRectangle(selection.GetBounds()),
+            Bounds = ToSerialisedRectangle(selection.GetBounds()),
             Points = selection.ShapePoints.ToList(),
             Cells = CopyCells(selection)
         };
-        return JsonSerializer.Serialize(data, SerializerOptions);
+        return JsonSerializer.Serialize(data, SerialiserOptions);
     }
 
-    private static SerializedRectangle? ToSerializedRectangle(PixelRectangle? bounds) =>
+    private static SerialisedRectangle? ToSerialisedRectangle(PixelRectangle? bounds) =>
         bounds is { } value
-            ? new SerializedRectangle { X = value.X, Y = value.Y, Width = value.Width, Height = value.Height }
+            ? new SerialisedRectangle { X = value.X, Y = value.Y, Width = value.Width, Height = value.Height }
             : null;
 
     private static bool[] CopyCells(SelectionMask selection)
@@ -58,11 +58,11 @@ public static class SelectionShapeSerializer
     /// <param name="width">The number of pixels across the restored selection.</param>
     /// <param name="height">The number of pixels down the restored selection.</param>
     /// <returns>The restored selection.</returns>
-    public static SelectionMask Deserialize(string json, int width, int height)
+    public static SelectionMask Deserialise(string json, int width, int height)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         ValidateDimensions(width, height);
-        SelectionShapeData data = DeserializeData(json);
+        SelectionShapeData data = DeserialiseData(json);
         if (!Enum.IsDefined(typeof(SelectionShapeKind), data.Kind))
         {
             throw new InvalidDataException("The selection JSON contains an unknown shape type.");
@@ -77,9 +77,9 @@ public static class SelectionShapeSerializer
         return CreateFromShape(data, width, height, points);
     }
 
-    private static SelectionShapeData DeserializeData(string json)
+    private static SelectionShapeData DeserialiseData(string json)
     {
-        if (JsonSerializer.Deserialize<SelectionShapeData?>(json, SerializerOptions) is not { } data)
+        if (JsonSerializer.Deserialize<SelectionShapeData?>(json, SerialiserOptions) is not { } data)
         {
             throw new InvalidDataException("The selection JSON is empty.");
         }
@@ -115,7 +115,7 @@ public static class SelectionShapeSerializer
         }
     }
 
-    private static PixelRectangle? ToPixelRectangle(SerializedRectangle? rectangle) =>
+    private static PixelRectangle? ToPixelRectangle(SerialisedRectangle? rectangle) =>
         rectangle is { } value
             ? new PixelRectangle(value.X, value.Y, value.Width, value.Height)
             : null;
@@ -192,12 +192,12 @@ public static class SelectionShapeSerializer
     private sealed class SelectionShapeData
     {
         public SelectionShapeKind Kind { get; init; }
-        public SerializedRectangle? Bounds { get; init; }
+        public SerialisedRectangle? Bounds { get; init; }
         public List<PixelPoint>? Points { get; init; }
         public bool[]? Cells { get; init; }
     }
 
-    private sealed class SerializedRectangle
+    private sealed class SerialisedRectangle
     {
         public int X { get; init; }
         public int Y { get; init; }

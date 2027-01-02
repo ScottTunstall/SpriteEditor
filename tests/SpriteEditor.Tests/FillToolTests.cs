@@ -3,10 +3,10 @@ using SpriteEditor.Core.Imaging;
 
 namespace SpriteEditor.Tests;
 
-/// <summary>Tests the Paint Bucket, Gradient, and Recolor tools.</summary>
+/// <summary>Tests the Paint Bucket, Gradient, and Recolour tools.</summary>
 public sealed class FillToolTests
 {
-    /// <summary>Verifies that a fill stops where the color changes.</summary>
+    /// <summary>Verifies that a fill stops where the colour changes.</summary>
     [Fact]
     public void Should_FillConnectedArea_When_PaintBucketIsClicked()
     {
@@ -52,13 +52,13 @@ public sealed class FillToolTests
         Assert.Equal(["RR#RR"], driver.Picture);
     }
 
-    /// <summary>Verifies that tolerance decides whether similar colors are filled.</summary>
-    /// <param name="tolerance">How different a color may be.</param>
+    /// <summary>Verifies that tolerance decides whether similar colours are filled.</summary>
+    /// <param name="tolerance">How different a colour may be.</param>
     /// <param name="expected">The expected picture.</param>
     [Theory]
     [InlineData(0, "#w.B")]
     [InlineData(5, "###B")]
-    public void Should_FillSimilarColors_When_PaintBucketToleranceAllows(int tolerance, string expected)
+    public void Should_FillSimilarColours_When_PaintBucketToleranceAllows(int tolerance, string expected)
     {
         // arrange
         using var driver = new CanvasDriver(".w.B");
@@ -88,14 +88,14 @@ public sealed class FillToolTests
         Assert.Equal([".###."], driver.Picture);
     }
 
-    /// <summary>Verifies that a gradient starts and ends with the chosen colors, and which button reverses it.</summary>
+    /// <summary>Verifies that a gradient starts and ends with the chosen colours, and which button reverses it.</summary>
     /// <param name="button">The mouse button to use.</param>
-    /// <param name="first">The expected color on the left.</param>
-    /// <param name="last">The expected color on the right.</param>
+    /// <param name="first">The expected colour on the left.</param>
+    /// <param name="last">The expected colour on the right.</param>
     [Theory]
     [InlineData(MouseButtons.Left, '#', 'R')]
     [InlineData(MouseButtons.Right, 'R', '#')]
-    public void Should_RunBetweenChosenColors_When_GradientIsDragged(MouseButtons button, char first, char last)
+    public void Should_RunBetweenChosenColours_When_GradientIsDragged(MouseButtons button, char first, char last)
     {
         // arrange
         using var driver = new CanvasDriver(Enumerable.Repeat(new string('.', 20), 4).ToArray());
@@ -108,9 +108,9 @@ public sealed class FillToolTests
         Assert.All(driver.Picture, row => Assert.Equal((first, last), (row[0], row[^1])));
     }
 
-    /// <summary>Verifies that a gradient mixes dots of its two colors when the palette has nothing in between.</summary>
+    /// <summary>Verifies that a gradient mixes dots of its two colours when the palette has nothing in between.</summary>
     [Fact]
-    public void Should_MixDotsOfPaletteColors_When_GradientIsDragged()
+    public void Should_MixDotsOfPaletteColours_When_GradientIsDragged()
     {
         // arrange
         using var driver = new CanvasDriver(Enumerable.Repeat(new string('.', 20), 4).ToArray());
@@ -142,13 +142,13 @@ public sealed class FillToolTests
         Assert.Equal(["#..."], driver.Picture);
     }
 
-    /// <summary>Verifies that every pixel of the clicked color changes.</summary>
+    /// <summary>Verifies that every pixel of the clicked colour changes.</summary>
     [Fact]
-    public void Should_ReplaceColorEverywhere_When_RecolorIsClicked()
+    public void Should_ReplaceColourEverywhere_When_RecolourIsClicked()
     {
         // arrange
         using var driver = new CanvasDriver("B.B", ".B.");
-        driver.Canvas.SetTool(EditorTool.Recolor);
+        driver.Canvas.SetTool(EditorTool.Recolour);
 
         // act
         driver.Click(0, 0);
@@ -157,13 +157,13 @@ public sealed class FillToolTests
         Assert.Equal(["#.#", ".#."], driver.Picture);
     }
 
-    /// <summary>Verifies that the right button replaces with the secondary color.</summary>
+    /// <summary>Verifies that the right button replaces with the secondary colour.</summary>
     [Fact]
-    public void Should_ReplaceWithSecondaryColor_When_RecolorIsUsedWithRightButton()
+    public void Should_ReplaceWithSecondaryColour_When_RecolourIsUsedWithRightButton()
     {
         // arrange
         using var driver = new CanvasDriver("B.B");
-        driver.Canvas.SetTool(EditorTool.Recolor);
+        driver.Canvas.SetTool(EditorTool.Recolour);
 
         // act
         driver.Click(0, 0, MouseButtons.Right);
@@ -172,14 +172,14 @@ public sealed class FillToolTests
         Assert.Equal(["R.R"], driver.Picture);
     }
 
-    /// <summary>Verifies that the tolerance meant for other tools does not make Recolor change similar colors.</summary>
+    /// <summary>Verifies that the tolerance meant for other tools does not make Recolour change similar colours.</summary>
     [Fact]
-    public void Should_LeaveSimilarColors_When_RecolorIsClicked()
+    public void Should_LeaveSimilarColours_When_RecolourIsClicked()
     {
         // arrange
         using var driver = new CanvasDriver(".w.");
         driver.Options.Tolerance = 255;
-        driver.Canvas.SetTool(EditorTool.Recolor);
+        driver.Canvas.SetTool(EditorTool.Recolour);
 
         // act
         driver.Click(0, 0);
@@ -188,14 +188,14 @@ public sealed class FillToolTests
         Assert.Equal(["#w#"], driver.Picture);
     }
 
-    /// <summary>Verifies that recoloring stays inside the selection.</summary>
+    /// <summary>Verifies that recolouring stays inside the selection.</summary>
     [Fact]
-    public void Should_ReplaceOnlyInsideSelection_When_RecolorIsClicked()
+    public void Should_ReplaceOnlyInsideSelection_When_RecolourIsClicked()
     {
         // arrange
         using var driver = new CanvasDriver("BBB");
         driver.SelectArea(0, 0, 2, 1);
-        driver.Canvas.SetTool(EditorTool.Recolor);
+        driver.Canvas.SetTool(EditorTool.Recolour);
 
         // act
         driver.Click(0, 0);
@@ -204,14 +204,14 @@ public sealed class FillToolTests
         Assert.Equal(["##B"], driver.Picture);
     }
 
-    /// <summary>Verifies that a gradient to transparent mixes solid and transparent dots, without other colors.</summary>
+    /// <summary>Verifies that a gradient to transparent mixes solid and transparent dots, without other colours.</summary>
     [Fact]
     public void Should_MixSolidAndTransparentDots_When_GradientGoesToTransparent()
     {
         // arrange
         using var driver = new CanvasDriver(Enumerable.Repeat(new string('.', 20), 4).ToArray());
         driver.Canvas.SetTool(EditorTool.Gradient);
-        driver.Canvas.SetColors(CanvasDriver.Red, Rgba.Transparent);
+        driver.Canvas.SetColours(CanvasDriver.Red, Rgba.Transparent);
 
         // act
         driver.Drag([(0, 0), (19, 0)]);

@@ -9,11 +9,11 @@ public sealed class PreviewPane : Panel
     private readonly PreviewSurface _surface = new() { Dock = DockStyle.Fill };
     private readonly ToolStripButton _zoomLabel;
     private readonly CheckBox _transparency = new() { Text = "Transparency", Checked = true, AutoSize = true };
-    private readonly ColorButton _colorButton = new()
+    private readonly ColourButton _colourButton = new()
     {
         Visible = false,
-        ToolTipText = "The color to show in place of transparent pixels. Click to change it.",
-        AccessibleName = "Background color"
+        ToolTipText = "The colour to show in place of transparent pixels. Click to change it.",
+        AccessibleName = "Background colour"
     };
 
     // Otherwise it would not appear while the Tools or Palette window has the keyboard.
@@ -21,7 +21,7 @@ public sealed class PreviewPane : Panel
     private readonly IEditorDialogs _dialogs;
 
     /// <summary>Creates the read-only preview pane, its zoom controls, and its transparency controls.</summary>
-    /// <param name="dialogs">The dialogs to ask for a color with.</param>
+    /// <param name="dialogs">The dialogs to ask for a colour with.</param>
     public PreviewPane(IEditorDialogs dialogs)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
@@ -36,8 +36,8 @@ public sealed class PreviewPane : Panel
             ZoomButton("+", "Zoom in", _surface.ZoomIn),
             new ToolStripSeparator(),
             CreateTransparencyHost(),
-            _colorButton);
-        _colorButton.Click += (_, _) => ChooseColor();
+            _colourButton);
+        _colourButton.Click += (_, _) => ChooseColour();
         Controls.Add(_surface);
         Controls.Add(bar);
         _surface.ZoomChanged += (_, _) => ShowZoom();
@@ -87,14 +87,14 @@ public sealed class PreviewPane : Panel
         var host = new ToolStripControlHost(_transparency);
         _toolTip.Describe(
             host,
-            "Ticked: show transparent pixels as a checkerboard.\nUnticked: show them in a color, as they might look in a game.");
+            "Ticked: show transparent pixels as a checkerboard.\nUnticked: show them in a colour, as they might look in a game.");
         return host;
     }
 
-    private void ChooseColor()
+    private void ChooseColour()
     {
         PreviewState state = _surface.State;
-        if (_dialogs.ChooseColor(new Rgba(state.Background.R, state.Background.G, state.Background.B, 255)) is { } chosen)
+        if (_dialogs.ChooseColour(new Rgba(state.Background.R, state.Background.G, state.Background.B, 255)) is { } chosen)
         {
             state.Background = Color.FromArgb(chosen.R, chosen.G, chosen.B);
         }
@@ -122,8 +122,8 @@ public sealed class PreviewPane : Panel
     {
         PreviewState state = _surface.State;
         _transparency.Checked = state.ShowTransparency;
-        _colorButton.Visible = !state.ShowTransparency;
-        _colorButton.Color = state.Background;
+        _colourButton.Visible = !state.ShowTransparency;
+        _colourButton.Colour = state.Background;
         _surface.Invalidate();
     }
 
@@ -141,13 +141,13 @@ public sealed class PreviewPane : Panel
 
     private void ShowZoom() => _zoomLabel.Text = $"{_surface.State.Zoom * 100:0.##}%";
 
-    /// <summary>A toolbar button that shows a color.</summary>
-    private sealed class ColorButton : ToolStripButton
+    /// <summary>A toolbar button that shows a colour.</summary>
+    private sealed class ColourButton : ToolStripButton
     {
         private const int Border = 3;
-        private Color _color;
+        private Color _colour;
 
-        public ColorButton()
+        public ColourButton()
         {
             DisplayStyle = ToolStripItemDisplayStyle.None;
             AutoSize = false;
@@ -155,23 +155,23 @@ public sealed class PreviewPane : Panel
         }
 
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public Color Color
+        public Color Colour
         {
-            get => _color;
+            get => _colour;
             set
             {
-                _color = value;
+                _colour = value;
                 Invalidate();
             }
         }
 
-        /// <summary>Draws the color on top of the usual button.</summary>
+        /// <summary>Draws the colour on top of the usual button.</summary>
         /// <param name="e">The paint event data.</param>
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
             var swatch = new Rectangle(Border, Border, Width - 2 * Border - 1, Height - 2 * Border - 1);
-            using var brush = new SolidBrush(_color);
+            using var brush = new SolidBrush(_colour);
             using var pen = new Pen(SystemColors.ControlDarkDark);
             e.Graphics.FillRectangle(brush, swatch);
             e.Graphics.DrawRectangle(pen, swatch);

@@ -13,9 +13,9 @@
 | B | Paintbrush |
 | E | Eraser |
 | P | Pencil |
-| K | Color Picker |
+| K | Colour Picker |
 | L | Clone Stamp |
-| R | Recolor |
+| R | Recolour |
 | T | Text |
 | O | Line / Curve. Press again for Shapes |
 

@@ -6,7 +6,7 @@ namespace SpriteEditor.Infrastructure;
 /// <summary>Converts images to and from the formats used on the clipboard.</summary>
 public static class ClipboardImage
 {
-    // The standard picture format turns transparent pixels gray, so a PNG copy goes with it. Many programs use this name.
+    // The standard picture format turns transparent pixels grey, so a PNG copy goes with it. Many programs use this name.
     private const string PngFormat = "PNG";
 
     /// <summary>Prepares an image for the clipboard.</summary>

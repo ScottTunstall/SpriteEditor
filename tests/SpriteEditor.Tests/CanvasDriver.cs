@@ -14,7 +14,7 @@ namespace SpriteEditor.Tests;
 /// <summary>Uses a real canvas as a person would, by sending it mouse and keyboard messages.</summary>
 /// <remarks>
 /// Pictures are written as rows of letters: '.' white, '#' black, 'R' red, 'B' blue, 'w' nearly white, and '_' transparent.
-/// The primary color is black and the secondary color is red. The palette has every color above.
+/// The primary colour is black and the secondary colour is red. The palette has every colour above.
 /// </remarks>
 internal sealed class CanvasDriver : IDisposable
 {
@@ -28,7 +28,7 @@ internal sealed class CanvasDriver : IDisposable
     public static readonly Rgba Red = new(255, 0, 0, 255);
     public static readonly Rgba Blue = new(0, 0, 255, 255);
 
-    private static readonly Dictionary<char, Rgba> Colors = new()
+    private static readonly Dictionary<char, Rgba> Colours = new()
     {
         ['.'] = Rgba.White,
         ['#'] = Rgba.Black,
@@ -47,34 +47,34 @@ internal sealed class CanvasDriver : IDisposable
         {
             for (int x = 0; x < pixels.Width; x++)
             {
-                pixels[x, y] = Colors[picture[y][x]];
+                pixels[x, y] = Colours[picture[y][x]];
             }
         }
 
         Document = ImageDocument.FromBuffer(pixels);
-        Canvas = new CanvasControl(Document, new DocumentEditor(Document), Options, CreatePalette([.. Colors.Values]))
+        Canvas = new CanvasControl(Document, new DocumentEditor(Document), Options, CreatePalette([.. Colours.Values]))
         {
             RulersVisible = false,
             Size = new Size(pixels.Width * CellSize, pixels.Height * CellSize)
         };
         Canvas.CreateControl();
         Canvas.SetZoom(CellSize);
-        Canvas.SetColors(Rgba.Black, Red);
+        Canvas.SetColours(Rgba.Black, Red);
     }
 
     /// <summary>Creates a palette.</summary>
-    /// <param name="colors">The colors it should have.</param>
+    /// <param name="colours">The colours it should have.</param>
     /// <returns>The new palette.</returns>
-    public static ColorPalette CreatePalette(params Rgba[] colors) =>
-        new("Test", colors.Select(color => new PaletteEntry(color, "Color")));
+    public static ColourPalette CreatePalette(params Rgba[] colours) =>
+        new("Test", colours.Select(colour => new PaletteEntry(colour, "Colour")));
 
     public ToolOptions Options { get; } = new();
     public ImageDocument Document { get; }
     public CanvasControl Canvas { get; }
 
-    /// <summary>The picture as it is now. A '?' marks any color that has no letter.</summary>
+    /// <summary>The picture as it is now. A '?' marks any colour that has no letter.</summary>
     public string[] Picture => Rows(point =>
-        Colors.FirstOrDefault(pair => pair.Value == Document.Pixels[point.X, point.Y], new('?', default)).Key);
+        Colours.FirstOrDefault(pair => pair.Value == Document.Pixels[point.X, point.Y], new('?', default)).Key);
 
     /// <summary>The selection as it is now, with '#' for selected pixels.</summary>
     public string[] Selection => Rows(point => Document.Selection?.Contains(point) == true ? '#' : '.');

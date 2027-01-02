@@ -8,7 +8,7 @@ using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor.Documents;
 
-/// <summary>Gives each open image a palette: the file it was last used with, or else its own colors.</summary>
+/// <summary>Gives each open image a palette: the file it was last used with, or else its own colours.</summary>
 public sealed class DocumentPalettes
 {
     private readonly DocumentWorkspace _workspace;
@@ -18,7 +18,7 @@ public sealed class DocumentPalettes
     private readonly PreferencesStore _preferences;
 
     // The files of palettes that were changed, in case the change is undone.
-    private readonly ConditionalWeakTable<ColorPalette, SpritePalette> _replacedFiles = [];
+    private readonly ConditionalWeakTable<ColourPalette, SpritePalette> _replacedFiles = [];
 
     /// <summary>Creates the palette commands.</summary>
     /// <param name="workspace">The open images.</param>
@@ -47,9 +47,9 @@ public sealed class DocumentPalettes
     }
 
     /// <summary>The palette that the first image starts with.</summary>
-    public static ColorPalette Default { get; } = CreateDefault();
+    public static ColourPalette Default { get; } = CreateDefault();
 
-    /// <summary>Raised when the active image gets another palette or other drawing colors.</summary>
+    /// <summary>Raised when the active image gets another palette or other drawing colours.</summary>
     public event EventHandler? PaletteChanged;
 
     /// <summary>Raised when the list of recent palette files changes.</summary>
@@ -70,12 +70,12 @@ public sealed class DocumentPalettes
 
     /// <summary>
     /// Loads a palette file for the active image and remembers it for that image, which goes back to asking when it is
-    /// opened. If the palette lacks any of the image's colors, the user is warned and can keep the present palette.
+    /// opened. If the palette lacks any of the image's colours, the user is warned and can keep the present palette.
     /// </summary>
     /// <param name="path">The palette file.</param>
     public void Load(string path) => _dialogs.Try(() =>
     {
-        ColorPalette palette = ImageFileService.LoadPalette(path);
+        ColourPalette palette = ImageFileService.LoadPalette(path);
         if (ConfirmMismatch(palette))
         {
             Use(palette, new SpritePalette(Path.GetFullPath(path)));
@@ -85,14 +85,14 @@ public sealed class DocumentPalettes
     /// <summary>Asks where to save the palette of the active image, and saves it.</summary>
     public void Save()
     {
-        ColorPalette palette = Active.Canvas.Palette;
+        ColourPalette palette = Active.Canvas.Palette;
         if (_dialogs.ChoosePaletteToSave() is { } path)
         {
             _dialogs.Try(() => ImageFileService.SavePalette(path, palette));
         }
     }
 
-    /// <summary>Replaces the palette of the active image with the colors the image uses.</summary>
+    /// <summary>Replaces the palette of the active image with the colours the image uses.</summary>
     public void CreateFromImage() =>
         _dialogs.Try(() => UseEdited(PaletteReader.FromPixels(Active.Document.Pixels)));
 
@@ -122,7 +122,7 @@ public sealed class DocumentPalettes
     }
 
     // An image must not end up with the palette that was just turned down for it because another image is using it.
-    private ColorPalette ChooseInstead(IReadOnlyPixelBuffer pixels)
+    private ColourPalette ChooseInstead(IReadOnlyPixelBuffer pixels)
     {
         if (!Active.IsPaletteLoaded)
         {
@@ -133,35 +133,35 @@ public sealed class DocumentPalettes
         return Default.ChooseFor(pixels);
     }
 
-    /// <summary>Chooses a palette with every color of an image, so that they are all available for drawing.</summary>
+    /// <summary>Chooses a palette with every colour of an image, so that they are all available for drawing.</summary>
     /// <param name="pixels">The image.</param>
     /// <returns>The palette in use if it has them all, then the default one, then one made from the image.</returns>
-    // The default palette comes first so that a nearly blank image does not end up with only one or two colors.
-    public ColorPalette ChooseOwn(IReadOnlyPixelBuffer pixels)
+    // The default palette comes first so that a nearly blank image does not end up with only one or two colours.
+    public ColourPalette ChooseOwn(IReadOnlyPixelBuffer pixels)
     {
-        ColorPalette inUse = Active.Canvas.Palette;
-        return inUse.HasAllColors(pixels) ? inUse : Default.ChooseFor(pixels);
+        ColourPalette inUse = Active.Canvas.Palette;
+        return inUse.HasAllColours(pixels) ? inUse : Default.ChooseFor(pixels);
     }
 
-    /// <summary>Chooses a palette to paste with, asking if the present one lacks any colors.</summary>
+    /// <summary>Chooses a palette to paste with, asking if the present one lacks any colours.</summary>
     /// <param name="palette">The present palette.</param>
     /// <param name="image">The image being pasted into.</param>
     /// <param name="pasted">The image being pasted.</param>
     /// <returns>The palette, or null if the user cancels.</returns>
-    public ColorPalette? ChooseForPaste(
-        ColorPalette palette,
+    public ColourPalette? ChooseForPaste(
+        ColourPalette palette,
         IReadOnlyPixelBuffer image,
         IReadOnlyPixelBuffer pasted)
     {
         ArgumentNullException.ThrowIfNull(palette);
-        return palette.HasAllColors(pasted)
+        return palette.HasAllColours(pasted)
             ? palette
             : _dialogs.ChoosePastePalette(PastePrompt.CreateOptions(palette, image, pasted));
     }
 
     /// <summary>Gives the active image, which has just been opened, a palette that did not come from a file.</summary>
     /// <param name="palette">The palette.</param>
-    public void Give(ColorPalette palette)
+    public void Give(ColourPalette palette)
     {
         if (ReferenceEquals(palette, Active.Canvas.Palette))
         {
@@ -177,14 +177,14 @@ public sealed class DocumentPalettes
         Active.LoadedPalettePath = null;
         Active.Canvas.SetPalette(palette);
 
-        // The colors chosen for the previous image mean nothing here.
-        Active.Canvas.SetColors(Rgba.Black, Rgba.White);
+        // The colours chosen for the previous image mean nothing here.
+        Active.Canvas.SetColours(Rgba.Black, Rgba.White);
         PaletteChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Gives the active image a changed palette, which no longer matches the file it came from.</summary>
     /// <param name="palette">The palette.</param>
-    public void UseEdited(ColorPalette palette)
+    public void UseEdited(ColourPalette palette)
     {
         if (!ReferenceEquals(palette, Active.Canvas.Palette))
         {
@@ -194,26 +194,26 @@ public sealed class DocumentPalettes
     }
 
     /// <summary>
-    /// Asks for a color to replace one in the palette of the active image. If that leaves the image with colors that the
+    /// Asks for a colour to replace one in the palette of the active image. If that leaves the image with colours that the
     /// palette lacks, the user can have them changed to match.
     /// </summary>
-    /// <param name="index">The position of the color in the palette.</param>
-    public void EditColor(int index)
+    /// <param name="index">The position of the colour in the palette.</param>
+    public void EditColour(int index)
     {
-        Rgba old = Active.Canvas.Palette.Entries[index].Color;
-        if (_dialogs.ChooseColor(old) is { } chosen && chosen != old)
+        Rgba old = Active.Canvas.Palette.Entries[index].Colour;
+        if (_dialogs.ChooseColour(old) is { } chosen && chosen != old)
         {
             // Text being typed would otherwise be lost when the image is remapped.
             Active.Canvas.FinishText();
-            ReplaceColor(index, chosen);
+            ReplaceColour(index, chosen);
         }
     }
 
-    private void ReplaceColor(int index, Rgba color)
+    private void ReplaceColour(int index, Rgba colour)
     {
-        ColorPalette palette = Active.Canvas.Palette;
-        Rgba old = palette.Entries[index].Color;
-        var swap = new PaletteSwap(palette, palette.WithColor(index, color));
+        ColourPalette palette = Active.Canvas.Palette;
+        Rgba old = palette.Entries[index].Colour;
+        var swap = new PaletteSwap(palette, palette.WithColour(index, colour));
         bool remap = ShouldRemap(swap.To);
         if (Active is { IsPaletteLoaded: true, Palette: { } file })
         {
@@ -225,31 +225,31 @@ public sealed class DocumentPalettes
         {
             Active.Document.Execute(transaction =>
             {
-                transaction.ReplacePixels(swap.To.Apply(transaction.Pixels, old, color));
+                transaction.ReplacePixels(swap.To.Apply(transaction.Pixels, old, colour));
                 transaction.IncludePaletteSwap(swap);
             });
         }
     }
 
-    // Someone drawing with a color that is replaced expects to draw with the one that takes its place.
+    // Someone drawing with a colour that is replaced expects to draw with the one that takes its place.
     private void Swap(PaletteSwap swap)
     {
         CanvasControl canvas = Active.Canvas;
-        Rgba primary = swap.Replace(canvas.PrimaryColor);
-        Rgba secondary = swap.Replace(canvas.SecondaryColor);
+        Rgba primary = swap.Replace(canvas.PrimaryColour);
+        Rgba secondary = swap.Replace(canvas.SecondaryColour);
         UseEdited(swap.To);
         if (_replacedFiles.TryGetValue(swap.To, out SpritePalette? file))
         {
             Remember(file);
         }
 
-        canvas.SetColors(primary, secondary);
+        canvas.SetColours(primary, secondary);
         PaletteChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private bool ShouldRemap(ColorPalette palette)
+    private bool ShouldRemap(ColourPalette palette)
     {
-        if (palette.HasAllColors(Active.Document.Pixels))
+        if (palette.HasAllColours(Active.Document.Pixels))
         {
             return false;
         }
@@ -315,11 +315,11 @@ public sealed class DocumentPalettes
     /// <param name="sprites">The full paths of the sprites to keep.</param>
     public void KeepOnly(IEnumerable<string> sprites) => _links.KeepOnly(sprites);
 
-    // The user has already agreed to this palette for this sprite, so there is no warning about its colors.
+    // The user has already agreed to this palette for this sprite, so there is no warning about its colours.
     private bool LoadRemembered(SpritePalette palette) =>
         _dialogs.Try(() => Use(ImageFileService.LoadPalette(palette.Path), palette));
 
-    private void Use(ColorPalette palette, SpritePalette source)
+    private void Use(ColourPalette palette, SpritePalette source)
     {
         Apply(palette);
         _recent.Add(source.Path);
@@ -327,9 +327,9 @@ public sealed class DocumentPalettes
         Remember(source);
     }
 
-    private bool ConfirmMismatch(ColorPalette palette)
+    private bool ConfirmMismatch(ColourPalette palette)
     {
-        if (!_preferences.WarnAboutPaletteMismatch || palette.HasAllColors(Active.Document.Pixels))
+        if (!_preferences.WarnAboutPaletteMismatch || palette.HasAllColours(Active.Document.Pixels))
         {
             return true;
         }
@@ -343,7 +343,7 @@ public sealed class DocumentPalettes
         return answer.Continue;
     }
 
-    private void Apply(ColorPalette palette)
+    private void Apply(ColourPalette palette)
     {
         Active.Canvas.SetPalette(palette);
         PaletteChanged?.Invoke(this, EventArgs.Empty);
@@ -400,16 +400,16 @@ public sealed class DocumentPalettes
         return false;
     }
 
-    private static ColorPalette CreateDefault()
+    private static ColourPalette CreateDefault()
     {
-        Rgba[] colors =
+        Rgba[] colours =
         [
             new(0, 0, 0, 255), new(255, 255, 255, 255), new(128, 128, 128, 255), new(192, 192, 192, 255),
             new(255, 0, 0, 255), new(255, 128, 0, 255), new(255, 255, 0, 255), new(0, 255, 0, 255),
             new(0, 255, 255, 255), new(0, 128, 255, 255), new(0, 0, 255, 255), new(128, 0, 255, 255),
             new(255, 0, 255, 255), new(128, 0, 0, 255), new(128, 64, 0, 255), new(0, 128, 64, 255)
         ];
-        return new ColorPalette("Default", colors.Select((color, index) =>
-            new PaletteEntry(color, $"Color {index + 1}")));
+        return new ColourPalette("Default", colours.Select((colour, index) =>
+            new PaletteEntry(colour, $"Colour {index + 1}")));
     }
 }

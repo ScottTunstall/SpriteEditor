@@ -15,7 +15,7 @@ You always have two colours ready, shown by the two wide buttons at the top:
 
 - **Use one of the small squares:** left-click to set your main colour, or right-click to set your second.
 - **Use a wide button:** click it, then click a colour in the list that opens. It shows the colours in your palette, plus **Transparent**. The one you're using has a thick border.
-- **Copy one from the picture:** choose the **Color Picker** tool (K). Left-click sets your main colour and right-click sets your second. If that colour isn't in your palette, you get the closest one.
+- **Copy one from the picture:** choose the **Colour Picker** tool (K). Left-click sets your main colour and right-click sets your second. If that colour isn't in your palette, you get the closest one.
 
 Each button shows the colour's code, such as `#FF0000` for red. If it says **Transparent**, you'll be drawing see-through pixels, just like the Eraser.
 

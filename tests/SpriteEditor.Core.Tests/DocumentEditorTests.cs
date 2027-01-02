@@ -124,17 +124,17 @@ public sealed class DocumentEditorTests
     [InlineData(1, "..#..")]
     [InlineData(3, ".###.")]
     [InlineData(9, "#####")]
-    public void Should_PasteInMiddle_When_PasteIsCentered(int width, string expected)
+    public void Should_PasteInMiddle_When_PasteIsCentred(int width, string expected)
     {
         // arrange
         var document = new ImageDocument(5, 1, Rgba.White);
         var editor = new DocumentEditor(document);
 
         // act
-        editor.PasteCentered(new PixelBuffer(width, 1, Rgba.Black));
+        editor.PasteCentred(new PixelBuffer(width, 1, Rgba.Black));
 
         // assert
-        Assert.Equal(expected, string.Concat(document.Pixels.ToArray().Select(color => color == Rgba.Black ? '#' : '.')));
+        Assert.Equal(expected, string.Concat(document.Pixels.ToArray().Select(colour => colour == Rgba.Black ? '#' : '.')));
     }
 
     /// <summary>Verifies that an image counts as larger if it reaches beyond the canvas in one direction only.</summary>
@@ -174,7 +174,7 @@ public sealed class DocumentEditorTests
 
         // assert
         Assert.Equal([Rgba.White, Rgba.Transparent, Rgba.White], copy.ToArray());
-        Assert.All(document.Pixels.ToArray(), color => Assert.Equal(Rgba.White, color));
+        Assert.All(document.Pixels.ToArray(), colour => Assert.Equal(Rgba.White, colour));
     }
 
     /// <summary>Verifies that everything is copied when nothing is selected.</summary>

@@ -24,7 +24,7 @@ public sealed class DocumentWorkspace
     /// <param name="canvasHost">The control that holds the canvases.</param>
     public DocumentWorkspace(
         ImageDocument document,
-        ColorPalette palette,
+        ColourPalette palette,
         IDocumentEditorFactory editorFactory,
         DocumentTabControl tabs,
         Control canvasHost)
@@ -53,7 +53,7 @@ public sealed class DocumentWorkspace
     public DocumentSession Active { get; private set; }
 
     /// <summary>
-    /// Opens an image in a new tab and makes it active. It starts with the palette and colors in use, and with the usual
+    /// Opens an image in a new tab and makes it active. It starts with the palette and colours in use, and with the usual
     /// tool settings.
     /// </summary>
     /// <param name="document">The image.</param>
@@ -75,7 +75,7 @@ public sealed class DocumentWorkspace
     {
         CanvasControl previous = Active.Canvas;
         DocumentSession session = CreateSession(document, previous.Palette, options, index);
-        session.Canvas.SetColors(previous.PrimaryColor, previous.SecondaryColor);
+        session.Canvas.SetColours(previous.PrimaryColour, previous.SecondaryColour);
 
         // The palette is the same one, so remember the same palette file for it.
         session.LoadedPalettePath = Active.LoadedPalettePath;
@@ -116,7 +116,7 @@ public sealed class DocumentWorkspace
         ChangeTabs(() => _tabs.TabPages.Remove(session.Page));
         if (ReferenceEquals(session, Active))
         {
-            ActivateNeighbor(index);
+            ActivateNeighbour(index);
         }
         else
         {
@@ -148,7 +148,7 @@ public sealed class DocumentWorkspace
         return _tabs.TabPages.IndexOf(session.Page);
     }
 
-    private DocumentSession CreateSession(ImageDocument document, ColorPalette palette, ToolOptions options, int? index)
+    private DocumentSession CreateSession(ImageDocument document, ColourPalette palette, ToolOptions options, int? index)
     {
         ArgumentNullException.ThrowIfNull(document);
         DocumentEditor editor = _editorFactory.Create(document) ??
@@ -177,7 +177,7 @@ public sealed class DocumentWorkspace
         }
     }
 
-    private void ActivateNeighbor(int closedIndex)
+    private void ActivateNeighbour(int closedIndex)
     {
         IReadOnlyList<DocumentSession> sessions = GetSessions();
         if (sessions.Count == 0)

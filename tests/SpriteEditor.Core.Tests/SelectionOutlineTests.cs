@@ -68,7 +68,7 @@ public sealed class SelectionOutlineTests
             .Select(index => new PixelPoint(index % 23, index / 23))
             .Where(selection.Contains)
             .Sum(point => new[] { point.Offset(1, 0), point.Offset(-1, 0), point.Offset(0, 1), point.Offset(0, -1) }
-                .Count(neighbor => !selection.Contains(neighbor)));
+                .Count(neighbour => !selection.Contains(neighbour)));
 
         // act
         int actual = GetOutlineLength(SelectionOutline.Trace(selection));

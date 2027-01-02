@@ -7,7 +7,7 @@ public sealed class TextToolTests
 {
     /// <summary>Verifies that finished text becomes part of the picture.</summary>
     [Fact]
-    public void Should_DrawTextInPrimaryColor_When_EscapeIsPressedAfterTyping()
+    public void Should_DrawTextInPrimaryColour_When_EscapeIsPressedAfterTyping()
     {
         // arrange
         using CanvasDriver driver = CreateBlank();
@@ -24,9 +24,9 @@ public sealed class TextToolTests
         Assert.Equal(0, Count(driver, '?'));
     }
 
-    /// <summary>Verifies that a right-click types in the secondary color.</summary>
+    /// <summary>Verifies that a right-click types in the secondary colour.</summary>
     [Fact]
-    public void Should_DrawTextInSecondaryColor_When_StartedWithRightButton()
+    public void Should_DrawTextInSecondaryColour_When_StartedWithRightButton()
     {
         // arrange
         using CanvasDriver driver = CreateBlank();
