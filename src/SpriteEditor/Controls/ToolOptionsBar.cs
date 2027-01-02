@@ -19,6 +19,7 @@ public sealed partial class ToolOptionsBar : ToolStrip
     private readonly ToolStripControlHost _contiguousHost;
     private readonly ToolStripLabel _recolorLabel;
     private readonly ToolStripControlHost _recolorHost;
+    private EditorTool _tool;
 
     /// <summary>Creates the options strip for the active tool.</summary>
     public ToolOptionsBar()
@@ -75,6 +76,7 @@ public sealed partial class ToolOptionsBar : ToolStrip
         filled.CheckedChanged += (_, _) =>
         {
             _options.Filled = filled.Checked;
+            UpdateBrushSizeState();
             NotifyOptionsChanged();
         };
         _filledLabel = new ToolStripLabel("Fill");
@@ -132,6 +134,7 @@ public sealed partial class ToolOptionsBar : ToolStrip
     /// <param name="tool">The active tool.</param>
     public void SetTool(EditorTool tool)
     {
+        _tool = tool;
         bool brush = tool is EditorTool.Paintbrush or EditorTool.Eraser or EditorTool.Line or
                      EditorTool.Shapes or EditorTool.CloneStamp;
         bool tolerance = tool is EditorTool.MagicWand or EditorTool.PaintBucket or EditorTool.Recolor;
@@ -151,5 +154,14 @@ public sealed partial class ToolOptionsBar : ToolStrip
         _recolorLabel.Visible = recolor;
         _recolorHost.Visible = recolor;
         ShowTextItems(tool == EditorTool.Text);
+        UpdateBrushSizeState();
+    }
+
+    // A filled shape has no outline for the brush size to change.
+    private void UpdateBrushSizeState()
+    {
+        bool enabled = _tool != EditorTool.Shapes || !_options.Filled;
+        _brushLabel.Enabled = enabled;
+        _brushHost.Enabled = enabled;
     }
 }

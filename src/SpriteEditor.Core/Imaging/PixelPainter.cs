@@ -219,38 +219,51 @@ public static class PixelPainter
     /// <param name="filled">true to fill the shape; false to draw only its outline.</param>
     /// <param name="color">The color of the shape.</param>
     /// <param name="selection">The optional area where drawing is allowed.</param>
+    /// <param name="brushSize">The thickness of the outline, which grows inwards from the edge of the area.</param>
     public static void DrawShape(
         PixelBuffer buffer,
         PixelRectangle bounds,
         EditorShapeKind shape,
         bool filled,
         Rgba color,
-        SelectionMask? selection = null)
+        SelectionMask? selection = null,
+        int brushSize = 1)
     {
         ArgumentNullException.ThrowIfNull(buffer);
+        ValidateBrushSize(brushSize);
         if (!Enum.IsDefined(typeof(EditorShapeKind), shape))
         {
             throw new ArgumentOutOfRangeException(nameof(shape));
         }
 
-        SelectionMask mask = CreateShapeMask(buffer, bounds, shape);
+        PixelRectangle visible = bounds.Intersect(new PixelRectangle(0, 0, buffer.Width, buffer.Height));
+        SelectionMask mask = CreateShapeMask(buffer, visible, shape);
+
+        // The innermost ring of an outline is the edge of this smaller shape; only what is inside that stays empty.
+        SelectionMask? inner = filled ? null : CreateShapeMask(buffer, Shrink(visible, brushSize - 1), shape);
         for (int y = 0; y < buffer.Height; y++)
         {
-            DrawShapeRow(buffer, selection, mask, filled, color, y);
+            DrawShapeRow(buffer, selection, mask, inner, color, y);
         }
     }
+
+    private static PixelRectangle Shrink(PixelRectangle bounds, int amount) => new(
+        bounds.X + amount,
+        bounds.Y + amount,
+        Math.Max(0, bounds.Width - 2 * amount),
+        Math.Max(0, bounds.Height - 2 * amount));
 
     private static void DrawShapeRow(
         PixelBuffer buffer,
         SelectionMask? selection,
         SelectionMask mask,
-        bool filled,
+        SelectionMask? inner,
         Rgba color,
         int y)
     {
         for (int x = 0; x < buffer.Width; x++)
         {
-            if (ShouldDrawShape(mask, filled, x, y))
+            if (ShouldDrawShape(mask, inner, x, y))
             {
                 SetIfAllowed(buffer, selection, new PixelPoint(x, y), color);
             }
@@ -262,14 +275,14 @@ public static class PixelPainter
             ? SelectionTools.FromRectangle(buffer.Width, buffer.Height, bounds)
             : SelectionTools.FromEllipse(buffer.Width, buffer.Height, bounds);
 
-    private static bool ShouldDrawShape(SelectionMask mask, bool filled, int x, int y)
+    private static bool ShouldDrawShape(SelectionMask mask, SelectionMask? inner, int x, int y)
     {
         if (!mask.Contains(new PixelPoint(x, y)))
         {
             return false;
         }
 
-        return filled || IsBoundary(mask, x, y);
+        return inner is null || !inner.Contains(new PixelPoint(x, y)) || IsBoundary(inner, x, y);
     }
 
     private static byte Lerp(byte first, byte second, double amount) =>

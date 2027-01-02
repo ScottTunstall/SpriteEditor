@@ -799,7 +799,14 @@ public sealed partial class CanvasControl
         PixelRectangle bounds = ConstrainedRectangle(point, square: (ModifierKeys & Keys.Shift) == Keys.Shift);
         PixelBuffer preview = _originalBuffer.Clone();
         Rgba color = _activeButton == MouseButtons.Right ? SecondaryColor : PrimaryColor;
-        PixelPainter.DrawShape(preview, bounds, Options.Shape, Options.Filled, color, _originalSelection);
+        PixelPainter.DrawShape(
+            preview,
+            bounds,
+            Options.Shape,
+            Options.Filled,
+            color,
+            _originalSelection,
+            Options.BrushSize);
         _previewBuffer = preview;
         Invalidate();
     }

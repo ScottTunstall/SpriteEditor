@@ -32,7 +32,7 @@ Normally it fills only the area you click, stopping where the colour changes. Un
 
 ### Shapes
 
-In the options bar, choose **Rectangle** or **Ellipse**, and tick **Filled** for a solid shape. Without it you get an outline, which is always one pixel thick.
+In the options bar, choose **Rectangle** or **Ellipse**, and tick **Filled** for a solid shape. Untick it to get an outline instead, and use **Brush size** to make the outline thicker. It gets thicker on the inside, so the shape stays the size you dragged.
 
 ### Clone Stamp
 

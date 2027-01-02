@@ -23,7 +23,7 @@ public static class ToolCatalog
         new ToolDefinition(EditorTool.Recolor, "Recolor", "R", "Drag to replace a clicked color. Choose sampling mode and tolerance in the tool bar."),
         new ToolDefinition(EditorTool.Text, "Text", "T", "Click and type. Drag the handle to move; Esc or Finish applies the text."),
         new ToolDefinition(EditorTool.Line, "Line / Curve", "O", "Drag a line. Shift constrains it to 15-degree angles."),
-        new ToolDefinition(EditorTool.Shapes, "Shapes", "O twice", "Drag a rectangle or ellipse. Choose filled/outline in the tool bar.")
+        new ToolDefinition(EditorTool.Shapes, "Shapes", "O twice", "Drag a rectangle or ellipse. Choose filled or outline, and the outline's brush size, in the tool bar.")
     ]);
 
     /// <summary>Finds the display information for a tool.</summary>

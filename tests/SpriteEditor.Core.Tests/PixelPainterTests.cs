@@ -65,4 +65,63 @@ public sealed class PixelPainterTests
         // assert
         Assert.IsType<ArgumentOutOfRangeException>(exception);
     }
+
+    /// <summary>Verifies that a rectangle outline is as thick as the brush and grows inwards.</summary>
+    /// <param name="brushSize">The thickness of the outline.</param>
+    /// <param name="expected">The number of pixels the outline covers in an 8 by 6 rectangle.</param>
+    [Theory]
+    [InlineData(1, 24)]
+    [InlineData(2, 40)]
+    [InlineData(3, 48)]
+    [InlineData(200, 48)]
+    public void Should_ThickenOutlineInwards_When_BrushSizeChanges(int brushSize, int expected)
+    {
+        // arrange
+        var buffer = new PixelBuffer(12, 10, Rgba.White);
+        var bounds = new PixelRectangle(2, 2, 8, 6);
+
+        // act
+        PixelPainter.DrawShape(
+            buffer, bounds, EditorShapeKind.Rectangle, filled: false, Rgba.Black, brushSize: brushSize);
+
+        // assert
+        Assert.Equal(expected, buffer.ToArray().Count(color => color == Rgba.Black));
+        Assert.Equal(Rgba.Black, buffer[2, 2]);
+        Assert.Equal(Rgba.White, buffer[1, 1]);
+    }
+
+    /// <summary>Verifies that a thick ellipse outline keeps its thickness at the sides and leaves its middle empty.</summary>
+    [Fact]
+    public void Should_LeaveMiddleEmpty_When_EllipseOutlineIsThick()
+    {
+        // arrange
+        var buffer = new PixelBuffer(21, 21, Rgba.White);
+
+        // act
+        PixelPainter.DrawShape(
+            buffer, new PixelRectangle(0, 0, 21, 21), EditorShapeKind.Ellipse, filled: false, Rgba.Black, brushSize: 4);
+
+        // assert
+        Assert.Equal(Rgba.Black, buffer[3, 10]);
+        Assert.Equal(Rgba.White, buffer[4, 10]);
+        Assert.Equal(Rgba.Black, buffer[10, 3]);
+        Assert.Equal(Rgba.White, buffer[10, 10]);
+    }
+
+    /// <summary>Verifies that brush size has no effect on a filled shape.</summary>
+    [Fact]
+    public void Should_IgnoreBrushSize_When_ShapeIsFilled()
+    {
+        // arrange
+        var thin = new PixelBuffer(12, 10, Rgba.White);
+        var thick = new PixelBuffer(12, 10, Rgba.White);
+        var bounds = new PixelRectangle(1, 1, 9, 7);
+
+        // act
+        PixelPainter.DrawShape(thin, bounds, EditorShapeKind.Ellipse, filled: true, Rgba.Black);
+        PixelPainter.DrawShape(thick, bounds, EditorShapeKind.Ellipse, filled: true, Rgba.Black, brushSize: 5);
+
+        // assert
+        Assert.Equal(thin.ToArray(), thick.ToArray());
+    }
 }
