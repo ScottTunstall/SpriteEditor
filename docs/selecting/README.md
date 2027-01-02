@@ -42,10 +42,16 @@ If nothing is selected, Move Pixels moves the whole picture.
 
 The picture shows through any see-through parts of what you paste. What you paste becomes part of the picture straight away. To move it afterwards, select it and use Move Pixels.
 
-If what you're pasting has colours that aren't in the picture's palette, you're asked: **The palette doesn't match. Remap the colours?**
+If what you're pasting has colours that aren't in the picture's palette, you're asked what to do:
 
-- **Yes** changes each colour to the closest one in your palette.
-- **No** pastes the colours as they are. You won't be able to draw with the new ones unless you add them to the palette with **From image**.
+- **Remap** changes each new colour to the closest one in your palette. The palette stays the same.
+- **Merge** swaps colours you aren't using for the new ones. The palette stays the same size.
+- **Extend** adds the new colours to the end of the palette, which can hold up to 256.
+- **Cancel** pastes nothing.
+
+If there isn't room for every new colour, the ones used most go in, and the rest change to the closest match. The question tells you how many fit. **Ctrl+Z** undoes the paste, but not the change to the palette.
+
+Pasting into a new picture doesn't ask, because the new picture takes the pasted colours as its palette. The exception is a picture with more than 256 colours.
 
 If what you're pasting is too big, you're asked whether to make the picture larger.
 

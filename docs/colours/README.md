@@ -43,6 +43,8 @@ When you load a palette while working on a picture, SpriteEditor remembers the t
 - **No** doesn't load it. The picture is opened as if it had no remembered palette.
 - **Don't ask again** makes your Yes or No permanent for this picture.
 
+If you change the palette with **From image**, or by merging or extending it when you paste, it no longer matches the file, so SpriteEditor stops remembering that file. Use **Save...** to keep the new palette.
+
 **Changed your mind?** Load any palette while that picture is open and it starts asking again.
 
 You won't be asked if you're already using that palette. SpriteEditor only remembers palettes for pictures in your **Open Recent** list, so **Clear Recent** clears them too.

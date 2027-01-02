@@ -43,7 +43,7 @@ public sealed partial class MainForm
 
         if (!IsPaletteLoaded(tab))
         {
-            UseOwnColors(tab);
+            GivePalette(ChooseOwnPalette(tab.Canvas.Palette, tab.Document.Pixels));
         }
     }
 
@@ -53,9 +53,13 @@ public sealed partial class MainForm
 
     // Without this, the colors already in the image might not be available for drawing. The default palette
     // is used if it has them all, so that a nearly blank image does not end up with only one or two colors.
-    private void UseOwnColors(DocumentTab tab)
+    private static ColorPalette ChooseOwnPalette(ColorPalette inUse, PixelBuffer pixels) =>
+        inUse.HasAllColors(pixels) ? inUse : DefaultPalette.ChooseFor(pixels);
+
+    // Gives the active image, which has just been opened, a palette that did not come from a file.
+    private void GivePalette(ColorPalette palette)
     {
-        if (tab.Canvas.Palette.HasAllColors(tab.Document.Pixels))
+        if (ActiveTab is not { } tab || ReferenceEquals(palette, tab.Canvas.Palette))
         {
             return;
         }
@@ -67,11 +71,21 @@ public sealed partial class MainForm
         }
 
         tab.LoadedPalettePath = null;
-        ApplyPalette(DefaultPalette.ChooseFor(tab.Document.Pixels));
+        ApplyPalette(palette);
 
         // The colors chosen for the previous image mean nothing here.
         tab.Canvas.SetColors(Rgba.Black, Rgba.White);
         ShowPalette(tab.Canvas);
+    }
+
+    // The palette no longer matches the file it came from, so the image must not be linked to that file.
+    private void UseEditedPalette(ColorPalette palette)
+    {
+        if (!ReferenceEquals(palette, _canvas.Palette))
+        {
+            ApplyPalette(palette);
+            RememberPalette(null);
+        }
     }
 
     private void OfferPalette(DocumentTab tab, string spriteName, SpritePalette palette)

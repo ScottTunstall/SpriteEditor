@@ -2,6 +2,7 @@ using SpriteEditor.Core.Geometry;
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
 using SpriteEditor.Core.Selection;
+using SpriteEditor.Dialogs;
 using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor;
@@ -39,28 +40,25 @@ public sealed partial class MainForm
                 return;
             }
 
-            clipboard = OfferRemap(clipboard);
             ImageDocument document = _canvas.Document;
+            if (ChoosePastePalette(_canvas.Palette, document.Pixels, clipboard) is not { } palette)
+            {
+                return;
+            }
+
+            UseEditedPalette(palette);
+            clipboard = palette.Apply(clipboard);
             PixelPoint location = GetPasteLocation(document, clipboard);
             location = EnlargeDocumentIfRequested(document, clipboard, location);
             _editor.Paste(clipboard, location);
         });
     }
 
-    // Returns the pixels to paste, changed to palette colors if the user wants that.
-    private PixelBuffer OfferRemap(PixelBuffer pixels)
-    {
-        ColorPalette palette = _canvas.Palette;
-        return palette.HasAllColors(pixels) || !ConfirmRemap() ? pixels : palette.Apply(pixels);
-    }
-
-    private bool ConfirmRemap() =>
-        MessageBox.Show(
-            this,
-            "The palette doesn't match. Remap the colours?",
-            "Paste",
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question) == DialogResult.Yes;
+    // Returns the palette to paste with, or null if the user cancels.
+    private ColorPalette? ChoosePastePalette(ColorPalette palette, PixelBuffer image, PixelBuffer pasted) =>
+        palette.HasAllColors(pasted)
+            ? palette
+            : PastePrompt.Show(this, PastePrompt.CreateOptions(palette, image, pasted));
 
     private static PixelPoint GetPasteLocation(ImageDocument document, PixelBuffer clipboard) =>
         new(
@@ -111,6 +109,7 @@ public sealed partial class MainForm
         return new PixelPoint((width - clipboard.Width) / 2, (height - clipboard.Height) / 2);
     }
 
+    // A new image takes the pasted colors as its palette, so there is only a question if they are too many for one.
     private void PasteIntoNewImage()
     {
         RunUiAction(() =>
@@ -121,13 +120,13 @@ public sealed partial class MainForm
                 return;
             }
 
-            clipboard = OfferRemap(clipboard);
             var document = new ImageDocument(clipboard.Width, clipboard.Height, Rgba.Transparent);
-            document.Execute(transaction => transaction.ReplacePixels(clipboard));
-            AddDocument(document);
-            if (ActiveTab is { } tab)
+            ColorPalette own = ChooseOwnPalette(_canvas.Palette, clipboard);
+            if (ChoosePastePalette(own, document.Pixels, clipboard) is { } palette)
             {
-                UseOwnColors(tab);
+                document.Execute(transaction => transaction.ReplacePixels(palette.Apply(clipboard)));
+                AddDocument(document);
+                GivePalette(palette);
             }
         });
     }

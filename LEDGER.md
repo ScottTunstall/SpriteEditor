@@ -43,7 +43,7 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - New, Open, Save, Save As, Save All, Close, and Exit.
 - Multiple images open simultaneously in main-window tabs. New/Open add a tab without discarding existing images; a file is open in at most one tab, so reopening it shows that tab (offering to reload if it has unsaved changes) and Save As cannot overwrite a file open in another tab; Close closes only the active tab; a close button appears on the tab under the pointer and closes that tab; right-clicking a tab offers Copy Path, Open Containing Folder, Save, Save As, and Close for that tab; Save All saves every dirty image.
 - Recent-file list (up to ten entries) with Clear Recent.
-- Each recent sprite remembers the palette file last loaded while its tab was active (kept through Save and Save As, forgotten by From image). Opening the sprite names that palette and asks whether to load it, unless it is already loaded; the answers are Yes, Always yes, and No, and "Don't ask again" makes Yes or No permanent for that sprite, until a palette is loaded by hand for that sprite; a missing palette file is reported once and then forgotten. Sprites that leave the recent list are forgotten.
+- Each recent sprite remembers the palette file last loaded while its tab was active (kept through Save and Save As, forgotten by From image, and by merging or extending the palette). Opening the sprite names that palette and asks whether to load it, unless it is already loaded; the answers are Yes, Always yes, and No, and "Don't ask again" makes Yes or No permanent for that sprite, until a palette is loaded by hand for that sprite; a missing palette file is reported once and then forgotten. Sprites that leave the recent list are forgotten.
 - Print using the Windows printing dialog/print document pipeline.
 - PNG, BMP, JPEG, GIF, and TIFF loading, refused when the image uses more than 256 distinct colors (transparent counts as one); PNG, BMP, and JPEG saving. Other codecs are reported clearly as unsupported.
 - Palette loading compatible with LibreSprite documentation:
@@ -76,7 +76,7 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - Move Pixels (drag, copy-move, and arrow-key nudge) and Move Selection (drag).
 - Zoom and Pan (including Space-to-pan).
 - Each image has its own palette and drawing colors, shown in the Palette window while it is active. An opened image uses its remembered palette file; otherwise the palette in use if it has all the image's colors, then the default palette on the same condition, then the image's own colors. New images start with the palette in use.
-- Drawing only uses colors from the image's palette, plus transparent. Colors that are mixed, picked, or cloned become the closest palette color. Moving pixels and loading a palette leave the image's own colors as they are. Pasting colors that the palette lacks asks "The palette doesn't match. Remap the colours?"; No keeps them.
+- Drawing only uses colors from the image's palette, plus transparent. Colors that are mixed, picked, or cloned become the closest palette color. Moving pixels and loading a palette leave the image's own colors as they are. Pasting colors that the palette lacks offers Remap (closest colors), Merge (new colors replace entries that neither image uses, counting repeats as unused), Extend (new colors are appended, up to 256), or Cancel. Colors that do not fit, least used first, become the closest ones. Merge and Extend unlink the palette file and are not undone with the paste. Paste into New Image gives the image its own colors and only asks when there are more than 256.
 - Paint Bucket and a linear Gradient. The gradient dithers in a 4x4 pattern between the two colors and the palette colors that lie close to the straight path between them.
 - Paintbrush (hard, fixed size), Eraser, and one-pixel Pencil.
 - Color Picker, Clone Stamp, and Recolor with both sampling modes and tolerance.
@@ -179,8 +179,8 @@ Each test project has its own `stryker-config.json`. Many surviving faults on th
 - [x] Solution build completed with zero warnings/errors.
 - [x] Roslynator.Analyzers 5.1.1 installed in the core, WinForms, and test projects; analyzer-enabled rebuild and tests passed.
 - [x] Solution-wide warnings-as-errors policy added and verified through restore, rebuild, and tests.
-- [x] Core automated tests completed (184 tests passing).
-- [x] Canvas tests completed for all 19 tools, number pad editing, and image and palette files, covering mouse buttons, modifier keys, selections, undo, and Esc (224 tests passing).
+- [x] Core automated tests completed (191 tests passing).
+- [x] Canvas tests completed for all 19 tools, number pad editing, and image and palette files, covering mouse buttons, modifier keys, selections, undo, and Esc (227 tests passing).
 - [x] Windows startup smoke check completed; interactive file/edit smoke testing remains a manual Windows step.
 - [x] Multi-document add/switch/close and floating-tool-icon smoke tests completed with a temporary WinForms harness.
 - [x] Zoom-to-window initial, repeated-fit, and resize measurements passed.

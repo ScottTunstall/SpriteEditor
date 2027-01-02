@@ -5,8 +5,10 @@ namespace SpriteEditor.Core.Palettes;
 /// <summary>An immutable, ordered collection of palette colors.</summary>
 public sealed class ColorPalette
 {
-    private const int MaximumColors = 256;
+    public const int MaximumColors = 256;
+
     private readonly Rgba[] _solidColors;
+    private readonly HashSet<Rgba> _availableColors;
 
     /// <summary>Creates a palette containing the supplied colors.</summary>
     /// <param name="name">The name of the palette.</param>
@@ -28,6 +30,7 @@ public sealed class ColorPalette
         Name = string.IsNullOrWhiteSpace(name) ? "Palette" : name.Trim();
         Entries = Array.AsReadOnly(materialized);
         _solidColors = materialized.Select(entry => entry.Color).Where(color => color.A > 0).Distinct().ToArray();
+        _availableColors = [.. _solidColors, Rgba.Transparent];
     }
 
     public string Name { get; }
@@ -48,7 +51,21 @@ public sealed class ColorPalette
     public bool HasAllColors(PixelBuffer pixels)
     {
         ArgumentNullException.ThrowIfNull(pixels);
-        return pixels.DistinctColors().All(color => GetClosest(color) == color);
+        return pixels.DistinctColors().All(_availableColors.Contains);
+    }
+
+    /// <summary>Lists the colors of an image that the palette lacks.</summary>
+    /// <param name="pixels">The image to check.</param>
+    /// <returns>Each missing color once, starting with the one that covers the most pixels.</returns>
+    public IReadOnlyList<Rgba> FindMissingColors(PixelBuffer pixels)
+    {
+        ArgumentNullException.ThrowIfNull(pixels);
+        return pixels.ToArray()
+            .Where(color => color.A > 0 && !_availableColors.Contains(color))
+            .GroupBy(color => color)
+            .OrderByDescending(group => group.Count())
+            .Select(group => group.Key)
+            .ToArray();
     }
 
     /// <summary>Chooses a palette for an image: this one if it has every color, or else the image's own colors.</summary>

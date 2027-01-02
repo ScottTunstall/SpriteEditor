@@ -334,8 +334,7 @@ public sealed partial class MainForm
     {
         RunUiAction(() =>
         {
-            ApplyPalette(PaletteReader.FromPixels(_canvas.Document.Pixels));
-            RememberPalette(null);
+            UseEditedPalette(PaletteReader.FromPixels(_canvas.Document.Pixels));
         });
     }
 
