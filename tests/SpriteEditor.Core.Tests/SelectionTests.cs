@@ -95,19 +95,41 @@ public sealed class SelectionTests
         Assert.Equal(2, selection.Count);
     }
 
-    /// <summary>Verifies that clearing a selection removes all selected pixels.</summary>
+    /// <summary>Verifies that inverting gives the opposite selection and leaves the first one as it was.</summary>
     [Fact]
-    public void Should_ClearSelection_When_ClearIsCalled()
+    public void Should_CreateOppositeSelection_When_SelectionIsInverted()
     {
         // arrange
-        SelectionMask selection = SelectionTools.FromRectangle(3, 3, new PixelRectangle(0, 0, 3, 3));
+        SelectionMask selection = SelectionTools.FromRectangle(3, 1, new PixelRectangle(0, 0, 1, 1));
 
         // act
-        selection.Clear();
+        SelectionMask inverted = selection.Invert();
 
         // assert
-        Assert.Equal(0, selection.Count);
-        Assert.False(selection[0, 0]);
+        Assert.Equal([false, true, true], Enumerable.Range(0, 3).Select(x => inverted[x, 0]));
+        Assert.Equal(2, inverted.Count);
+        Assert.Equal(1, selection.Count);
+    }
+
+    /// <summary>Verifies how a new selection is combined when nothing is selected yet.</summary>
+    /// <param name="mode">The way to combine them.</param>
+    /// <param name="expected">The number of pixels that should be selected.</param>
+    [Theory]
+    [InlineData(SelectionCombineMode.Replace, 2)]
+    [InlineData(SelectionCombineMode.Add, 2)]
+    [InlineData(SelectionCombineMode.InvertOverlap, 2)]
+    [InlineData(SelectionCombineMode.Subtract, 0)]
+    [InlineData(SelectionCombineMode.Intersect, 0)]
+    public void Should_TreatNoSelectionAsEmpty_When_SelectionsAreCombined(SelectionCombineMode mode, int expected)
+    {
+        // arrange
+        SelectionMask added = SelectionTools.FromRectangle(3, 1, new PixelRectangle(0, 0, 2, 1));
+
+        // act
+        SelectionMask combined = SelectionTools.Combine(null, added, mode);
+
+        // assert
+        Assert.Equal(expected, combined.Count);
     }
 
     /// <summary>Verifies that selection creation rejects invalid dimensions.</summary>

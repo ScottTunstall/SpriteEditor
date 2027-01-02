@@ -46,7 +46,7 @@ public static class PastePrompt
     /// <param name="image">The image being edited.</param>
     /// <param name="pasted">The image being pasted.</param>
     /// <returns>The remap, merge, and extend choices, in that order.</returns>
-    public static IReadOnlyList<PasteOption> CreateOptions(ColorPalette palette, PixelBuffer image, PixelBuffer pasted)
+    public static IReadOnlyList<PasteOption> CreateOptions(ColorPalette palette, IReadOnlyPixelBuffer image, IReadOnlyPixelBuffer pasted)
     {
         ArgumentNullException.ThrowIfNull(palette);
         int missing = palette.FindMissingColors(pasted).Count;
@@ -75,7 +75,7 @@ public static class PastePrompt
         string action,
         string noRoom,
         ColorPalette palette,
-        PixelBuffer pasted,
+        IReadOnlyPixelBuffer pasted,
         int missing)
     {
         int fitted = missing - palette.FindMissingColors(pasted).Count;

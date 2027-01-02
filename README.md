@@ -51,4 +51,4 @@ That's it. You've made a sprite.
 
 ---
 
-*For programmers: see [how the project is put together](LEDGER.md) and [how to build the Windows installer](setup/README.md).*
+*For programmers: see [how the project is put together](CONTRIBUTING.md), [what it should do](REQUIREMENTS.md), [what is left to do](LEDGER.md), and [how to build the Windows installer](setup/README.md).*

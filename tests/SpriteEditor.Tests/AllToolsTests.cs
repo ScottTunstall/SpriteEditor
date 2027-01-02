@@ -85,6 +85,50 @@ public sealed class AllToolsTests
         Assert.False(driver.Document.CanUndo);
     }
 
+    /// <summary>Verifies that an undo during a drag stays undone, instead of the drag putting the old picture back.</summary>
+    /// <param name="tool">The tool to use.</param>
+    [Theory]
+    [InlineData(EditorTool.Paintbrush)]
+    [InlineData(EditorTool.Line)]
+    [InlineData(EditorTool.MovePixels)]
+    public void Should_GiveUpDrag_When_ImageChangesDuringIt(EditorTool tool)
+    {
+        // arrange
+        using var driver = new CanvasDriver("....");
+        driver.Document.Execute(transaction => transaction.Pixels[3, 0] = CanvasDriver.Blue);
+        driver.Canvas.SetTool(tool);
+        driver.PressMouse([(0, 0), (1, 0)]);
+
+        // act
+        driver.Document.Undo();
+        driver.ReleaseMouse(2, 0);
+
+        // assert
+        Assert.Equal(["...."], driver.Picture);
+        Assert.False(driver.Document.CanUndo);
+        Assert.True(driver.Document.CanRedo);
+    }
+
+    /// <summary>Verifies that a stroke shows on the canvas while the image itself waits for the button's release.</summary>
+    [Fact]
+    public void Should_ShowStrokeBeforeImageChanges_When_Painting()
+    {
+        // arrange
+        using var driver = new CanvasDriver("....");
+        driver.Canvas.SetTool(EditorTool.Pencil);
+
+        // act
+        driver.PressMouse([(0, 0), (2, 0)]);
+        using Bitmap shown = driver.Capture();
+        string[] during = driver.Picture;
+        driver.ReleaseMouse(2, 0);
+
+        // assert
+        Assert.Equal(Color.Black.ToArgb(), shown.GetPixel(18, 6).ToArgb());
+        Assert.Equal(["...."], during);
+        Assert.Equal(["###."], driver.Picture);
+    }
+
     /// <summary>Verifies that the brush size is greyed out while shapes are filled.</summary>
     /// <param name="filled">Whether shapes are filled.</param>
     [Theory]

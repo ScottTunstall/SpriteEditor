@@ -1,0 +1,399 @@
+using SpriteEditor.Controls;
+using SpriteEditor.Core.Applications;
+using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
+using SpriteEditor.Dialogs;
+using SpriteEditor.Documents;
+using SpriteEditor.Infrastructure;
+
+namespace SpriteEditor.Tests;
+
+/// <summary>Tests opening, saving, and closing images in the real main window, which is never shown.</summary>
+public sealed class MainFormTests : IDisposable
+{
+    private static readonly Rgba Red = CanvasDriver.Red;
+    private static readonly Rgba Blue = CanvasDriver.Blue;
+    private static readonly Rgba Olive = new(90, 91, 20, 255);
+
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("SpriteEditorTests");
+    private readonly FakeDialogs _dialogs = new();
+    private readonly MainForm _form;
+
+    /// <summary>Creates the window with one blank image that has nothing to save.</summary>
+    public MainFormTests()
+    {
+        _form = CreateForm();
+        _form.Workspace.Active.Document.MarkSaved(null);
+    }
+
+    private DocumentWorkspace Workspace => _form.Workspace;
+    private DocumentSession Active => _form.Workspace.Active;
+    private string[] Tabs => Workspace.GetSessions().Select(session => session.Name).ToArray();
+
+    /// <summary>Closes the window and deletes the files made by the test.</summary>
+    public void Dispose()
+    {
+        _form.Dispose();
+        _folder.Delete(recursive: true);
+    }
+
+    /// <summary>Verifies that closing the image being shown moves to the next tab, or the one before it at the end.</summary>
+    /// <param name="closed">The tab to close.</param>
+    /// <param name="expected">The tab that should then be showing.</param>
+    [Theory]
+    [InlineData("a.png", "b.png")]
+    [InlineData("b.png", "c.png")]
+    [InlineData("c.png", "b.png")]
+    public void Should_ShowNeighboringTab_When_ActiveTabIsClosed(string closed, string expected)
+    {
+        // arrange
+        OpenThreeFiles();
+        Workspace.Activate(GetSession(closed));
+
+        // act
+        _form.Files.Close(Active);
+
+        // assert
+        Assert.Equal(expected, Active.Name);
+        Assert.DoesNotContain(closed, Tabs);
+        Assert.Equal($"SpriteEditor - {expected}", _form.Text);
+        Assert.Empty(_dialogs.Asked);
+    }
+
+    /// <summary>Verifies that closing another image leaves the present one showing.</summary>
+    [Fact]
+    public void Should_KeepShowingImage_When_AnotherTabIsClosed()
+    {
+        // arrange
+        OpenThreeFiles();
+        Workspace.Activate(GetSession("c.png"));
+
+        // act
+        _form.Files.Close(GetSession("a.png"));
+
+        // assert
+        Assert.Equal("c.png", Active.Name);
+        Assert.Same(Active, FindTabs().SelectedTab?.Tag);
+    }
+
+    /// <summary>Verifies that there is always an image to draw on.</summary>
+    [Fact]
+    public void Should_StartBlankImage_When_LastTabIsClosed()
+    {
+        // arrange
+        DocumentSession last = Assert.Single(Workspace.GetSessions());
+
+        // act
+        _form.Files.Close(last);
+
+        // assert
+        DocumentSession blank = Assert.Single(Workspace.GetSessions());
+        Assert.NotSame(last, blank);
+        Assert.Same(blank, Active);
+        Assert.Equal((32, 32), (blank.Document.Pixels.Width, blank.Document.Pixels.Height));
+        Assert.True(last.Canvas.IsDisposed);
+    }
+
+    /// <summary>Verifies what each answer does when an image with unsaved changes is closed.</summary>
+    /// <param name="answer">The answer to whether the changes should be saved.</param>
+    /// <param name="closes">Whether the image should be closed.</param>
+    /// <param name="saves">Whether the changes should be in the file.</param>
+    [Theory]
+    [InlineData(UnsavedChangesAnswer.Save, true, true)]
+    [InlineData(UnsavedChangesAnswer.Discard, true, false)]
+    [InlineData(UnsavedChangesAnswer.Cancel, false, false)]
+    public void Should_FollowAnswer_When_ChangedImageIsClosed(UnsavedChangesAnswer answer, bool closes, bool saves)
+    {
+        // arrange
+        string path = CreateImage("a.png", Red);
+        _form.Files.Open(path);
+        Active.Editor.FillSelection(Blue);
+        _dialogs.SaveChanges = answer;
+
+        // act
+        _form.Files.Close(Active);
+
+        // assert
+        Assert.Equal(["save changes?"], _dialogs.Asked);
+        Assert.Equal(!closes, Tabs.Contains("a.png"));
+        Assert.Equal(saves ? Blue : Red, ImageFileService.Load(path)[0, 0]);
+    }
+
+    /// <summary>Verifies that an image stays open if the user wants to save it but then chooses no file.</summary>
+    [Fact]
+    public void Should_KeepImageOpen_When_SavingBeforeCloseIsCanceled()
+    {
+        // arrange
+        Active.Editor.FillSelection(Blue);
+        DocumentSession session = Active;
+        _dialogs.SaveChanges = UnsavedChangesAnswer.Save;
+
+        // act
+        _form.Files.Close(session);
+
+        // assert
+        Assert.Equal(["save changes?", "save image as sprite.png"], _dialogs.Asked);
+        Assert.Same(session, Active);
+        Assert.True(session.Document.IsDirty);
+    }
+
+    /// <summary>Verifies that the program asks about each changed image, showing it, until the user cancels.</summary>
+    [Fact]
+    public void Should_StopAtChangedImage_When_ClosingProgramIsCanceled()
+    {
+        // arrange
+        OpenThreeFiles();
+        GetSession("b.png").Editor.FillSelection(Blue);
+        GetSession("c.png").Editor.FillSelection(Blue);
+
+        // act
+        bool close = _form.Files.ConfirmDiscardAll();
+
+        // assert
+        Assert.False(close);
+        Assert.Equal(["save changes?"], _dialogs.Asked);
+        Assert.Equal("b.png", Active.Name);
+    }
+
+    /// <summary>Verifies that Save All saves only what changed, asks where to put new images, and goes back.</summary>
+    [Fact]
+    public void Should_SaveEveryChangedImage_When_SaveAllIsChosen()
+    {
+        // arrange
+        OpenThreeFiles();
+        GetSession("Untitled").Editor.FillSelection(Blue);
+        GetSession("b.png").Editor.FillSelection(Blue);
+        Workspace.Activate(GetSession("c.png"));
+        string added = GetPath("new.png");
+        _dialogs.Files.Enqueue(added);
+
+        // act
+        _form.Files.SaveAll();
+
+        // assert
+        Assert.Equal(["save image as sprite.png"], _dialogs.Asked);
+        Assert.DoesNotContain(Workspace.GetSessions(), session => session.Document.IsDirty);
+        Assert.Equal(Blue, ImageFileService.Load(added)[0, 0]);
+        Assert.Equal(Blue, ImageFileService.Load(GetPath("b.png"))[0, 0]);
+        Assert.Equal("c.png", Active.Name);
+    }
+
+    /// <summary>Verifies that Save All stops when the user cancels, leaving later images unsaved.</summary>
+    [Fact]
+    public void Should_StopSaving_When_SaveAllIsCanceled()
+    {
+        // arrange
+        OpenThreeFiles();
+        GetSession("Untitled").Editor.FillSelection(Blue);
+        GetSession("b.png").Editor.FillSelection(Blue);
+
+        // act
+        _form.Files.SaveAll();
+
+        // assert
+        Assert.True(GetSession("b.png").Document.IsDirty);
+        Assert.Equal("c.png", Active.Name);
+    }
+
+    /// <summary>Verifies that an image cannot be saved over a file that is open in another tab.</summary>
+    [Fact]
+    public void Should_RefuseToSave_When_FileIsOpenInAnotherTab()
+    {
+        // arrange
+        string path = CreateImage("a.png", Red);
+        _form.Files.Open(path);
+        _dialogs.Files.Enqueue(path);
+
+        // act
+        bool saved = _form.Files.SaveAs(GetSession("Untitled"));
+
+        // assert
+        Assert.False(saved);
+        Assert.StartsWith("error: a.png is open in another tab", _dialogs.Asked[^1], StringComparison.Ordinal);
+        Assert.Equal(Red, ImageFileService.Load(path)[0, 0]);
+    }
+
+    /// <summary>Verifies that saving in the middle of a stroke leaves the stroke out, so that it can be saved later.</summary>
+    [Fact]
+    public void Should_StayUnsaved_When_StrokeEndsAfterSaving()
+    {
+        // arrange
+        string path = CreateImage("a.png", Rgba.White);
+        _form.Files.Open(path);
+        var stroke = new Core.Tools.BrushDrag(Active.Document, new(0, 0), Rgba.Black, 1);
+
+        // act
+        _form.Files.Save(Active);
+        stroke.Commit(new(0, 0));
+
+        // assert
+        Assert.Equal(Rgba.White, ImageFileService.Load(path)[0, 0]);
+        Assert.True(Active.Document.IsDirty);
+    }
+
+    /// <summary>Verifies that opening a file again shows its tab, and only reads it if the user agrees to lose changes.</summary>
+    /// <param name="reload">Whether the user agrees.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_AskBeforeReloading_When_ChangedFileIsOpenedAgain(bool reload)
+    {
+        // arrange
+        OpenThreeFiles();
+        GetSession("b.png").Editor.FillSelection(Blue);
+        _dialogs.Reload = reload;
+
+        // act
+        _form.Files.Open(GetPath("b.png"));
+
+        // assert
+        Assert.Equal(["reload?"], _dialogs.Asked);
+        Assert.Equal(["Untitled", "a.png", "b.png", "c.png"], Tabs);
+        Assert.Equal("b.png", Active.Name);
+        Assert.Equal(reload ? Red : Blue, Active.Document.Pixels[0, 0]);
+    }
+
+    /// <summary>Verifies that the latest file comes first, that files that fail are left out, and that the list lasts.</summary>
+    [Fact]
+    public void Should_RememberFiles_When_TheyAreOpenedOrSaved()
+    {
+        // arrange
+        OpenThreeFiles();
+        string saved = GetPath("saved.png");
+        _dialogs.Files.Enqueue(saved);
+
+        // act
+        _form.Files.SaveAs(GetSession("Untitled"));
+        _form.Files.Open(GetPath("a.png"));
+        _form.Files.Open(GetPath("missing.png"));
+
+        // assert
+        string[] expected = ["a.png", "saved.png", "c.png", "b.png"];
+        Assert.Equal(expected, _form.Files.Recent.Select(Path.GetFileName));
+        Assert.StartsWith("error:", _dialogs.Asked[^1], StringComparison.Ordinal);
+        using MainForm next = CreateForm();
+        Assert.Equal(expected, next.Files.Recent.Select(Path.GetFileName));
+    }
+
+    /// <summary>Verifies that each image keeps its own palette and colors, and the Palette window follows the tabs.</summary>
+    [Fact]
+    public void Should_ShowPaletteOfImage_When_TabsAreSwitched()
+    {
+        // arrange
+        string path = CreatePalette("red.gpl", Red, Rgba.White);
+        DocumentSession first = Active;
+        DocumentSession second = Workspace.Add(new ImageDocument(2, 2, Rgba.White));
+        _form.Palettes.Load(path);
+        second.Canvas.SetColors(Red, Rgba.White);
+        PalettePanel panel = FindPalettePanel();
+        ColorPalette loaded = panel.Palette;
+
+        // act
+        Workspace.Activate(first);
+        (ColorPalette, Rgba) shownForFirst = (panel.Palette, panel.PrimaryColor);
+        Workspace.Activate(second);
+        (ColorPalette, Rgba) shownForSecond = (panel.Palette, panel.PrimaryColor);
+
+        // assert
+        Assert.Equal((DocumentPalettes.Default, Rgba.Black), shownForFirst);
+        Assert.Equal((loaded, Red), shownForSecond);
+        Assert.Equal([Red, Rgba.White], loaded.Entries.Select(entry => entry.Color));
+    }
+
+    /// <summary>Verifies that an opened image gets a palette that has all its colors.</summary>
+    /// <param name="useUnusualColor">Whether the image has a color that the default palette lacks.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Should_HaveEveryColor_When_ImageIsOpened(bool useUnusualColor)
+    {
+        // arrange
+        string path = CreateImage("a.png", useUnusualColor ? Olive : Red);
+
+        // act
+        _form.Files.Open(path);
+
+        // assert
+        Assert.True(Active.Canvas.Palette.HasAllColors(Active.Document.Pixels));
+        Assert.Equal(!useUnusualColor, ReferenceEquals(DocumentPalettes.Default, Active.Canvas.Palette));
+    }
+
+    /// <summary>Verifies that a sprite offers the palette it was last used with, but not once Recent is cleared.</summary>
+    /// <param name="clearRecent">Whether the list of recent files is cleared in between.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Should_OfferLastPalette_When_SpriteIsOpenedAgain(bool clearRecent)
+    {
+        // arrange
+        string sprite = CreateImage("a.png", Red);
+        _form.Files.Open(sprite);
+        _form.Palettes.Load(CreatePalette("mine.gpl", Red, Olive));
+        _form.Files.Close(Active);
+        Workspace.Activate(GetSession("Untitled"));
+        if (clearRecent)
+        {
+            _form.Files.ClearRecent();
+        }
+
+        _dialogs.LoadPalette = new PaletteAnswer(true, PaletteLoadChoice.Ask);
+
+        // act
+        _form.Files.Open(sprite);
+
+        // assert
+        Assert.Equal(clearRecent ? [] : ["load palette for a.png?"], _dialogs.Asked);
+        Assert.Equal(!clearRecent, Active.IsPaletteLoaded);
+    }
+
+    private MainForm CreateForm()
+    {
+        var form = new MainForm(
+            new ImageDocument(32, 32, Rgba.White),
+            new DocumentEditorFactory(),
+            _dialogs,
+            Path.Combine(_folder.FullName, "settings"));
+
+        // Windows only puts a tab at a chosen position once the tab strip exists.
+        _ = FindTabs(form).Handle;
+        return form;
+    }
+
+    private void OpenThreeFiles()
+    {
+        foreach (string name in new[] { "a.png", "b.png", "c.png" })
+        {
+            _form.Files.Open(CreateImage(name, Red));
+        }
+    }
+
+    private DocumentSession GetSession(string name) =>
+        Workspace.GetSessions().Single(session => session.Name == name);
+
+    private string GetPath(string name) => Path.Combine(_folder.FullName, name);
+
+    private string CreateImage(string name, Rgba color)
+    {
+        string path = GetPath(name);
+        ImageFileService.Save(path, new PixelBuffer(2, 2, color));
+        return path;
+    }
+
+    private string CreatePalette(string name, params Rgba[] colors)
+    {
+        string path = GetPath(name);
+        ImageFileService.SavePalette(path, CanvasDriver.CreatePalette(colors));
+        return path;
+    }
+
+    private DocumentTabControl FindTabs() => FindTabs(_form);
+
+    private static DocumentTabControl FindTabs(MainForm form) => FindAll<DocumentTabControl>(form).Single();
+
+    private PalettePanel FindPalettePanel() =>
+        FindAll<PalettePanel>(_form.OwnedForms.OfType<PaletteWindow>().Single()).Single();
+
+    private static IEnumerable<T> FindAll<T>(Control parent)
+        where T : Control =>
+        parent.Controls.Cast<Control>().SelectMany(FindAll<T>).Concat(parent.Controls.OfType<T>());
+}

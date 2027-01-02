@@ -45,12 +45,20 @@ public static class PixelPainter
         Rgba color,
         int brushSize)
     {
-        PixelRectangle area = GetBrushArea(point, brushSize);
+        foreach (PixelPoint covered in GetBrushPoints(point, brushSize))
+        {
+            SetIfAllowed(buffer, selection, covered, color);
+        }
+    }
+
+    private static IEnumerable<PixelPoint> GetBrushPoints(PixelPoint center, int brushSize)
+    {
+        PixelRectangle area = GetBrushArea(center, brushSize);
         for (int y = area.Top; y < area.Bottom; y++)
         {
             for (int x = area.Left; x < area.Right; x++)
             {
-                SetIfAllowed(buffer, selection, new PixelPoint(x, y), color);
+                yield return new PixelPoint(x, y);
             }
         }
     }
@@ -67,6 +75,35 @@ public static class PixelPainter
         ValidateBrushSize(brushSize);
         int offset = (brushSize - 1) / 2;
         return new PixelRectangle(point.X - offset, point.Y - offset, brushSize, brushSize);
+    }
+
+    /// <summary>Paints along a line with pixels copied from elsewhere.</summary>
+    /// <param name="buffer">The image to draw on.</param>
+    /// <param name="source">The image to copy from, which may have a different size.</param>
+    /// <param name="offset">How far each copied pixel moves.</param>
+    /// <param name="start">The point where the line starts.</param>
+    /// <param name="end">The point where the line ends.</param>
+    /// <param name="brushSize">The width and height of the brush.</param>
+    /// <param name="selection">The optional area where drawing is allowed.</param>
+    public static void CloneLine(
+        PixelBuffer buffer,
+        IReadOnlyPixelBuffer source,
+        PixelPoint offset,
+        PixelPoint start,
+        PixelPoint end,
+        int brushSize = 1,
+        SelectionMask? selection = null)
+    {
+        ArgumentNullException.ThrowIfNull(buffer);
+        ArgumentNullException.ThrowIfNull(source);
+        foreach (PixelPoint point in Rasterizer.Line(start, end).SelectMany(center => GetBrushPoints(center, brushSize)))
+        {
+            PixelPoint copied = point.Offset(-offset.X, -offset.Y);
+            if (source.Contains(copied))
+            {
+                SetIfAllowed(buffer, selection, point, source[copied.X, copied.Y]);
+            }
+        }
     }
 
     /// <summary>Fills the allowed area of an image with one color.</summary>

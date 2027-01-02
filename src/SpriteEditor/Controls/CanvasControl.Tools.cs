@@ -1,10 +1,8 @@
 using SpriteEditor.Core.Geometry;
-using SpriteEditor.Core.History;
-using SpriteEditor.Core.Imaging;
-using SpriteEditor.Core.Selection;
 
 namespace SpriteEditor.Controls;
 
+// Turns mouse and keyboard input into tool use, panning, and zooming.
 public sealed partial class CanvasControl
 {
     /// <summary>Starts the active tool or pan operation for a mouse press.</summary>
@@ -37,85 +35,40 @@ public sealed partial class CanvasControl
 
     private void HandleMouseDown(MouseEventArgs e, PixelPoint imagePoint)
     {
-        if (TryBeginPan(e) || TryBeginTextDrag(e, imagePoint))
+        if (!TryBeginPan(e) && !TryBeginTextDrag(e, imagePoint))
         {
-            return;
+            UseTool(imagePoint, e.Button);
         }
+    }
 
-        if (TryBeginZoom(imagePoint))
+    private void UseTool(PixelPoint imagePoint, MouseButtons button)
+    {
+        switch (Tool)
         {
-            return;
+            case EditorTool.Zoom:
+                _dragging = true;
+                _zoomRectangle = Rectangle.Empty;
+                break;
+            case EditorTool.Text:
+                BeginText(imagePoint);
+                break;
+            default:
+                _tools.Press(imagePoint, button, ModifierKeys);
+                Invalidate();
+                NotifyToolStatusChanged();
+                break;
         }
-
-        HandleStandardMouseDown(e, imagePoint);
     }
 
     private bool TryBeginPan(MouseEventArgs e)
     {
-        if (!_spacePressed && _tool != EditorTool.Pan)
+        if (!_spacePressed && Tool != EditorTool.Pan)
         {
             return false;
         }
 
         BeginPan(e);
         return true;
-    }
-
-    private bool TryBeginZoom(PixelPoint imagePoint)
-    {
-        if (_tool != EditorTool.Zoom)
-        {
-            return false;
-        }
-
-        _dragging = true;
-        _startImage = imagePoint;
-        _lastImage = imagePoint;
-        _zoomRectangle = Rectangle.Empty;
-        return true;
-    }
-
-    private void HandleStandardMouseDown(MouseEventArgs e, PixelPoint imagePoint)
-    {
-        if (TryPickColor(imagePoint, e.Button))
-        {
-            return;
-        }
-
-        if (IsSelectionTool(_tool))
-        {
-            BeginSelection(imagePoint, e);
-            return;
-        }
-
-        DispatchMouseDownTool(imagePoint);
-    }
-
-    private bool TryPickColor(PixelPoint point, MouseButtons button)
-    {
-        if (_tool != EditorTool.ColorPicker)
-        {
-            return false;
-        }
-
-        PickColor(point, button);
-        return true;
-    }
-
-    private void DispatchMouseDownTool(PixelPoint imagePoint)
-    {
-        Action<PixelPoint> action = _tool switch
-        {
-            EditorTool.Paintbrush or EditorTool.Eraser or EditorTool.Pencil => BeginPaint,
-            EditorTool.PaintBucket => FillBucket,
-            EditorTool.Gradient or EditorTool.Line or EditorTool.Shapes or EditorTool.MovePixels => BeginPreview,
-            EditorTool.MoveSelection => BeginMoveSelection,
-            EditorTool.CloneStamp => BeginClone,
-            EditorTool.Recolor => BeginRecolor,
-            EditorTool.Text => BeginText,
-            _ => static _ => { }
-        };
-        action(imagePoint);
     }
 
     /// <summary>Updates the cursor, tool preview, or pan position for a mouse move.</summary>
@@ -133,20 +86,29 @@ public sealed partial class CanvasControl
             return;
         }
 
-        if (!CanHandleMouseMove())
+        if (IsDragging)
         {
-            return;
+            ContinueDrag(e.Location, imagePoint);
         }
 
-        if (_tool == EditorTool.Zoom)
-        {
-            UpdateZoomRectangle(e.Location);
-            NotifyToolStatusChanged();
-            return;
-        }
-
-        DispatchMouseMoveTool(imagePoint);
         NotifyToolStatusChanged();
+    }
+
+    private void ContinueDrag(Point location, PixelPoint imagePoint)
+    {
+        switch (Tool)
+        {
+            case EditorTool.Zoom:
+                UpdateZoomRectangle(location);
+                break;
+            case EditorTool.Text:
+                DragText(imagePoint);
+                break;
+            default:
+                _tools.DragTo(imagePoint, ModifierKeys);
+                Invalidate();
+                break;
+        }
     }
 
     private bool HandlePanning(MouseEventArgs e)
@@ -161,84 +123,6 @@ public sealed partial class CanvasControl
             _panStart.Y + e.Location.Y - _panStartClient.Y);
         Invalidate();
         return true;
-    }
-
-    private bool CanHandleMouseMove()
-    {
-        if (_dragging)
-        {
-            return true;
-        }
-
-        NotifyToolStatusChanged();
-        return false;
-    }
-
-    private void DispatchMouseMoveTool(PixelPoint imagePoint)
-    {
-        Action<PixelPoint> action = _tool switch
-        {
-            EditorTool.RectangleSelect or EditorTool.EllipseSelect or EditorTool.LassoSelect => UpdateSelection,
-            EditorTool.Paintbrush or EditorTool.Eraser or EditorTool.Pencil => UpdatePaintLineTool,
-            EditorTool.Gradient => UpdateGradientTool,
-            EditorTool.Line => UpdateLineTool,
-            EditorTool.Shapes => UpdateShapeTool,
-            EditorTool.MovePixels => UpdateMovePixelsTool,
-            EditorTool.MoveSelection => UpdateMoveSelectionTool,
-            EditorTool.CloneStamp => CloneLineTool,
-            EditorTool.Recolor => UpdateRecolorTool,
-            EditorTool.Text => DragText,
-            _ => static _ => { }
-        };
-        action(imagePoint);
-    }
-
-    private void UpdatePaintLineTool(PixelPoint point)
-    {
-        DrawPaintLine(_lastImage, point);
-        _lastImage = point;
-    }
-
-    private void UpdateGradientTool(PixelPoint point)
-    {
-        UpdateGradient(point);
-        _lastImage = point;
-    }
-
-    private void UpdateLineTool(PixelPoint point)
-    {
-        UpdateLine(point);
-        _lastImage = point;
-    }
-
-    private void UpdateShapeTool(PixelPoint point)
-    {
-        UpdateShape(point);
-        _lastImage = point;
-    }
-
-    private void UpdateMovePixelsTool(PixelPoint point)
-    {
-        UpdateMovePixels(point);
-        _lastImage = point;
-    }
-
-    private void UpdateMoveSelectionTool(PixelPoint point)
-    {
-        UpdateMoveSelection(point);
-        _lastImage = point;
-    }
-
-    private void CloneLineTool(PixelPoint point)
-    {
-        CloneLine(_lastImage, point);
-        _lastImage = point;
-    }
-
-    private void UpdateRecolorTool(PixelPoint point)
-    {
-        UpdateRecolor();
-        _lastImage = point;
     }
 
     /// <summary>Completes the active tool or pan operation for a mouse release.</summary>
@@ -256,8 +140,15 @@ public sealed partial class CanvasControl
             return;
         }
 
-        PixelPoint imagePoint = ViewToImage(e.Location);
-        DispatchMouseUpTool(imagePoint);
+        if (Tool == EditorTool.Zoom)
+        {
+            FinishZoom();
+        }
+        else
+        {
+            _tools.Release(ViewToImage(e.Location), ModifierKeys);
+        }
+
         CompleteMouseUp();
     }
 
@@ -275,28 +166,13 @@ public sealed partial class CanvasControl
 
     private bool CanFinishMouseUp()
     {
-        if (_dragging)
+        if (IsDragging)
         {
             return true;
         }
 
         Capture = false;
         return false;
-    }
-
-    private void DispatchMouseUpTool(PixelPoint imagePoint)
-    {
-        Action action = _tool switch
-        {
-            EditorTool.RectangleSelect or EditorTool.EllipseSelect or EditorTool.LassoSelect or
-                EditorTool.MoveSelection => () => FinishSelection(imagePoint),
-            EditorTool.Paintbrush or EditorTool.Eraser or EditorTool.Pencil or
-                EditorTool.CloneStamp or EditorTool.Recolor => FinishTransaction,
-            EditorTool.Gradient or EditorTool.Line or EditorTool.Shapes or EditorTool.MovePixels => FinishPreview,
-            EditorTool.Zoom => FinishZoom,
-            _ => static () => { }
-        };
-        action();
     }
 
     private void CompleteMouseUp()
@@ -375,7 +251,7 @@ public sealed partial class CanvasControl
 
     private bool HandleArrowKey(KeyEventArgs e)
     {
-        if (_tool != EditorTool.MovePixels || !IsArrowKey(e.KeyCode))
+        if (Tool != EditorTool.MovePixels || !IsArrowKey(e.KeyCode))
         {
             return false;
         }
@@ -387,19 +263,8 @@ public sealed partial class CanvasControl
 
     private void MovePixelsWithArrow(KeyEventArgs e)
     {
-        int amount = GetMoveAmount();
-        (int deltaX, int deltaY) = GetArrowDelta(e.KeyCode, amount);
-        PixelBuffer moved = ImageTransforms.MovePixels(
-            _document.Pixels,
-            _document.Selection,
-            deltaX,
-            deltaY);
-        SelectionMask? movedSelection = MoveSelectionMask(_document.Selection, deltaX, deltaY);
-        _document.Execute(transaction =>
-        {
-            transaction.ReplacePixels(moved);
-            transaction.SetSelection(movedSelection);
-        });
+        (int deltaX, int deltaY) = GetArrowDelta(e.KeyCode, GetMoveAmount());
+        _editor.MovePixels(deltaX, deltaY);
     }
 
     private static int GetMoveAmount() =>
@@ -448,11 +313,11 @@ public sealed partial class CanvasControl
 
     // Holding Space pans with any tool.
     private EditorTool GetCursorTool() =>
-        _panning || (_spacePressed && !_dragging) ? EditorTool.Pan : _tool;
+        _panning || (_spacePressed && !IsDragging) ? EditorTool.Pan : Tool;
 
     private ToolCursorState GetCursorState()
     {
-        if (!_dragging)
+        if (!IsDragging)
         {
             return GetModifierCursorState();
         }
@@ -471,12 +336,15 @@ public sealed partial class CanvasControl
     }
 
     private static bool IsSelectionTool(EditorTool tool) => tool is
-        EditorTool.RectangleSelect or EditorTool.LassoSelect or EditorTool.EllipseSelect or EditorTool.MagicWand;
+        EditorTool.RectangleSelect or EditorTool.LassoSelect or EditorTool.EllipseSelect or EditorTool.MagicWand or
+        EditorTool.MoveSelection;
 
     private static bool IsArrowKey(Keys key) => key is Keys.Left or Keys.Right or Keys.Up or Keys.Down;
 
     private void BeginPan(MouseEventArgs e)
     {
+        // Pressing another button to pan would otherwise leave a stroke going after both are released.
+        _tools.Cancel();
         _panning = true;
         _dragging = true;
         _panStartClient = e.Location;
@@ -491,578 +359,7 @@ public sealed partial class CanvasControl
         RefreshCursor();
     }
 
-    private void BeginSelection(PixelPoint point, MouseEventArgs e)
-    {
-        _startImage = point;
-        _lastImage = point;
-        _originalSelection = _document.Selection?.Clone();
-        _selectionMode = GetSelectionMode(e);
-        if (_tool == EditorTool.MagicWand)
-        {
-            BeginMagicWandSelection(point);
-            return;
-        }
-
-        BeginDragSelection(point);
-    }
-
-    private void BeginMagicWandSelection(PixelPoint point)
-    {
-        if (!_document.Pixels.Contains(point))
-        {
-            return;
-        }
-
-        bool contiguous = GetContiguousOption();
-        SelectionMask wand = SelectionTools.MagicWand(_document.Pixels, point, Options.Tolerance, contiguous);
-        SelectionMask combined = CombineSelection(wand, _originalSelection, _selectionMode);
-        _document.Execute(transaction => transaction.SetSelection(combined));
-    }
-
-    private bool GetContiguousOption() =>
-        Options.Contiguous && (ModifierKeys & Keys.Shift) != Keys.Shift;
-
-    private void BeginDragSelection(PixelPoint point)
-    {
-        _dragging = true;
-        _lassoPoints = _tool == EditorTool.LassoSelect ? [point] : [];
-        _previewSelection = null;
-    }
-
-    private void UpdateSelection(PixelPoint point)
-    {
-        _lastImage = point;
-        SelectionMask? created = _tool switch
-        {
-            EditorTool.RectangleSelect => SelectionTools.FromRectangle(
-                _document.Pixels.Width,
-                _document.Pixels.Height,
-                ConstrainedRectangle(point, square: (ModifierKeys & Keys.Shift) == Keys.Shift)),
-            EditorTool.EllipseSelect => SelectionTools.FromEllipse(
-                _document.Pixels.Width,
-                _document.Pixels.Height,
-                ConstrainedRectangle(point, square: (ModifierKeys & Keys.Shift) == Keys.Shift)),
-            EditorTool.LassoSelect => UpdateLasso(point),
-            _ => null
-        };
-        if (created is not null)
-        {
-            _previewSelection = CombineSelection(created, _originalSelection, _selectionMode);
-            Invalidate();
-        }
-    }
-
-    private SelectionMask UpdateLasso(PixelPoint point)
-    {
-        if (_lassoPoints.Count == 0 || _lassoPoints[^1] != point)
-        {
-            _lassoPoints.Add(point);
-        }
-
-        return SelectionTools.FromLasso(_document.Pixels.Width, _document.Pixels.Height, _lassoPoints);
-    }
-
-    private void FinishSelection(PixelPoint point)
-    {
-        if (_tool == EditorTool.MoveSelection)
-        {
-            FinishMoveSelection();
-        }
-        else
-        {
-            FinishShapeSelection(point);
-        }
-
-        ResetSelectionState();
-    }
-
-    private void FinishMoveSelection()
-    {
-        if (_previewSelection is not null)
-        {
-            _document.Execute(transaction => transaction.SetSelection(_previewSelection));
-        }
-    }
-
-    private void FinishShapeSelection(PixelPoint point)
-    {
-        if (_previewSelection is null)
-        {
-            UpdateSelection(point);
-        }
-
-        CommitPreviewSelection();
-    }
-
-    private void CommitPreviewSelection()
-    {
-        if (_previewSelection is not null)
-        {
-            SelectionMask selection = _previewSelection;
-            _document.Execute(transaction => transaction.SetSelection(selection));
-        }
-    }
-
-    private void ResetSelectionState()
-    {
-        _previewSelection = null;
-        _originalSelection = null;
-        _lassoPoints.Clear();
-    }
-
-    private static SelectionMask CombineSelection(
-        SelectionMask created,
-        SelectionMask? current,
-        SelectionCombineMode mode)
-    {
-        if (current is null)
-        {
-            return CombineWithoutCurrent(created, mode);
-        }
-
-        return current.Combine(created, mode);
-    }
-
-    private static SelectionMask CombineWithoutCurrent(SelectionMask created, SelectionCombineMode mode)
-    {
-        if (mode is SelectionCombineMode.Replace or SelectionCombineMode.Add or SelectionCombineMode.InvertOverlap)
-        {
-            return created;
-        }
-
-        return new SelectionMask(created.Width, created.Height).Combine(created, mode);
-    }
-
-    private static SelectionCombineMode GetSelectionMode(MouseEventArgs e)
-    {
-        bool control = (ModifierKeys & Keys.Control) == Keys.Control;
-        bool alt = (ModifierKeys & Keys.Alt) == Keys.Alt;
-        if (e.Button == MouseButtons.Right)
-        {
-            return GetRightButtonSelectionMode(control, alt);
-        }
-
-        if (e.Button == MouseButtons.Left)
-        {
-            return GetLeftButtonSelectionMode(control, alt);
-        }
-
-        return SelectionCombineMode.Replace;
-    }
-
-    private static SelectionCombineMode GetRightButtonSelectionMode(bool control, bool alt)
-    {
-        if (alt)
-        {
-            return SelectionCombineMode.Intersect;
-        }
-
-        if (control)
-        {
-            return SelectionCombineMode.InvertOverlap;
-        }
-
-        return SelectionCombineMode.Replace;
-    }
-
-    private static SelectionCombineMode GetLeftButtonSelectionMode(bool control, bool alt)
-    {
-        if (control)
-        {
-            return SelectionCombineMode.Add;
-        }
-
-        if (alt)
-        {
-            return SelectionCombineMode.Subtract;
-        }
-
-        return SelectionCombineMode.Replace;
-    }
-
-    private PixelRectangle ConstrainedRectangle(PixelPoint end, bool square)
-    {
-        PixelRectangle rectangle = PixelRectangle.FromPoints(_startImage, end);
-        if (!square)
-        {
-            return rectangle;
-        }
-
-        int deltaX = end.X - _startImage.X;
-        int deltaY = end.Y - _startImage.Y;
-        int size = Math.Max(Math.Abs(deltaX), Math.Abs(deltaY));
-        PixelPoint constrainedEnd = new(
-            _startImage.X + (deltaX < 0 ? -size : size),
-            _startImage.Y + (deltaY < 0 ? -size : size));
-        return PixelRectangle.FromPoints(_startImage, constrainedEnd);
-    }
-
-    private void BeginPaint(PixelPoint point)
-    {
-        _startImage = point;
-        _lastImage = point;
-        _originalBuffer = _document.Pixels.Clone();
-        _originalSelection = _document.Selection?.Clone();
-        _transaction = _document.BeginTransaction();
-        _dragging = true;
-        DrawPaintLine(point, point);
-    }
-
-    private void DrawPaintLine(PixelPoint start, PixelPoint end)
-    {
-        if (_transaction is null)
-        {
-            return;
-        }
-
-        Rgba color = GetPaintColor();
-        int brushSize = _tool == EditorTool.Pencil ? 1 : Options.BrushSize;
-        PixelPainter.DrawLine(
-            _transaction.Pixels,
-            start,
-            end,
-            color,
-            brushSize,
-            _transaction.Selection);
-        _transaction.NotifyChanged();
-    }
-
-    private Rgba GetPaintColor()
-    {
-        if (_tool == EditorTool.Eraser)
-        {
-            return Rgba.Transparent;
-        }
-
-        return _activeButton == MouseButtons.Right ? SecondaryColor : PrimaryColor;
-    }
-
-    private void FillBucket(PixelPoint point)
-    {
-        if (!_document.Pixels.Contains(point))
-        {
-            return;
-        }
-
-        Rgba color = _activeButton == MouseButtons.Right ? SecondaryColor : PrimaryColor;
-        bool contiguous = Options.Contiguous && (ModifierKeys & Keys.Shift) != Keys.Shift;
-        _editor.PaintBucket(point, color, Options.Tolerance, contiguous);
-    }
-
-    private void BeginPreview(PixelPoint point)
-    {
-        _startImage = point;
-        _lastImage = point;
-        _originalBuffer = _document.Pixels.Clone();
-        _originalSelection = _document.Selection?.Clone();
-        _previewBuffer = _document.Pixels.Clone();
-        _dragging = true;
-    }
-
-    private void UpdateGradient(PixelPoint point)
-    {
-        if (_originalBuffer is null)
-        {
-            return;
-        }
-
-        PixelBuffer preview = _originalBuffer.Clone();
-        Rgba first = _activeButton == MouseButtons.Right ? SecondaryColor : PrimaryColor;
-        Rgba second = _activeButton == MouseButtons.Right ? PrimaryColor : SecondaryColor;
-        PixelPainter.DrawLinearGradient(preview, _originalSelection, _startImage, point, first, second, _palette);
-        _previewBuffer = preview;
-        Invalidate();
-    }
-
-    private void UpdateLine(PixelPoint point)
-    {
-        if (_originalBuffer is null)
-        {
-            return;
-        }
-
-        PixelPoint end = (ModifierKeys & Keys.Shift) == Keys.Shift ? ConstrainAngle(point) : point;
-        PixelBuffer preview = _originalBuffer.Clone();
-        Rgba color = _activeButton == MouseButtons.Right ? SecondaryColor : PrimaryColor;
-        PixelPainter.DrawLine(preview, _startImage, end, color, Options.BrushSize, _originalSelection);
-        _previewBuffer = preview;
-        Invalidate();
-    }
-
-    private void UpdateShape(PixelPoint point)
-    {
-        if (_originalBuffer is null)
-        {
-            return;
-        }
-
-        PixelRectangle bounds = ConstrainedRectangle(point, square: (ModifierKeys & Keys.Shift) == Keys.Shift);
-        PixelBuffer preview = _originalBuffer.Clone();
-        Rgba color = _activeButton == MouseButtons.Right ? SecondaryColor : PrimaryColor;
-        PixelPainter.DrawShape(
-            preview,
-            bounds,
-            Options.Shape,
-            Options.Filled,
-            color,
-            _originalSelection,
-            Options.BrushSize);
-        _previewBuffer = preview;
-        Invalidate();
-    }
-
-    private PixelPoint ConstrainAngle(PixelPoint point)
-    {
-        int deltaX = point.X - _startImage.X;
-        int deltaY = point.Y - _startImage.Y;
-        double angle = Math.Atan2(deltaY, deltaX);
-        double step = Math.PI / 12;
-        double constrained = Math.Round(angle / step) * step;
-        int length = (int)Math.Round(Math.Sqrt(deltaX * deltaX + deltaY * deltaY));
-        return new PixelPoint(
-            _startImage.X + (int)Math.Round(Math.Cos(constrained) * length),
-            _startImage.Y + (int)Math.Round(Math.Sin(constrained) * length));
-    }
-
-    private void UpdateMovePixels(PixelPoint point)
-    {
-        if (_originalBuffer is null)
-        {
-            return;
-        }
-
-        bool copy = (ModifierKeys & Keys.Control) == Keys.Control;
-        int deltaX = point.X - _startImage.X;
-        int deltaY = point.Y - _startImage.Y;
-        _previewBuffer = ImageTransforms.MovePixels(_originalBuffer, _originalSelection, deltaX, deltaY, copy);
-        _previewSelection = MoveSelectionMask(_originalSelection, deltaX, deltaY);
-        Invalidate();
-    }
-
-    private static SelectionMask? MoveSelectionMask(SelectionMask? selection, int deltaX, int deltaY) =>
-        selection is null ? null : SelectionTools.Move(selection, deltaX, deltaY);
-
-    private void BeginMoveSelection(PixelPoint point)
-    {
-        if (_document.Selection is null)
-        {
-            return;
-        }
-
-        _startImage = point;
-        _lastImage = point;
-        _originalSelection = _document.Selection.Clone();
-        _previewSelection = _originalSelection;
-        _dragging = true;
-    }
-
-    private void UpdateMoveSelection(PixelPoint point)
-    {
-        if (_originalSelection is null)
-        {
-            return;
-        }
-
-        _previewSelection = SelectionTools.Move(
-            _originalSelection,
-            point.X - _startImage.X,
-            point.Y - _startImage.Y);
-        Invalidate();
-    }
-
-    private void BeginClone(PixelPoint point)
-    {
-        if (TrySetCloneSource(point))
-        {
-            return;
-        }
-
-        BeginCloneWithSource(point);
-    }
-
-    private bool TrySetCloneSource(PixelPoint point)
-    {
-        if ((ModifierKeys & Keys.Control) != Keys.Control)
-        {
-            return false;
-        }
-
-        _cloneSource = point;
-        NotifyToolStatusChanged();
-        return true;
-    }
-
-    private void BeginCloneWithSource(PixelPoint point)
-    {
-        if (_cloneSource is null)
-        {
-            NotifyToolStatusChanged();
-            return;
-        }
-
-        _startImage = point;
-        _lastImage = point;
-
-        // Copies are drawn with the palette too, even where the picture has other colors.
-        _originalBuffer = _palette.Apply(_document.Pixels);
-        _originalSelection = _document.Selection?.Clone();
-        _transaction = _document.BeginTransaction();
-        _dragging = true;
-        CloneLine(point, point);
-    }
-
     private void NotifyToolStatusChanged() => ToolStatusChanged?.Invoke(this, EventArgs.Empty);
-
-    private void CloneLine(PixelPoint start, PixelPoint end)
-    {
-        CloneContext? context = CreateCloneContext();
-        if (context is null)
-        {
-            return;
-        }
-
-        PixelPoint offset = GetCloneOffset(context.CloneSource);
-        int brushSize = Options.BrushSize;
-        foreach (PixelPoint point in Rasterizer.Line(start, end))
-        {
-            CloneBrush(context, point, offset, brushSize);
-        }
-
-        context.Transaction.NotifyChanged();
-    }
-
-    private CloneContext? CreateCloneContext()
-    {
-        if (_transaction is not { } transaction ||
-            _originalBuffer is not { } originalBuffer ||
-            _cloneSource is not { } cloneSource)
-        {
-            return null;
-        }
-
-        return new CloneContext(transaction, originalBuffer, cloneSource);
-    }
-
-    private PixelPoint GetCloneOffset(PixelPoint cloneSource) =>
-        new(_startImage.X - cloneSource.X, _startImage.Y - cloneSource.Y);
-
-    private static void CloneBrush(
-        CloneContext context,
-        PixelPoint point,
-        PixelPoint offset,
-        int brushSize)
-    {
-        PixelRectangle area = PixelPainter.GetBrushArea(point, brushSize);
-        for (int y = area.Top; y < area.Bottom; y++)
-        {
-            for (int x = area.Left; x < area.Right; x++)
-            {
-                ClonePixel(context, new PixelPoint(x, y), offset);
-            }
-        }
-    }
-
-    private static void ClonePixel(CloneContext context, PixelPoint destination, PixelPoint offset)
-    {
-        PixelPoint source = destination.Offset(-offset.X, -offset.Y);
-        if (!CanClonePixel(context, destination, source))
-        {
-            return;
-        }
-
-        context.Transaction.Pixels[destination.X, destination.Y] = context.OriginalBuffer[source.X, source.Y];
-    }
-
-    private static bool CanClonePixel(CloneContext context, PixelPoint destination, PixelPoint source)
-    {
-        if (!context.Transaction.Pixels.Contains(destination))
-        {
-            return false;
-        }
-
-        if (!context.OriginalBuffer.Contains(source))
-        {
-            return false;
-        }
-
-        return IsCloneSelectionAllowed(context.Transaction, destination);
-    }
-
-    private static bool IsCloneSelectionAllowed(DocumentTransaction transaction, PixelPoint destination) =>
-        transaction.Selection is null || transaction.Selection.Contains(destination);
-
-    private sealed record CloneContext(
-        DocumentTransaction Transaction,
-        PixelBuffer OriginalBuffer,
-        PixelPoint CloneSource);
-
-    private void BeginRecolor(PixelPoint point)
-    {
-        if (!_document.Pixels.Contains(point))
-        {
-            return;
-        }
-
-        _startImage = point;
-        _lastImage = point;
-        _originalBuffer = _document.Pixels.Clone();
-        _originalSelection = _document.Selection?.Clone();
-        _transaction = _document.BeginTransaction();
-        _dragging = true;
-        _recolorTarget = Options.RecolorSampling == RecolorMode.SamplingSecondaryColor
-            ? SecondaryColor
-            : _originalBuffer[point.X, point.Y];
-        ApplyRecolor();
-    }
-
-    private void UpdateRecolor()
-    {
-        if (_transaction is null || _recolorTarget is not { } target)
-        {
-            return;
-        }
-
-        Rgba replacement = _activeButton == MouseButtons.Right ? SecondaryColor : PrimaryColor;
-        PixelPainter.Recolor(
-            _transaction.Pixels,
-            _transaction.Selection,
-            target,
-            replacement,
-            Options.Tolerance);
-        _transaction.NotifyChanged();
-    }
-
-    private void ApplyRecolor() => UpdateRecolor();
-
-    private void PickColor(PixelPoint point, MouseButtons button)
-    {
-        if (!_document.Pixels.Contains(point))
-        {
-            return;
-        }
-
-        Rgba color = _palette.GetClosest(_document.Pixels[point.X, point.Y]);
-        SetPickedColor(color, button);
-        NotifyColorPicked();
-    }
-
-    private void SetPickedColor(Rgba color, MouseButtons button)
-    {
-        if (button == MouseButtons.Right)
-        {
-            _secondaryColor = color;
-        }
-        else
-        {
-            _primaryColor = color;
-        }
-    }
-
-    private void NotifyColorPicked()
-    {
-        ColorsChanged?.Invoke(this, EventArgs.Empty);
-        ToolStatusChanged?.Invoke(this, EventArgs.Empty);
-    }
 
     private void UpdateZoomRectangle(Point location)
     {
@@ -1106,38 +403,5 @@ public sealed partial class CanvasControl
         var bounds = new PixelRectangle(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top));
         SetZoomCore(CalculateFit(bounds), fit: false);
         CenterOn(bounds);
-    }
-
-    private void FinishTransaction()
-    {
-        if (_transaction is not null)
-        {
-            _transaction.Commit();
-            _transaction = null;
-        }
-
-        _originalBuffer = null;
-        _originalSelection = null;
-        _previewBuffer = null;
-        _recolorTarget = null;
-    }
-
-    private void FinishPreview()
-    {
-        if (_previewBuffer is not null)
-        {
-            PixelBuffer preview = _previewBuffer;
-            SelectionMask? selection = CurrentSelection;
-            _document.Execute(transaction =>
-            {
-                transaction.ReplacePixels(preview);
-                transaction.SetSelection(selection);
-            });
-        }
-
-        _previewBuffer = null;
-        _previewSelection = null;
-        _originalBuffer = null;
-        _originalSelection = null;
     }
 }

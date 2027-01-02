@@ -41,7 +41,7 @@ public static class ImageFileService
     /// <summary>Saves a pixel buffer as an image file.</summary>
     /// <param name="path">The destination file.</param>
     /// <param name="buffer">The pixels to save.</param>
-    public static void Save(string path, PixelBuffer buffer)
+    public static void Save(string path, IReadOnlyPixelBuffer buffer)
     {
         ArgumentNullException.ThrowIfNull(buffer);
         string extension = Path.GetExtension(path).ToLowerInvariant();
@@ -127,7 +127,7 @@ public static class ImageFileService
         return result;
     }
 
-    internal static Bitmap ToBitmap(PixelBuffer buffer)
+    internal static Bitmap ToBitmap(IReadOnlyPixelBuffer buffer)
     {
         var bitmap = new Bitmap(buffer.Width, buffer.Height, PixelFormat.Format32bppArgb);
         BitmapData data = bitmap.LockBits(

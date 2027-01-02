@@ -8,11 +8,10 @@ public sealed class RecentFilesStore
     private readonly List<string> _files;
 
     /// <summary>Creates a recent-file list and loads its saved entries.</summary>
-    /// <param name="path">The location of the list, or null to use the default location.</param>
-    /// <param name="fileName">The default file name, or null to use the standard name.</param>
-    public RecentFilesStore(string? path = null, string? fileName = null)
+    /// <param name="path">The location of the list.</param>
+    public RecentFilesStore(string path)
     {
-        _path = path ?? SettingsFile.GetDefaultPath(fileName ?? "recent-files.json");
+        _path = path;
         _files = SettingsFile.Load<List<string>>(_path);
     }
 

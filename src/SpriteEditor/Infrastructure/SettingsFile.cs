@@ -7,13 +7,10 @@ public static class SettingsFile
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
-    /// <summary>Gets the default location of a settings file.</summary>
-    /// <param name="fileName">The name of the file.</param>
-    /// <returns>The full path of the file.</returns>
-    public static string GetDefaultPath(string fileName) => Path.Combine(
+    /// <summary>The folder for the settings of the current user.</summary>
+    public static string DefaultFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "SpriteEditor",
-        fileName);
+        "SpriteEditor");
 
     /// <summary>Loads settings, or returns empty ones if the file is missing or cannot be read.</summary>
     /// <param name="path">The settings file to read.</param>

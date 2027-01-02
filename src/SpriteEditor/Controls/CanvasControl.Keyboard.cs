@@ -117,7 +117,7 @@ public sealed partial class CanvasControl
 
     private void PlotAtKeyboardCell(Rgba color)
     {
-        if (_keyboardCell is { } cell && !_dragging)
+        if (_keyboardCell is { } cell && !IsDragging)
         {
             _editor.PlotPixel(cell, color);
         }

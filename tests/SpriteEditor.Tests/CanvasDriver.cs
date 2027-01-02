@@ -103,9 +103,16 @@ internal sealed class CanvasDriver : IDisposable
     public void Drag((int X, int Y)[] path, MouseButtons button = MouseButtons.Left, Keys held = Keys.None)
     {
         PressMouse(path, button, held);
-        SendMouse(ButtonMessage(button) + 1, path[^1], 0);
+        ReleaseMouse(path[^1].X, path[^1].Y, button);
         HoldKeys(Keys.None);
     }
+
+    /// <summary>Releases a mouse button that <see cref="PressMouse"/> left pressed.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="button">The mouse button to release.</param>
+    public void ReleaseMouse(int x, int y, MouseButtons button = MouseButtons.Left) =>
+        SendMouse(ButtonMessage(button) + 1, (x, y), 0);
 
     /// <summary>Drags as <see cref="Drag"/> does, but leaves the button pressed.</summary>
     /// <param name="path">The pixels to visit.</param>

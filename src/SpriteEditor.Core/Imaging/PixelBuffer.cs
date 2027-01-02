@@ -3,7 +3,7 @@ using SpriteEditor.Core.Geometry;
 namespace SpriteEditor.Core.Imaging;
 
 /// <summary>A row-major, mutable RGBA pixel buffer.</summary>
-public sealed class PixelBuffer
+public sealed class PixelBuffer : IReadOnlyPixelBuffer
 {
     private readonly Rgba[] _pixels;
 

@@ -48,7 +48,7 @@ public sealed class ColorPalette
     /// <summary>Checks whether an image could have been drawn with this palette.</summary>
     /// <param name="pixels">The image to check.</param>
     /// <returns>true when every color is in the palette or transparent.</returns>
-    public bool HasAllColors(PixelBuffer pixels)
+    public bool HasAllColors(IReadOnlyPixelBuffer pixels)
     {
         ArgumentNullException.ThrowIfNull(pixels);
         return pixels.DistinctColors().All(_availableColors.Contains);
@@ -57,7 +57,7 @@ public sealed class ColorPalette
     /// <summary>Lists the colors of an image that the palette lacks.</summary>
     /// <param name="pixels">The image to check.</param>
     /// <returns>Each missing color once, starting with the one that covers the most pixels.</returns>
-    public IReadOnlyList<Rgba> FindMissingColors(PixelBuffer pixels)
+    public IReadOnlyList<Rgba> FindMissingColors(IReadOnlyPixelBuffer pixels)
     {
         ArgumentNullException.ThrowIfNull(pixels);
         return pixels.ToArray()
@@ -71,7 +71,7 @@ public sealed class ColorPalette
     /// <summary>Chooses a palette for an image: this one if it has every color, or else the image's own colors.</summary>
     /// <param name="pixels">The image that needs a palette.</param>
     /// <returns>The palette. An image with too many colors to make a palette from also gets this one.</returns>
-    public ColorPalette ChooseFor(PixelBuffer pixels) =>
+    public ColorPalette ChooseFor(IReadOnlyPixelBuffer pixels) =>
         HasAllColors(pixels) || pixels.DistinctColors().Skip(MaximumColors).Any()
             ? this
             : PaletteReader.FromPixels(pixels);
@@ -79,7 +79,7 @@ public sealed class ColorPalette
     /// <summary>Copies an image, changing each color to the closest one in the palette.</summary>
     /// <param name="pixels">The image to copy.</param>
     /// <returns>A new image that uses only palette colors and transparent.</returns>
-    public PixelBuffer Apply(PixelBuffer pixels)
+    public PixelBuffer Apply(IReadOnlyPixelBuffer pixels)
     {
         ArgumentNullException.ThrowIfNull(pixels);
         Dictionary<Rgba, Rgba> closest = pixels.ToArray().Distinct().ToDictionary(color => color, GetClosest);

@@ -3,43 +3,21 @@ using SpriteEditor.Core.Selection;
 
 namespace SpriteEditor.Core.History;
 
-internal sealed class DocumentSnapshot(PixelBuffer pixels, SelectionMask? selection)
+/// <summary>An image and its selection at one moment. Neither is ever changed, so snapshots can share them.</summary>
+internal sealed record DocumentSnapshot(IReadOnlyPixelBuffer Pixels, SelectionMask? Selection)
 {
-    internal PixelBuffer Pixels { get; } = pixels.Clone();
-    internal SelectionMask? Selection { get; } = selection?.Clone();
+    /// <summary>Checks whether another snapshot has the same pixels and selection.</summary>
+    /// <param name="other">The snapshot to compare with.</param>
+    /// <returns>true when both look the same; otherwise, false.</returns>
+    internal bool Matches(DocumentSnapshot other) => HasSamePixels(other) && HasSameSelection(other);
 
-    /// <summary>Checks whether the supplied pixels and selection match this snapshot.</summary>
-    /// <param name="pixels">The pixels to compare.</param>
-    /// <param name="selection">The selection to compare.</param>
-    /// <returns>true when both values match this snapshot; otherwise, false.</returns>
-    internal bool Matches(PixelBuffer pixels, SelectionMask? selection) =>
-        HasSameDimensions(pixels) &&
-        SelectionMatches(selection) &&
-        HasSamePixels(pixels);
+    /// <summary>Checks whether another snapshot has the same selection.</summary>
+    /// <param name="other">The snapshot to compare with.</param>
+    /// <returns>true when the same pixels are selected, or nothing is selected in either; otherwise, false.</returns>
+    internal bool HasSameSelection(DocumentSnapshot other) =>
+        Selection is null ? other.Selection is null : Selection.ContentEquals(other.Selection);
 
-    private bool HasSameDimensions(PixelBuffer pixels) =>
-        pixels.Width == Pixels.Width && pixels.Height == Pixels.Height;
-
-    private bool SelectionMatches(SelectionMask? selection)
-    {
-        if (selection is null || Selection is null)
-        {
-            return selection is null && Selection is null;
-        }
-
-        return selection.ContentEquals(Selection);
-    }
-
-    private bool HasSamePixels(PixelBuffer pixels)
-    {
-        for (int index = 0; index < pixels.Length; index++)
-        {
-            if (!pixels.Span[index].Equals(Pixels.Span[index]))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private bool HasSamePixels(DocumentSnapshot other) =>
+        ReferenceEquals(Pixels, other.Pixels) ||
+        (Pixels.Width == other.Pixels.Width && Pixels.Span.SequenceEqual(other.Pixels.Span));
 }

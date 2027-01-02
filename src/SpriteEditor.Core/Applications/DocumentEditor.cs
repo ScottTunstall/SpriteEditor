@@ -1,7 +1,5 @@
 using SpriteEditor.Core.Geometry;
-using SpriteEditor.Core.History;
 using SpriteEditor.Core.Imaging;
-using SpriteEditor.Core.Palettes;
 using SpriteEditor.Core.Selection;
 
 namespace SpriteEditor.Core.Applications;
@@ -36,15 +34,13 @@ public sealed class DocumentEditor(ImageDocument document)
     /// <summary>Selects the pixels that are not currently selected.</summary>
     public void InvertSelection()
     {
-        if (Document.Selection is null)
+        if (Document.Selection is not { } selection)
         {
             SelectAll();
             return;
         }
 
-        SelectionMask inverted = Document.Selection.Clone();
-        inverted.Invert();
-        Document.Execute(transaction => transaction.SetSelection(inverted));
+        Document.Execute(transaction => transaction.SetSelection(selection.Invert()));
     }
 
     /// <summary>Combines a selection with the current selection.</summary>
@@ -53,20 +49,17 @@ public sealed class DocumentEditor(ImageDocument document)
     public void SetSelection(SelectionMask? selection, SelectionCombineMode mode = SelectionCombineMode.Replace)
     {
         ArgumentNullException.ThrowIfNull(selection);
-        SelectionMask combined;
-        if (Document.Selection is null)
-        {
-            combined = mode is SelectionCombineMode.Replace or SelectionCombineMode.Add or SelectionCombineMode.InvertOverlap
-                ? selection
-                : new SelectionMask(selection.Width, selection.Height).Combine(selection, mode);
-        }
-        else
-        {
-            combined = Document.Selection.Combine(selection, mode);
-        }
-
+        SelectionMask combined = SelectionTools.Combine(Document.Selection, selection, mode);
         Document.Execute(transaction => transaction.SetSelection(combined));
     }
+
+    /// <summary>Selects pixels that match the color at a starting point.</summary>
+    /// <param name="start">The point whose color is matched.</param>
+    /// <param name="tolerance">How closely a pixel color must match the starting color.</param>
+    /// <param name="contiguous">true to select only connected pixels; false to select matching pixels anywhere.</param>
+    /// <param name="mode">The way to combine the pixels with the current selection.</param>
+    public void SelectSimilar(PixelPoint start, int tolerance, bool contiguous, SelectionCombineMode mode) =>
+        SetSelection(SelectionTools.MagicWand(Document.Pixels, start, tolerance, contiguous), mode);
 
     /// <summary>Fills pixels that match the color at a starting point.</summary>
     /// <param name="start">The point where the fill starts.</param>
@@ -84,135 +77,59 @@ public sealed class DocumentEditor(ImageDocument document)
         Document.Execute(transaction => PixelPainter.Fill(transaction.Pixels, wand, color));
     }
 
-    /// <summary>Changes pixels that match a selected color.</summary>
-    /// <param name="start">The point used to sample the color to replace.</param>
-    /// <param name="primary">The color to use for replacement.</param>
-    /// <param name="secondary">The secondary color used by the alternate sampling mode.</param>
-    /// <param name="tolerance">How closely a pixel color must match the color being replaced.</param>
-    /// <param name="mode">The method used to choose the color to replace.</param>
-    public void Recolor(
-        PixelPoint start,
-        Rgba primary,
-        Rgba secondary,
-        int tolerance,
-        RecolorMode mode)
+    /// <summary>Moves the selected pixels and their selection, or the whole image if nothing is selected.</summary>
+    /// <param name="deltaX">The horizontal distance to move.</param>
+    /// <param name="deltaY">The vertical distance to move.</param>
+    public void MovePixels(int deltaX, int deltaY)
     {
-        if (!Document.Pixels.Contains(start))
+        PixelBuffer moved = ImageTransforms.MovePixels(Document.Pixels, Document.Selection, deltaX, deltaY);
+        SelectionMask? selection = Document.Selection is { } current
+            ? SelectionTools.Move(current, deltaX, deltaY)
+            : null;
+        Document.Execute(transaction =>
         {
-            throw new ArgumentOutOfRangeException(nameof(start));
-        }
-
-        if (!Enum.IsDefined(typeof(RecolorMode), mode))
-        {
-            throw new ArgumentOutOfRangeException(nameof(mode));
-        }
-
-        Rgba target = mode == RecolorMode.SamplingSecondaryColor
-            ? secondary
-            : Document.Pixels[start.X, start.Y];
-        Document.Execute(transaction => PixelPainter.Recolor(
-            transaction.Pixels,
-            transaction.Selection,
-            target,
-            primary,
-            tolerance));
+            transaction.ReplacePixels(moved);
+            transaction.SetSelection(selection);
+        });
     }
 
-    /// <summary>Fills the image with a color gradient between two points.</summary>
-    /// <param name="start">The point where the first color begins.</param>
-    /// <param name="end">The point where the second color ends.</param>
-    /// <param name="first">The color at the starting point.</param>
-    /// <param name="second">The color at the ending point.</param>
-    /// <param name="palette">The colors that may be used.</param>
-    public void DrawLinearGradient(
-        PixelPoint start,
-        PixelPoint end,
-        Rgba first,
-        Rgba second,
-        ColorPalette palette)
+    /// <summary>Copies the selected pixels, or the whole image if nothing is selected.</summary>
+    /// <returns>The smallest image that holds the pixels, transparent wherever it reaches outside the selection.</returns>
+    public PixelBuffer CopySelection()
     {
-        Document.Execute(transaction => PixelPainter.DrawLinearGradient(
-            transaction.Pixels,
-            transaction.Selection,
-            start,
-            end,
-            first,
-            second,
-            palette));
+        if (Document.Selection is not { } selection || selection.GetBounds() is not { } bounds)
+        {
+            return Document.Pixels.Clone();
+        }
+
+        PixelBuffer copy = Document.Pixels.Clone();
+        PixelPainter.Fill(copy, selection.Invert(), Rgba.Transparent);
+        return ImageTransforms.Crop(copy, bounds);
     }
 
     /// <summary>Crops the image to the area covered by the current selection.</summary>
     public void CropToSelection()
     {
-        PixelRectangle bounds = GetSelectionBounds();
-        PixelBuffer cropped = ImageTransforms.Crop(Document.Pixels, bounds);
-        if (Document.Selection is { } selection)
+        if (Document.Selection is null)
         {
-            ClearOutsideSelection(cropped, selection, bounds);
+            throw new InvalidOperationException("Select an area before cropping.");
         }
 
-        Document.Execute(transaction =>
-        {
-            transaction.ReplacePixels(cropped);
-            transaction.SetSelection(null);
-        });
-    }
-
-    private PixelRectangle GetSelectionBounds() => Document.Selection?.GetBounds() ??
-        throw new InvalidOperationException("Select an area before cropping.");
-
-    private static void ClearOutsideSelection(
-        PixelBuffer cropped,
-        SelectionMask selection,
-        PixelRectangle bounds)
-    {
-        for (int y = 0; y < cropped.Height; y++)
-        {
-            ClearRowOutsideSelection(cropped, selection, bounds, y);
-        }
-    }
-
-    private static void ClearRowOutsideSelection(
-        PixelBuffer cropped,
-        SelectionMask selection,
-        PixelRectangle bounds,
-        int y)
-    {
-        for (int x = 0; x < cropped.Width; x++)
-        {
-            if (!selection.Contains(new PixelPoint(bounds.X + x, bounds.Y + y)))
-            {
-                cropped[x, y] = Rgba.Transparent;
-            }
-        }
+        Transform(CopySelection());
     }
 
     /// <summary>Changes the image size by resampling its pixels.</summary>
     /// <param name="width">The new number of pixels across the image.</param>
     /// <param name="height">The new number of pixels down the image.</param>
-    public void Resize(int width, int height)
-    {
-        PixelBuffer resized = ImageTransforms.Resize(Document.Pixels, width, height);
-        Document.Execute(transaction =>
-        {
-            transaction.ReplacePixels(resized);
-            transaction.SetSelection(null);
-        });
-    }
+    public void Resize(int width, int height) =>
+        Transform(ImageTransforms.Resize(Document.Pixels, width, height));
 
     /// <summary>Adds or removes canvas space around the existing image.</summary>
     /// <param name="width">The new number of pixels across the canvas.</param>
     /// <param name="height">The new number of pixels down the canvas.</param>
     /// <param name="anchor">The position that keeps the existing image anchored.</param>
-    public void CanvasSize(int width, int height, CanvasAnchor anchor)
-    {
-        PixelBuffer resized = ImageTransforms.CanvasSize(Document.Pixels, width, height, anchor);
-        Document.Execute(transaction =>
-        {
-            transaction.ReplacePixels(resized);
-            transaction.SetSelection(null);
-        });
-    }
+    public void CanvasSize(int width, int height, CanvasAnchor anchor) =>
+        Transform(ImageTransforms.CanvasSize(Document.Pixels, width, height, anchor));
 
     /// <summary>Flips the image from left to right.</summary>
     public void FlipHorizontal() => Transform(ImageTransforms.FlipHorizontal(Document.Pixels));
@@ -229,39 +146,52 @@ public sealed class DocumentEditor(ImageDocument document)
     /// <summary>Turns the image halfway around.</summary>
     public void Rotate180() => Transform(ImageTransforms.Rotate180(Document.Pixels));
 
+    /// <summary>Checks whether an image reaches beyond the canvas in either direction.</summary>
+    /// <param name="clipboard">The pixels to check.</param>
+    /// <returns>true when the image is wider or taller than the canvas; otherwise, false.</returns>
+    public bool IsLargerThanCanvas(IReadOnlyPixelBuffer clipboard)
+    {
+        ArgumentNullException.ThrowIfNull(clipboard);
+        return clipboard.Width > Document.Pixels.Width || clipboard.Height > Document.Pixels.Height;
+    }
+
+    /// <summary>Places copied pixels in the middle of the image. Transparent ones leave the image showing through.</summary>
+    /// <param name="clipboard">The pixels to paste.</param>
+    public void PasteCentered(IReadOnlyPixelBuffer clipboard)
+    {
+        ArgumentNullException.ThrowIfNull(clipboard);
+        Paste(clipboard, GetCenteredLocation(Document.Pixels, clipboard));
+    }
+
+    /// <summary>
+    /// Enlarges the canvas to the right and down until copied pixels fit, then places them in the middle, all as one
+    /// undoable action. This clears the selection, as changing the canvas size always does.
+    /// </summary>
+    /// <param name="clipboard">The pixels to paste.</param>
+    public void PasteAndEnlargeCanvas(IReadOnlyPixelBuffer clipboard)
+    {
+        ArgumentNullException.ThrowIfNull(clipboard);
+        PixelBuffer enlarged = ImageTransforms.CanvasSize(
+            Document.Pixels,
+            Math.Max(Document.Pixels.Width, clipboard.Width),
+            Math.Max(Document.Pixels.Height, clipboard.Height),
+            CanvasAnchor.TopLeft);
+        var pasted = new FloatingPixels(enlarged, null, clipboard);
+        Transform(pasted.ComposeAt(GetCenteredLocation(enlarged, clipboard)));
+    }
+
     /// <summary>Places copied pixels at a point in the image. Transparent ones leave the image showing through.</summary>
     /// <param name="clipboard">The pixels to paste.</param>
     /// <param name="location">The point where the pasted pixels begin.</param>
-    public void Paste(PixelBuffer clipboard, PixelPoint location)
+    public void Paste(IReadOnlyPixelBuffer clipboard, PixelPoint location)
     {
         ArgumentNullException.ThrowIfNull(clipboard);
-        Document.Execute(transaction =>
-        {
-            for (int y = 0; y < clipboard.Height; y++)
-            {
-                PasteRow(transaction, clipboard, location, y);
-            }
-        });
+        var pasted = new FloatingPixels(Document.Pixels, Document.Selection, clipboard);
+        Document.Execute(transaction => transaction.ReplacePixels(pasted.ComposeAt(location)));
     }
 
-    private static void PasteRow(
-        DocumentTransaction transaction,
-        PixelBuffer clipboard,
-        PixelPoint location,
-        int y)
-    {
-        for (int x = 0; x < clipboard.Width; x++)
-        {
-            PixelPoint destination = location.Offset(x, y);
-            if (clipboard[x, y].A > 0 && CanPaste(transaction.Pixels, transaction.Selection, destination))
-            {
-                transaction.Pixels[destination.X, destination.Y] = clipboard[x, y];
-            }
-        }
-    }
-
-    private static bool CanPaste(PixelBuffer pixels, SelectionMask? selection, PixelPoint destination) =>
-        pixels.Contains(destination) && (selection is null || selection.Contains(destination));
+    private static PixelPoint GetCenteredLocation(IReadOnlyPixelBuffer canvas, IReadOnlyPixelBuffer pasted) =>
+        new((canvas.Width - pasted.Width) / 2, (canvas.Height - pasted.Height) / 2);
 
     private void Transform(PixelBuffer transformed) => Document.Execute(transaction =>
     {

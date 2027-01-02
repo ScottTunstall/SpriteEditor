@@ -7,10 +7,13 @@ namespace SpriteEditor.Core.Imaging;
 /// <param name="background">The image before the pixels were placed.</param>
 /// <param name="selection">The optional area where the pixels may appear.</param>
 /// <param name="pixels">The pixels being placed. Transparent ones leave the background showing.</param>
-public sealed class FloatingPixels(PixelBuffer background, SelectionMask? selection, PixelBuffer pixels)
+public sealed class FloatingPixels(
+    IReadOnlyPixelBuffer background,
+    SelectionMask? selection,
+    IReadOnlyPixelBuffer pixels)
 {
     private readonly PixelBuffer _background = background.Clone();
-    private readonly SelectionMask? _selection = selection?.Clone();
+    private readonly SelectionMask? _selection = selection;
     private readonly PixelBuffer _pixels = pixels.Clone();
 
     /// <summary>Gets the area the pixels cover at a location, which may extend beyond the image.</summary>

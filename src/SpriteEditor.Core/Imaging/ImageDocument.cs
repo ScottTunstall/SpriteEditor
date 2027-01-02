@@ -6,14 +6,11 @@ namespace SpriteEditor.Core.Imaging;
 /// <summary>Owns one single-layer image, its selection, and its undo history.</summary>
 public sealed class ImageDocument
 {
-    private const int HistoryLimit = 100;
-    private readonly List<DocumentSnapshot> _undo = new();
-    private readonly List<DocumentSnapshot> _redo = new();
-    private PixelBuffer _pixels;
-    private SelectionMask? _selection;
-    private DocumentSnapshot? _transactionSnapshot;
-    private DocumentSnapshot? _savedSnapshot;
-    private bool _dirty;
+    private const long DefaultHistoryByteLimit = 256L * 1024 * 1024;
+    private readonly DocumentHistory _history = new();
+    private DocumentSnapshot _current;
+    private DocumentSnapshot? _saved;
+    private bool _transactionActive;
 
     /// <summary>Creates a new image filled with the given color.</summary>
     /// <param name="width">The number of pixels across the image.</param>
@@ -21,17 +18,14 @@ public sealed class ImageDocument
     /// <param name="background">The color used to fill the image.</param>
     public ImageDocument(int width, int height, Rgba background)
     {
-        _pixels = new PixelBuffer(width, height, background);
-        _dirty = true;
+        _current = new DocumentSnapshot(new PixelBuffer(width, height, background), null);
+        IsDirty = true;
     }
 
-    private ImageDocument(PixelBuffer pixels, SelectionMask? selection, bool saved)
+    private ImageDocument(DocumentSnapshot saved)
     {
-        _pixels = pixels.Clone();
-        ValidateSelectionDimensions(selection);
-        _selection = selection?.Clone();
-        _savedSnapshot = saved ? CaptureSnapshot() : null;
-        _dirty = !saved;
+        _current = saved;
+        _saved = saved;
     }
 
     public event EventHandler? Changed;
@@ -39,33 +33,38 @@ public sealed class ImageDocument
     public event EventHandler? DirtyChanged;
     public event EventHandler? FilePathChanged;
 
-    public PixelBuffer Pixels => _pixels;
-    public SelectionMask? Selection => _selection;
+    /// <summary>The image as of the last completed edit. Use a transaction to change it.</summary>
+    public IReadOnlyPixelBuffer Pixels => _current.Pixels;
+    public SelectionMask? Selection => _current.Selection;
     public string? FilePath { get; private set; }
-    public bool IsDirty => _dirty;
-    public bool CanUndo => _transactionSnapshot is null && _undo.Count > 0;
-    public bool CanRedo => _transactionSnapshot is null && _redo.Count > 0;
+    public bool IsDirty { get; private set; }
+    public bool CanUndo => !_transactionActive && _history.CanUndo;
+    public bool CanRedo => !_transactionActive && _history.CanRedo;
+
+    /// <summary>The most memory that undo steps may use, in bytes. The latest step is kept however large it is.</summary>
+    public long HistoryByteLimit { get; init; } = DefaultHistoryByteLimit;
 
     /// <summary>Creates a saved image from an existing pixel buffer.</summary>
     /// <param name="buffer">The pixels to copy into the image.</param>
     /// <param name="selection">The optional selection to copy into the image.</param>
     /// <returns>The new image.</returns>
-    public static ImageDocument FromBuffer(PixelBuffer buffer, SelectionMask? selection = null)
+    public static ImageDocument FromBuffer(IReadOnlyPixelBuffer buffer, SelectionMask? selection = null)
     {
         ArgumentNullException.ThrowIfNull(buffer);
-        return new ImageDocument(buffer, selection, saved: true);
+        ValidateSelection(selection, buffer);
+        return new ImageDocument(new DocumentSnapshot(buffer.Clone(), selection));
     }
 
     /// <summary>Starts a group of changes that can be saved together or canceled.</summary>
     /// <returns>The transaction used to make the changes.</returns>
     public DocumentTransaction BeginTransaction()
     {
-        if (_transactionSnapshot is not null)
+        if (_transactionActive)
         {
             throw new InvalidOperationException("A document transaction is already active.");
         }
 
-        _transactionSnapshot = CaptureSnapshot();
+        _transactionActive = true;
         return new DocumentTransaction(this);
     }
 
@@ -83,36 +82,20 @@ public sealed class ImageDocument
     public void Undo()
     {
         EnsureNoTransaction();
-        if (_undo.Count == 0)
+        if (_history.CanUndo)
         {
-            return;
+            Show(_history.Undo(_current));
         }
-
-        _redo.Add(CaptureSnapshot());
-        DocumentSnapshot snapshot = _undo[^1];
-        _undo.RemoveAt(_undo.Count - 1);
-        Restore(snapshot);
-        UpdateDirtyState();
-        NotifyChanged();
-        NotifySelectionChanged();
     }
 
     /// <summary>Reapplies an action that was reversed by undo.</summary>
     public void Redo()
     {
         EnsureNoTransaction();
-        if (_redo.Count == 0)
+        if (_history.CanRedo)
         {
-            return;
+            Show(_history.Redo(_current));
         }
-
-        _undo.Add(CaptureSnapshot());
-        DocumentSnapshot snapshot = _redo[^1];
-        _redo.RemoveAt(_redo.Count - 1);
-        Restore(snapshot);
-        UpdateDirtyState();
-        NotifyChanged();
-        NotifySelectionChanged();
     }
 
     /// <summary>Checks whether the image belongs to a file, however the file location is written.</summary>
@@ -127,103 +110,62 @@ public sealed class ImageDocument
     public void MarkSaved(string? path)
     {
         FilePath = path;
-        _savedSnapshot = CaptureSnapshot();
-        _dirty = false;
+        _saved = _current;
+        IsDirty = false;
         FilePathChanged?.Invoke(this, EventArgs.Empty);
         DirtyChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    internal void SetSelection(SelectionMask? selection)
+    internal static void ValidateSelection(SelectionMask? selection, IReadOnlyPixelBuffer pixels)
     {
-        ValidateSelectionDimensions(selection);
-        // An empty selection would block all editing while showing nothing, so treat it as no selection.
-        _selection = selection is { Count: > 0 } ? selection.Clone() : null;
-        NotifySelectionChanged();
-    }
-
-    private void ValidateSelectionDimensions(SelectionMask? selection)
-    {
-        if (selection is null)
-        {
-            return;
-        }
-
-        if (selection.Width != _pixels.Width || selection.Height != _pixels.Height)
+        if (selection is not null && (selection.Width != pixels.Width || selection.Height != pixels.Height))
         {
             throw new ArgumentException("Selection dimensions must match the image.", nameof(selection));
         }
     }
 
-    internal void ReplacePixels(PixelBuffer pixels)
+    internal void CommitTransaction(IReadOnlyPixelBuffer pixels, SelectionMask? selection)
     {
-        ArgumentNullException.ThrowIfNull(pixels);
-        _pixels = pixels.Clone();
-        if (_selection is not null &&
-            (_selection.Width != _pixels.Width || _selection.Height != _pixels.Height))
+        _transactionActive = false;
+        var edited = new DocumentSnapshot(pixels, selection);
+        if (_current.Matches(edited))
         {
-            _selection = null;
-        }
-    }
-
-    internal void NotifyChanged() => Changed?.Invoke(this, EventArgs.Empty);
-
-    internal void CommitTransaction()
-    {
-        DocumentSnapshot before = _transactionSnapshot ??
-            throw new InvalidOperationException("No document transaction is active.");
-        if (before.Matches(_pixels, _selection))
-        {
-            _transactionSnapshot = null;
+            // The same pixels may have been selected with another shape, which copying the shape depends on.
+            _current = _current with { Selection = selection };
             return;
         }
 
-        _undo.Add(before);
-        if (_undo.Count > HistoryLimit)
-        {
-            _undo.RemoveAt(0);
-        }
+        _history.Add(_current, HistoryByteLimit);
+        Show(edited);
+    }
 
-        _redo.Clear();
-        _transactionSnapshot = null;
+    internal void CancelTransaction() => _transactionActive = false;
+
+    private void Show(DocumentSnapshot snapshot)
+    {
+        bool selectionChanged = !_current.HasSameSelection(snapshot);
+        _current = snapshot;
         UpdateDirtyState();
-        NotifyChanged();
+        Changed?.Invoke(this, EventArgs.Empty);
+        if (selectionChanged)
+        {
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
-
-    internal void CancelTransaction()
-    {
-        DocumentSnapshot before = _transactionSnapshot ??
-            throw new InvalidOperationException("No document transaction is active.");
-        Restore(before);
-        _transactionSnapshot = null;
-        NotifyChanged();
-        NotifySelectionChanged();
-    }
-
-    private DocumentSnapshot CaptureSnapshot() => new(_pixels, _selection);
-
-    private void Restore(DocumentSnapshot snapshot)
-    {
-        _pixels = snapshot.Pixels.Clone();
-        _selection = snapshot.Selection?.Clone();
-    }
-
-    private bool IsSaved() => _savedSnapshot is not null && _savedSnapshot.Matches(_pixels, _selection);
 
     private void UpdateDirtyState()
     {
-        bool wasDirty = _dirty;
-        _dirty = !IsSaved();
-        if (wasDirty != _dirty)
+        bool wasDirty = IsDirty;
+        IsDirty = _saved is null || !_saved.Matches(_current);
+        if (wasDirty != IsDirty)
         {
             DirtyChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    private void NotifySelectionChanged() => SelectionChanged?.Invoke(this, EventArgs.Empty);
-
     private void EnsureNoTransaction()
     {
-        if (_transactionSnapshot is not null)
+        if (_transactionActive)
         {
             throw new InvalidOperationException("Finish or cancel the active transaction first.");
         }

@@ -53,7 +53,7 @@ If there isn't room for every new colour, the ones used most go in, and the rest
 
 Pasting into a new picture doesn't ask, because the new picture takes the pasted colours as its palette. The exception is a picture with more than 256 colours.
 
-If what you're pasting is too big, you're asked whether to make the picture larger.
+If what you're pasting is too big, you're asked whether to make the picture larger. **Ctrl+Z** undoes that and the paste together.
 
 ## Rub out or fill
 

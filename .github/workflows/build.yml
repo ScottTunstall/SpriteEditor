@@ -1,0 +1,24 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore SpriteEditor.sln
+      # Release is what the installer ships. Warnings are errors, so this also runs the analyzers.
+      - run: dotnet build SpriteEditor.sln --configuration Release --no-restore
+      - run: dotnet test SpriteEditor.sln --configuration Release --no-build

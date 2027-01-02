@@ -6,13 +6,13 @@ public sealed partial class MainForm
 {
     private void BuildToolBar()
     {
-        _undoButton = ToolButton("Undo", AppIcons.Undo, (_, _) => RunUiAction(_canvas.Document.Undo));
-        _redoButton = ToolButton("Redo", AppIcons.Redo, (_, _) => RunUiAction(_canvas.Document.Redo));
+        _undoButton = ToolButton("Undo", AppIcons.Undo, (_, _) => RunUiAction(ActiveCanvas.Document.Undo));
+        _redoButton = ToolButton("Redo", AppIcons.Redo, (_, _) => RunUiAction(ActiveCanvas.Document.Redo));
         _toolBar.Items.AddRange(
             ToolButton("New image", AppIcons.NewImage, (_, _) => NewImage()),
-            ToolButton("Open image", AppIcons.OpenImage, (_, _) => OpenImage()),
-            ToolButton("Save", AppIcons.SaveImage, (_, _) => SaveCurrent()),
-            ToolButton("Save all", AppIcons.SaveAll, (_, _) => SaveAll()),
+            ToolButton("Open image", AppIcons.OpenImage, (_, _) => Files.Open()),
+            ToolButton("Save", AppIcons.SaveImage, (_, _) => Files.Save(Workspace.Active)),
+            ToolButton("Save all", AppIcons.SaveAll, (_, _) => Files.SaveAll()),
             new ToolStripSeparator(),
             _undoButton,
             _redoButton,

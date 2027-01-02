@@ -1,7 +1,7 @@
 {
   "stryker-config": {
     "project": "SpriteEditor.csproj",
-    "mutate": ["**/Controls/CanvasControl*.cs"],
+    "mutate": ["**/Controls/Canvas*.cs"],
     "reporters": ["progress", "html"]
   }
 }

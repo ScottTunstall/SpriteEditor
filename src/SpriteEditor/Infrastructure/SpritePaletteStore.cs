@@ -9,10 +9,10 @@ public sealed class SpritePaletteStore
     private readonly SpritePaletteLinks _links;
 
     /// <summary>Creates the record and loads its saved entries.</summary>
-    /// <param name="path">The location of the record, or null to use the default location.</param>
-    public SpritePaletteStore(string? path = null)
+    /// <param name="path">The location of the record.</param>
+    public SpritePaletteStore(string path)
     {
-        _path = path ?? SettingsFile.GetDefaultPath("sprite-palettes.json");
+        _path = path;
         _links = new SpritePaletteLinks(SettingsFile.Load<Dictionary<string, SpritePalette>>(_path));
     }
 

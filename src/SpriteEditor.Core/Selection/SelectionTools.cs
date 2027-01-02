@@ -109,6 +109,25 @@ public static class SelectionTools
         return SelectionMask.Create(selection.Width, selection.Height, cells, selection.Kind, bounds, points);
     }
 
+    /// <summary>Combines a newly made selection with the one already in place.</summary>
+    /// <param name="current">The selection already in place, or null if there is none.</param>
+    /// <param name="added">The new selection.</param>
+    /// <param name="mode">The way to combine the two selections.</param>
+    /// <returns>The combined selection, which may be empty.</returns>
+    public static SelectionMask Combine(SelectionMask? current, SelectionMask added, SelectionCombineMode mode)
+    {
+        ArgumentNullException.ThrowIfNull(added);
+        if (current is not null)
+        {
+            return current.Combine(added, mode);
+        }
+
+        // With nothing selected these all come to the new selection, so keep its shape too.
+        return mode is SelectionCombineMode.Replace or SelectionCombineMode.Add or SelectionCombineMode.InvertOverlap
+            ? added
+            : new SelectionMask(added.Width, added.Height).Combine(added, mode);
+    }
+
     /// <summary>Selects pixels whose colors are close to the color at a starting point.</summary>
     /// <param name="source">The image to search.</param>
     /// <param name="start">The point whose color is used for matching.</param>
@@ -116,7 +135,7 @@ public static class SelectionTools
     /// <param name="contiguous">true to select only connected pixels; false to select matching pixels anywhere.</param>
     /// <returns>The new selection.</returns>
     public static SelectionMask MagicWand(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         PixelPoint start,
         int tolerance,
         bool contiguous = true)
@@ -353,7 +372,7 @@ public static class SelectionTools
     }
 
     private static void FillMagicWand(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         PixelPoint start,
         Rgba target,
         int tolerance,
@@ -370,7 +389,7 @@ public static class SelectionTools
     }
 
     private static void FillGlobalSelection(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         Rgba target,
         int tolerance,
         bool[] cells)
@@ -385,7 +404,7 @@ public static class SelectionTools
     }
 
     private static void FillContiguousSelection(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         PixelPoint start,
         Rgba target,
         int tolerance,
@@ -404,7 +423,7 @@ public static class SelectionTools
     }
 
     private static void EnqueueNeighbors(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         Rgba target,
         int tolerance,
         bool[] cells,
@@ -422,7 +441,7 @@ public static class SelectionTools
         target.Difference(candidate) <= tolerance;
 
     private static void TryEnqueue(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         Rgba target,
         int tolerance,
         bool[] cells,

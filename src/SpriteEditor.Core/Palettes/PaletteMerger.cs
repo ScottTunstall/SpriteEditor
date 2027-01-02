@@ -10,7 +10,7 @@ public static class PaletteMerger
     /// <param name="image">The image that the palette belongs to.</param>
     /// <param name="added">The image being added.</param>
     /// <returns>A palette of the same size. Entries in use keep their places.</returns>
-    public static ColorPalette Merge(ColorPalette palette, PixelBuffer image, PixelBuffer added)
+    public static ColorPalette Merge(ColorPalette palette, IReadOnlyPixelBuffer image, IReadOnlyPixelBuffer added)
     {
         ArgumentNullException.ThrowIfNull(palette);
         ArgumentNullException.ThrowIfNull(image);
@@ -34,7 +34,7 @@ public static class PaletteMerger
     /// <param name="palette">The palette to start from.</param>
     /// <param name="added">The image being added.</param>
     /// <returns>The longer palette. Existing entries keep their places.</returns>
-    public static ColorPalette Extend(ColorPalette palette, PixelBuffer added)
+    public static ColorPalette Extend(ColorPalette palette, IReadOnlyPixelBuffer added)
     {
         ArgumentNullException.ThrowIfNull(palette);
         int count = palette.Entries.Count;

@@ -189,7 +189,7 @@ public static class PaletteReader
     /// <param name="pixels">The image whose colors should be included.</param>
     /// <param name="maximumColors">The greatest number of colors the palette may contain.</param>
     /// <returns>The colors found in the image.</returns>
-    public static ColorPalette FromPixels(PixelBuffer pixels, int maximumColors = 256)
+    public static ColorPalette FromPixels(IReadOnlyPixelBuffer pixels, int maximumColors = 256)
     {
         ArgumentNullException.ThrowIfNull(pixels);
         ValidateMaximumColors(maximumColors);

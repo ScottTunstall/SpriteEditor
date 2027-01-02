@@ -2,7 +2,7 @@ using SpriteEditor.Core.Geometry;
 
 namespace SpriteEditor.Core.Selection;
 
-/// <summary>A selection mask and the shape metadata needed to save it as JSON.</summary>
+/// <summary>A selection mask, which never changes once created, and the shape metadata needed to save it as JSON.</summary>
 public sealed class SelectionMask
 {
     private static readonly Dictionary<SelectionCombineMode, Func<bool, bool, bool>> CombineOperations = new()
@@ -62,7 +62,7 @@ public sealed class SelectionMask
     public SelectionShapeKind Kind { get; }
     public PixelRectangle? ShapeBounds { get; }
     public IReadOnlyList<PixelPoint> ShapePoints => _shapePoints;
-    public int Count { get; private set; }
+    public int Count { get; }
 
     public bool this[int x, int y]
     {
@@ -93,10 +93,6 @@ public sealed class SelectionMask
     public static SelectionMask Full(int width, int height) =>
         Create(width, height, CreateFullCells(width, height), SelectionShapeKind.All,
             new PixelRectangle(0, 0, width, height), Array.Empty<PixelPoint>());
-
-    /// <summary>Creates an independent copy of the selection.</summary>
-    /// <returns>A copy with the same selected pixels and shape information.</returns>
-    public SelectionMask Clone() => Create(Width, Height, (bool[])_cells.Clone(), Kind, ShapeBounds, _shapePoints);
 
     /// <summary>Combines this selection with another selection.</summary>
     /// <param name="other">The selection to combine with.</param>
@@ -144,23 +140,10 @@ public sealed class SelectionMask
             replaceMetadata ? other.ShapeBounds : ShapeBounds,
             replaceMetadata ? other._shapePoints : _shapePoints);
 
-    /// <summary>Removes every selected pixel.</summary>
-    public void Clear()
-    {
-        Array.Clear(_cells);
-        Count = 0;
-    }
-
-    /// <summary>Selects the pixels that were not selected and clears the pixels that were selected.</summary>
-    public void Invert()
-    {
-        for (int index = 0; index < _cells.Length; index++)
-        {
-            _cells[index] = !_cells[index];
-        }
-
-        Count = CountCells(_cells);
-    }
+    /// <summary>Creates the opposite selection.</summary>
+    /// <returns>A new selection with exactly the pixels that are not selected here.</returns>
+    public SelectionMask Invert() =>
+        Create(Width, Height, Array.ConvertAll(_cells, cell => !cell), Kind, ShapeBounds, _shapePoints);
 
     /// <summary>Finds the smallest rectangle that contains all selected pixels.</summary>
     /// <returns>The selected area, or null when no pixels are selected.</returns>

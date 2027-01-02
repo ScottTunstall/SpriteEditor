@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using SpriteEditor.Controls;
+using SpriteEditor.Documents;
 
 namespace SpriteEditor;
 
@@ -9,7 +10,7 @@ public sealed partial class MainForm
     private ToolStripMenuItem _tabNameItem = null!;
     private ToolStripMenuItem _copyPathItem = null!;
     private ToolStripMenuItem _openFolderItem = null!;
-    private DocumentTab? _menuTab;
+    private DocumentSession? _menuSession;
 
     private void BuildTabMenu()
     {
@@ -23,25 +24,25 @@ public sealed partial class MainForm
             _copyPathItem,
             _openFolderItem,
             new ToolStripSeparator(),
-            TabMenuItem("&Save", "Ctrl+S", AppIcons.SaveImage, tab => SaveTab(tab, SaveCurrent)),
-            TabMenuItem("Save &As...", "Ctrl+Shift+S", AppIcons.SaveImage, tab => SaveTab(tab, SaveCurrentAs)),
+            TabMenuItem("&Save", "Ctrl+S", AppIcons.SaveImage, session => Files.Save(session)),
+            TabMenuItem("Save &As...", "Ctrl+Shift+S", AppIcons.SaveImage, session => Files.SaveAs(session)),
             new ToolStripSeparator(),
-            TabMenuItem("C&lose", "Ctrl+W", AppIcons.Document, CloseTab));
+            TabMenuItem("C&lose", "Ctrl+W", AppIcons.Document, Files.Close));
     }
 
     // The shortcuts are only shown here; the File menu handles them for the active tab.
-    private ToolStripMenuItem TabMenuItem(string text, string shortcut, string imageKey, Action<DocumentTab> command)
+    private ToolStripMenuItem TabMenuItem(string text, string shortcut, string imageKey, Action<DocumentSession> command)
     {
         ToolStripMenuItem item = MenuItem(text, Keys.None, (_, _) => RunTabCommand(command), imageKey);
         item.ShortcutKeyDisplayString = shortcut;
         return item;
     }
 
-    private void RunTabCommand(Action<DocumentTab> command)
+    private void RunTabCommand(Action<DocumentSession> command)
     {
-        if (_menuTab is { } tab)
+        if (_menuSession is { } session)
         {
-            command(tab);
+            command(session);
         }
     }
 
@@ -50,21 +51,21 @@ public sealed partial class MainForm
     /// <param name="e">The mouse event data.</param>
     private void OnDocumentTabsMouseUp(object? sender, MouseEventArgs e)
     {
-        if (e.Button != MouseButtons.Right || _documentTabs.GetTabAt(e.Location)?.Tag is not DocumentTab tab)
+        if (e.Button != MouseButtons.Right || _documentTabs.GetTabAt(e.Location)?.Tag is not DocumentSession session)
         {
             return;
         }
 
-        _menuTab = tab;
-        _tabNameItem.Text = GetTabName(tab).Replace("&", "&&", StringComparison.Ordinal);
-        _copyPathItem.Enabled = tab.Document.FilePath is not null;
-        _openFolderItem.Enabled = tab.Document.FilePath is not null;
+        _menuSession = session;
+        _tabNameItem.Text = session.Name.Replace("&", "&&", StringComparison.Ordinal);
+        _copyPathItem.Enabled = session.Document.FilePath is not null;
+        _openFolderItem.Enabled = session.Document.FilePath is not null;
         _tabMenu.Show(_documentTabs, e.Location);
     }
 
     private void CopyTabPath()
     {
-        if (_menuTab?.Document.FilePath is { } path)
+        if (_menuSession?.Document.FilePath is { } path)
         {
             RunUiAction(() => Clipboard.SetText(path));
         }
@@ -72,19 +73,10 @@ public sealed partial class MainForm
 
     private void OpenTabFolder()
     {
-        if (_menuTab?.Document.FilePath is { } path)
+        if (_menuSession?.Document.FilePath is { } path)
         {
             string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
             RunUiAction(() => Process.Start(explorer, $"/select,\"{path}\"").Dispose());
         }
-    }
-
-    // Saving works on the active document, so show the tab while it saves and then go back.
-    private void SaveTab(DocumentTab tab, Func<bool> save)
-    {
-        DocumentTab? original = ActiveTab;
-        SelectDocumentTab(tab);
-        save();
-        RestoreOriginalTab(original);
     }
 }

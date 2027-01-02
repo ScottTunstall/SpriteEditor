@@ -10,7 +10,7 @@ public static class ImageTransforms
     /// <param name="source">The image to crop.</param>
     /// <param name="rectangle">The area to keep.</param>
     /// <returns>A new image containing the cropped area.</returns>
-    public static PixelBuffer Crop(PixelBuffer source, PixelRectangle rectangle)
+    public static PixelBuffer Crop(IReadOnlyPixelBuffer source, PixelRectangle rectangle)
     {
         ArgumentNullException.ThrowIfNull(source);
         PixelRectangle clipped = rectangle.Intersect(new PixelRectangle(0, 0, source.Width, source.Height));
@@ -36,7 +36,7 @@ public static class ImageTransforms
     /// <param name="width">The new number of pixels across the image.</param>
     /// <param name="height">The new number of pixels down the image.</param>
     /// <returns>A new image with the requested dimensions.</returns>
-    public static PixelBuffer Resize(PixelBuffer source, int width, int height)
+    public static PixelBuffer Resize(IReadOnlyPixelBuffer source, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(source);
         ValidateDimensions(width, height);
@@ -74,7 +74,7 @@ public static class ImageTransforms
     /// <param name="anchor">The position that keeps the existing image anchored.</param>
     /// <returns>A new image with the requested canvas dimensions.</returns>
     public static PixelBuffer CanvasSize(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         int width,
         int height,
         CanvasAnchor anchor = CanvasAnchor.Center)
@@ -115,7 +115,7 @@ public static class ImageTransforms
     private static bool IsVisible(int value, int length) => value >= 0 && value < length;
 
     private static void CopyRow(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         PixelBuffer result,
         int y,
         int destinationY,
@@ -135,7 +135,7 @@ public static class ImageTransforms
     /// <summary>Flips an image from left to right.</summary>
     /// <param name="source">The image to flip.</param>
     /// <returns>A new flipped image.</returns>
-    public static PixelBuffer FlipHorizontal(PixelBuffer source)
+    public static PixelBuffer FlipHorizontal(IReadOnlyPixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
         var result = new PixelBuffer(source.Width, source.Height);
@@ -153,7 +153,7 @@ public static class ImageTransforms
     /// <summary>Flips an image from top to bottom.</summary>
     /// <param name="source">The image to flip.</param>
     /// <returns>A new flipped image.</returns>
-    public static PixelBuffer FlipVertical(PixelBuffer source)
+    public static PixelBuffer FlipVertical(IReadOnlyPixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
         var result = new PixelBuffer(source.Width, source.Height);
@@ -171,7 +171,7 @@ public static class ImageTransforms
     /// <summary>Turns an image a quarter turn to the right.</summary>
     /// <param name="source">The image to rotate.</param>
     /// <returns>A new rotated image.</returns>
-    public static PixelBuffer Rotate90Clockwise(PixelBuffer source)
+    public static PixelBuffer Rotate90Clockwise(IReadOnlyPixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
         var result = new PixelBuffer(source.Height, source.Width);
@@ -189,7 +189,7 @@ public static class ImageTransforms
     /// <summary>Turns an image a quarter turn to the left.</summary>
     /// <param name="source">The image to rotate.</param>
     /// <returns>A new rotated image.</returns>
-    public static PixelBuffer Rotate90CounterClockwise(PixelBuffer source)
+    public static PixelBuffer Rotate90CounterClockwise(IReadOnlyPixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
         var result = new PixelBuffer(source.Height, source.Width);
@@ -207,7 +207,7 @@ public static class ImageTransforms
     /// <summary>Turns an image halfway around.</summary>
     /// <param name="source">The image to rotate.</param>
     /// <returns>A new rotated image.</returns>
-    public static PixelBuffer Rotate180(PixelBuffer source)
+    public static PixelBuffer Rotate180(IReadOnlyPixelBuffer source)
     {
         ArgumentNullException.ThrowIfNull(source);
         var result = new PixelBuffer(source.Width, source.Height);
@@ -230,7 +230,7 @@ public static class ImageTransforms
     /// <param name="copy">true to leave the original pixels in place; false to clear them.</param>
     /// <returns>A new image containing the moved pixels.</returns>
     public static PixelBuffer MovePixels(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         SelectionMask? selection,
         int deltaX,
         int deltaY,
@@ -253,7 +253,7 @@ public static class ImageTransforms
         return result;
     }
 
-    private static PixelBuffer CreateMoveResult(PixelBuffer source, SelectionMask? selection, bool copy) =>
+    private static PixelBuffer CreateMoveResult(IReadOnlyPixelBuffer source, SelectionMask? selection, bool copy) =>
         selection is null && !copy
             ? new PixelBuffer(source.Width, source.Height)
             : source.Clone();
@@ -278,7 +278,7 @@ public static class ImageTransforms
     }
 
     private static void CopyMovedPixels(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         PixelBuffer result,
         SelectionMask? selection,
         int deltaX,
@@ -291,7 +291,7 @@ public static class ImageTransforms
     }
 
     private static void CopyMovedRow(
-        PixelBuffer source,
+        IReadOnlyPixelBuffer source,
         PixelBuffer result,
         SelectionMask? selection,
         int deltaX,

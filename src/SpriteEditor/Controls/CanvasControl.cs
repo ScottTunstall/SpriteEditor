@@ -1,7 +1,6 @@
 using System.Drawing.Drawing2D;
 using SpriteEditor.Core.Applications;
 using SpriteEditor.Core.Geometry;
-using SpriteEditor.Core.History;
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
 using SpriteEditor.Core.Selection;
@@ -9,7 +8,7 @@ using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor.Controls;
 
-/// <summary>Displays a document and owns view state; mouse tools are implemented in the other partial.</summary>
+/// <summary>Displays a document, owns the view state, and passes input to the tools.</summary>
 public sealed partial class CanvasControl : Control
 {
     private const int RulerThickness = 20;
@@ -20,17 +19,12 @@ public sealed partial class CanvasControl : Control
 
     private readonly ImageDocument _document;
     private readonly DocumentEditor _editor;
+    private readonly CanvasToolController _tools;
     private readonly SelectionRenderer _selectionRenderer = new();
     private readonly System.Windows.Forms.Timer _outlineTimer = new() { Interval = OutlineInterval };
     private bool _advancingOutline;
     private Bitmap? _bitmap;
-    private PixelBuffer? _bitmapSource;
-    private PixelBuffer? _previewBuffer;
-    private SelectionMask? _previewSelection;
-    private EditorTool _tool = EditorTool.Paintbrush;
-    private ColorPalette _palette;
-    private Rgba _primaryColor;
-    private Rgba _secondaryColor;
+    private IReadOnlyPixelBuffer? _bitmapSource;
     private double _zoom = 1;
     private double _previousZoom = 1;
     private PointF _pan;
@@ -43,16 +37,7 @@ public sealed partial class CanvasControl : Control
     private PointF _panStart;
     private bool _dragging;
     private MouseButtons _activeButton;
-    private PixelPoint _startImage;
-    private PixelPoint _lastImage;
     private Point _startClient;
-    private DocumentTransaction? _transaction;
-    private PixelBuffer? _originalBuffer;
-    private SelectionMask? _originalSelection;
-    private SelectionCombineMode _selectionMode;
-    private PixelPoint? _cloneSource;
-    private Rgba? _recolorTarget;
-    private List<PixelPoint> _lassoPoints = new();
     private Rectangle _zoomRectangle;
     private PixelPoint? _cursorPosition;
 
@@ -63,13 +48,18 @@ public sealed partial class CanvasControl : Control
     /// <param name="palette">The colors available for drawing.</param>
     public CanvasControl(ImageDocument document, DocumentEditor editor, ToolOptions options, ColorPalette palette)
     {
-        _document = document ?? throw new ArgumentNullException(nameof(document));
-        _editor = editor ?? throw new ArgumentNullException(nameof(editor));
-        Options = options ?? throw new ArgumentNullException(nameof(options));
-        ArgumentNullException.ThrowIfNull(palette);
-        _palette = palette;
-        _primaryColor = palette.GetClosest(Rgba.Black);
-        _secondaryColor = palette.GetClosest(Rgba.White);
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(editor);
+        ArgumentNullException.ThrowIfNull(options);
+        _document = document;
+        _editor = editor;
+        Options = options;
+        _tools = new CanvasToolController(document, editor, options, palette);
+        _tools.ColorPicked += (_, _) =>
+        {
+            ColorsChanged?.Invoke(this, EventArgs.Empty);
+            NotifyToolStatusChanged();
+        };
         SetStyle(
             ControlStyles.OptimizedDoubleBuffer |
             ControlStyles.ResizeRedraw |
@@ -93,10 +83,10 @@ public sealed partial class CanvasControl : Control
 
     public ImageDocument Document => _document;
     private ToolOptions Options { get; }
-    public EditorTool Tool => _tool;
-    public ColorPalette Palette => _palette;
-    public Rgba PrimaryColor => _primaryColor;
-    public Rgba SecondaryColor => _secondaryColor;
+    public EditorTool Tool => _tools.Tool;
+    public ColorPalette Palette => _tools.Palette;
+    public Rgba PrimaryColor => _tools.PrimaryColor;
+    public Rgba SecondaryColor => _tools.SecondaryColor;
     public double Zoom => _zoom;
     [System.ComponentModel.Browsable(false)]
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -133,7 +123,7 @@ public sealed partial class CanvasControl : Control
     /// <param name="tool">The tool to use.</param>
     public void SetTool(EditorTool tool)
     {
-        if (_tool == tool)
+        if (Tool == tool)
         {
             return;
         }
@@ -141,7 +131,7 @@ public sealed partial class CanvasControl : Control
         FinishText();
         CancelActiveOperation();
         HideKeyboardCursor();
-        _tool = tool;
+        _tools.SetTool(tool);
         RefreshCursor();
         Invalidate();
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);
@@ -151,8 +141,8 @@ public sealed partial class CanvasControl : Control
     /// <param name="palette">The palette to draw with.</param>
     public void SetPalette(ColorPalette palette)
     {
-        _palette = palette ?? throw new ArgumentNullException(nameof(palette));
-        SetColors(_primaryColor, _secondaryColor);
+        _tools.SetPalette(palette);
+        RefreshText();
     }
 
     /// <summary>Sets the colors used by painting tools. Colors missing from the palette become the closest ones in it.</summary>
@@ -160,8 +150,7 @@ public sealed partial class CanvasControl : Control
     /// <param name="secondary">The secondary drawing color.</param>
     public void SetColors(Rgba primary, Rgba secondary)
     {
-        _primaryColor = _palette.GetClosest(primary);
-        _secondaryColor = _palette.GetClosest(secondary);
+        _tools.SetColors(primary, secondary);
         RefreshText();
     }
 
@@ -229,7 +218,10 @@ public sealed partial class CanvasControl : Control
         CenterOn(bounds.Value);
     }
 
-    private SelectionMask? CurrentSelection => _previewSelection ?? _document.Selection;
+    // Panning, zooming, and moving text are drags that the tools know nothing about.
+    private bool IsDragging => _dragging || _tools.CurrentDrag is not null;
+
+    private SelectionMask? CurrentSelection => _tools.CurrentDrag?.PreviewSelection ?? _document.Selection;
 
     private PixelRectangle? GetSelectionBounds() => CurrentSelection?.GetBounds();
 
@@ -246,20 +238,20 @@ public sealed partial class CanvasControl : Control
     public string GetStatusText()
     {
         string coordinates = GetCoordinatesText(_cursorPosition);
-        if (_dragging)
+        if (IsDragging)
         {
             return GetDraggingStatusText();
         }
 
         string selectionText = GetSelectionText(CurrentSelection);
-        return $"{ToolCatalog.Get(_tool).Name}: {ToolCatalog.Get(_tool).Help}{coordinates}{selectionText}";
+        return $"{ToolCatalog.Get(Tool).Name}: {ToolCatalog.Get(Tool).Help}{coordinates}{selectionText}";
     }
 
     private static string GetCoordinatesText(PixelPoint? cursorPosition) =>
         cursorPosition is { } point ? $" ({point.X}, {point.Y})" : string.Empty;
 
     private string GetDraggingStatusText() =>
-        _tool switch
+        Tool switch
         {
             EditorTool.MovePixels or EditorTool.MoveSelection => $"Moving selection{PixelsText()}",
             EditorTool.Gradient => "Drag to define the gradient",
@@ -267,7 +259,7 @@ public sealed partial class CanvasControl : Control
             EditorTool.Shapes => "Drag to draw a shape; Shift constrains proportions",
             EditorTool.Zoom => "Drag a rectangle to zoom",
             EditorTool.Pan => "Panning",
-            _ => ToolCatalog.Get(_tool).Help
+            _ => ToolCatalog.Get(Tool).Help
         };
 
     private static string GetSelectionText(SelectionMask? selection) =>
@@ -323,7 +315,7 @@ public sealed partial class CanvasControl : Control
         graphics.Restore(state);
     }
 
-    private PixelBuffer GetPaintBuffer() => _previewBuffer ?? _document.Pixels;
+    private IReadOnlyPixelBuffer GetPaintBuffer() => _textPreview ?? _tools.CurrentDrag?.PreviewPixels ?? _document.Pixels;
 
     private void DrawPixelGridIfVisible(Graphics graphics, RectangleF rectangle)
     {
@@ -347,7 +339,7 @@ public sealed partial class CanvasControl : Control
             return;
         }
 
-        if (_tool != EditorTool.Zoom)
+        if (Tool != EditorTool.Zoom)
         {
             return;
         }
@@ -399,6 +391,9 @@ public sealed partial class CanvasControl : Control
     private void OnDocumentChanged(object? sender, EventArgs e)
     {
         DiscardText();
+
+        // A drag shows the image as it was when it started, so finishing it now would undo this change.
+        _tools.Cancel();
         ResetBitmap();
         Invalidate();
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);
@@ -532,9 +527,9 @@ public sealed partial class CanvasControl : Control
         }
     }
 
-    private Bitmap GetBitmap(PixelBuffer buffer)
+    private Bitmap GetBitmap(IReadOnlyPixelBuffer buffer)
     {
-        if (_bitmap is null || !ReferenceEquals(_bitmapSource, buffer) || _previewBuffer is not null)
+        if (_bitmap is null || !ReferenceEquals(_bitmapSource, buffer) || _tools.CurrentDrag is not null)
         {
             ResetBitmap();
             _bitmap = ImageFileService.ToBitmap(buffer);
@@ -556,7 +551,7 @@ public sealed partial class CanvasControl : Control
     // Like paint.net, tint only while a selection tool is active so colors stay accurate for painting.
     private void DrawSelectionTint(Graphics graphics)
     {
-        if (VisibleSelection is { } selection && (IsSelectionTool(_tool) || _tool == EditorTool.MoveSelection))
+        if (VisibleSelection is { } selection && IsSelectionTool(Tool))
         {
             _selectionRenderer.DrawTint(graphics, selection, ImageOrigin, _zoom);
         }
@@ -675,25 +670,16 @@ public sealed partial class CanvasControl : Control
     private static bool IsRulerPositionHidden(float view, int clientLength) =>
         view < RulerThickness || view > clientLength;
 
-    private string PixelsText() => $" {_startImage.X}, {_startImage.Y} -> {_lastImage.X}, {_lastImage.Y}";
+    private string PixelsText() => _tools.CurrentDrag is { } drag
+        ? $" {drag.Start.X}, {drag.Start.Y} -> {drag.Last.X}, {drag.Last.Y}"
+        : string.Empty;
 
     private void CancelActiveOperation()
     {
-        if (_transaction is not null)
-        {
-            _transaction.Cancel();
-            _transaction = null;
-        }
-
-        _previewBuffer = null;
-        _previewSelection = null;
-        _originalBuffer = null;
-        _originalSelection = null;
+        _tools.Cancel();
         _dragging = false;
         _panning = false;
         _zoomRectangle = Rectangle.Empty;
-        _lassoPoints.Clear();
-        _recolorTarget = null;
         ResetBitmap();
         Invalidate();
     }

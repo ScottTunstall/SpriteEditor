@@ -13,8 +13,10 @@ public sealed partial class CanvasControl
     private readonly System.Windows.Forms.Timer _caretTimer = new() { Interval = 500 };
     private TextEditBuffer? _text;
     private RenderedText? _renderedText;
+    private PixelBuffer? _textPreview;
     private PixelPoint _textAnchor;
     private PixelPoint _textDragStart;
+    private PixelPoint _textDragAnchor;
     private bool _textSecondary;
     private bool _caretShown;
     private Point _mouseLocation;
@@ -37,7 +39,7 @@ public sealed partial class CanvasControl
             _textSecondary ? SecondaryColor : PrimaryColor);
         _renderedText = TextRasterizer.Render(text.Text, text.CaretLine, text.CaretColumn, appearance);
         var layer = new FloatingPixels(_document.Pixels, _document.Selection, _renderedText.Pixels);
-        _previewBuffer = layer.ComposeAt(_textAnchor.Offset(_renderedText.OffsetX, 0));
+        _textPreview = layer.ComposeAt(_textAnchor.Offset(_renderedText.OffsetX, 0));
         _caretShown = true;
         Invalidate();
     }
@@ -50,7 +52,7 @@ public sealed partial class CanvasControl
             return;
         }
 
-        PixelBuffer? composed = _previewBuffer;
+        PixelBuffer? composed = _textPreview;
         DiscardText();
         if (composed is not null && !string.IsNullOrWhiteSpace(text.Text))
         {
@@ -82,7 +84,7 @@ public sealed partial class CanvasControl
 
         _text = null;
         _renderedText = null;
-        _previewBuffer = null;
+        _textPreview = null;
         _dragging = false;
         _caretTimer.Stop();
         ResetBitmap();
@@ -106,8 +108,8 @@ public sealed partial class CanvasControl
             return false;
         }
 
-        _startImage = point;
-        _textDragStart = _textAnchor;
+        _textDragStart = point;
+        _textDragAnchor = _textAnchor;
         _dragging = true;
         return true;
     }
@@ -119,8 +121,7 @@ public sealed partial class CanvasControl
             return;
         }
 
-        _textAnchor = _textDragStart.Offset(point.X - _startImage.X, point.Y - _startImage.Y);
-        _lastImage = point;
+        _textAnchor = _textDragAnchor.Offset(point.X - _textDragStart.X, point.Y - _textDragStart.Y);
         RefreshText();
     }
 
