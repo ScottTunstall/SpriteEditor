@@ -769,7 +769,7 @@ public sealed partial class CanvasControl
         PixelBuffer preview = _originalBuffer.Clone();
         Rgba first = _activeButton == MouseButtons.Right ? SecondaryColor : PrimaryColor;
         Rgba second = _activeButton == MouseButtons.Right ? PrimaryColor : SecondaryColor;
-        PixelPainter.DrawLinearGradient(preview, _originalSelection, _startImage, point, first, second);
+        PixelPainter.DrawLinearGradient(preview, _originalSelection, _startImage, point, first, second, _palette);
         _previewBuffer = preview;
         Invalidate();
     }
@@ -902,7 +902,9 @@ public sealed partial class CanvasControl
 
         _startImage = point;
         _lastImage = point;
-        _originalBuffer = _document.Pixels.Clone();
+
+        // Copies are drawn with the palette too, even where the picture has other colors.
+        _originalBuffer = _palette.Apply(_document.Pixels);
         _originalSelection = _document.Selection?.Clone();
         _transaction = _document.BeginTransaction();
         _dragging = true;
@@ -1039,7 +1041,7 @@ public sealed partial class CanvasControl
             return;
         }
 
-        Rgba color = _document.Pixels[point.X, point.Y];
+        Rgba color = _palette.GetClosest(_document.Pixels[point.X, point.Y]);
         SetPickedColor(color, button);
         NotifyColorPicked();
     }

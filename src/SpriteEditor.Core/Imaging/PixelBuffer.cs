@@ -53,6 +53,11 @@ public sealed class PixelBuffer
     /// <returns>A new array containing the pixel values.</returns>
     public Rgba[] ToArray() => (Rgba[])_pixels.Clone();
 
+    /// <summary>Lists each color once, in the order the colors first appear.</summary>
+    /// <returns>The colors used. Fully transparent pixels look the same, so they count as one color.</returns>
+    public IEnumerable<Rgba> DistinctColors() =>
+        _pixels.Select(color => color.A == 0 ? Rgba.Transparent : color).Distinct();
+
     /// <summary>Creates an independent copy of the buffer.</summary>
     /// <returns>A copy with the same dimensions and pixels.</returns>
     public PixelBuffer Clone()

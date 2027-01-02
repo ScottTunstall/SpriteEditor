@@ -13,7 +13,7 @@ public sealed class PixelBufferTests
         // arrange
         var buffer = new PixelBuffer(2, 2, Rgba.White)
         {
-            [1, 0] = new Rgba(1, 2, 3, 4)
+            [1, 0] = new Rgba(1, 2, 3, 255)
         };
 
         // act
@@ -21,7 +21,7 @@ public sealed class PixelBufferTests
         Rgba untouched = buffer[0, 1];
 
         // assert
-        Assert.Equal(new Rgba(1, 2, 3, 4), indexed);
+        Assert.Equal(new Rgba(1, 2, 3, 255), indexed);
         Assert.Equal(Rgba.White, untouched);
     }
 
@@ -106,5 +106,24 @@ public sealed class PixelBufferTests
         // assert
         Assert.True(inside);
         Assert.False(outside);
+    }
+
+    /// <summary>Verifies that colors are listed once, and that hidden colors in transparent pixels are not counted.</summary>
+    [Fact]
+    public void Should_ListEachColorOnce_When_ColorsRepeat()
+    {
+        // arrange
+        var pixels = new PixelBuffer(5, 1, Rgba.White)
+        {
+            [1, 0] = new Rgba(1, 2, 3, 0),
+            [2, 0] = Rgba.Transparent,
+            [4, 0] = Rgba.Black
+        };
+
+        // act
+        IEnumerable<Rgba> colors = pixels.DistinctColors();
+
+        // assert
+        Assert.Equal([Rgba.White, Rgba.Transparent, Rgba.Black], colors);
     }
 }

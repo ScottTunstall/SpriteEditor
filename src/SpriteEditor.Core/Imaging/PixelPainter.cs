@@ -1,4 +1,5 @@
 using SpriteEditor.Core.Geometry;
+using SpriteEditor.Core.Palettes;
 using SpriteEditor.Core.Selection;
 
 namespace SpriteEditor.Core.Imaging;
@@ -150,25 +151,29 @@ public static class PixelPainter
         PixelPoint point) =>
         IsSelectionAllowed(selection, point) && target.Difference(buffer[point.X, point.Y]) <= tolerance;
 
-    /// <summary>Fills an image with a gradient between two colors.</summary>
+    /// <summary>Fills an image with a gradient, mixing dots of palette colors where the exact color is missing.</summary>
     /// <param name="buffer">The image to draw on.</param>
     /// <param name="selection">The optional area where drawing is allowed.</param>
     /// <param name="start">The point where the first color begins.</param>
     /// <param name="end">The point where the second color ends.</param>
     /// <param name="first">The color at the starting point.</param>
     /// <param name="second">The color at the ending point.</param>
+    /// <param name="palette">The colors that may be used.</param>
     public static void DrawLinearGradient(
         PixelBuffer buffer,
         SelectionMask? selection,
         PixelPoint start,
         PixelPoint end,
         Rgba first,
-        Rgba second)
+        Rgba second,
+        ColorPalette palette)
     {
         ArgumentNullException.ThrowIfNull(buffer);
+        ArgumentNullException.ThrowIfNull(palette);
+        var blend = new DitheredBlend(first, second, palette);
         for (int y = 0; y < buffer.Height; y++)
         {
-            DrawLinearGradientRow(buffer, selection, start, end, first, second, y);
+            DrawLinearGradientRow(buffer, selection, start, end, blend, y);
         }
     }
 
@@ -177,8 +182,7 @@ public static class PixelPainter
         SelectionMask? selection,
         PixelPoint start,
         PixelPoint end,
-        Rgba first,
-        Rgba second,
+        DitheredBlend blend,
         int y)
     {
         double deltaX = end.X - start.X;
@@ -186,20 +190,14 @@ public static class PixelPainter
         double lengthSquared = deltaX * deltaX + deltaY * deltaY;
         for (int x = 0; x < buffer.Width; x++)
         {
-            if (IsSelectionAllowed(selection, new PixelPoint(x, y)))
+            var point = new PixelPoint(x, y);
+            if (IsSelectionAllowed(selection, point))
             {
                 double amount = GetGradientAmount(x, y, start, deltaX, deltaY, lengthSquared);
-                buffer[x, y] = LerpColor(first, second, amount);
+                buffer[x, y] = blend.GetColor(point, amount);
             }
         }
     }
-
-    private static Rgba LerpColor(Rgba first, Rgba second, double amount) =>
-        new(
-            Lerp(first.R, second.R, amount),
-            Lerp(first.G, second.G, amount),
-            Lerp(first.B, second.B, amount),
-            Lerp(first.A, second.A, amount));
 
     private static double GetGradientAmount(
         int x,
@@ -284,9 +282,6 @@ public static class PixelPainter
 
         return inner is null || !inner.Contains(new PixelPoint(x, y)) || IsBoundary(inner, x, y);
     }
-
-    private static byte Lerp(byte first, byte second, double amount) =>
-        (byte)Math.Round(first + (second - first) * amount);
 
     private static bool IsBoundary(SelectionMask mask, int x, int y)
     {

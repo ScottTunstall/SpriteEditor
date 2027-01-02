@@ -3,6 +3,7 @@ using SpriteEditor.Controls;
 using SpriteEditor.Core.Applications;
 using SpriteEditor.Core.Geometry;
 using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
 using SpriteEditor.Core.Selection;
 
 // The driver sets the keyboard state of its thread, and the app's tool cursors are shared, so run one test at a time.
@@ -13,7 +14,7 @@ namespace SpriteEditor.Tests;
 /// <summary>Uses a real canvas as a person would, by sending it mouse and keyboard messages.</summary>
 /// <remarks>
 /// Pictures are written as rows of letters: '.' white, '#' black, 'R' red, 'B' blue, 'w' nearly white, and '_' transparent.
-/// The primary color is black and the secondary color is red.
+/// The primary color is black and the secondary color is red. The palette has every color above.
 /// </remarks>
 internal sealed class CanvasDriver : IDisposable
 {
@@ -51,7 +52,7 @@ internal sealed class CanvasDriver : IDisposable
         }
 
         Document = ImageDocument.FromBuffer(pixels);
-        Canvas = new CanvasControl(Document, new DocumentEditor(Document), Options)
+        Canvas = new CanvasControl(Document, new DocumentEditor(Document), Options, CreatePalette([.. Colors.Values]))
         {
             RulersVisible = false,
             Size = new Size(pixels.Width * CellSize, pixels.Height * CellSize)
@@ -60,6 +61,12 @@ internal sealed class CanvasDriver : IDisposable
         Canvas.SetZoom(CellSize);
         Canvas.SetColors(Rgba.Black, Red);
     }
+
+    /// <summary>Creates a palette.</summary>
+    /// <param name="colors">The colors it should have.</param>
+    /// <returns>The new palette.</returns>
+    public static ColorPalette CreatePalette(params Rgba[] colors) =>
+        new("Test", colors.Select(color => new PaletteEntry(color, "Color")));
 
     public ToolOptions Options { get; } = new();
     public ImageDocument Document { get; }
@@ -136,18 +143,24 @@ internal sealed class CanvasDriver : IDisposable
         HoldKeys(Keys.None);
     }
 
+    /// <summary>Presses and releases a key on the number pad.</summary>
+    /// <param name="key">The key to press. With Num Lock off, the pad sends arrow keys and Delete.</param>
+    /// <param name="held">The Shift, Ctrl, or Alt keys held down.</param>
+    /// <returns>true when the canvas kept the key, so that menu shortcuts cannot use it too.</returns>
+    public bool PressPad(Keys key, Keys held = Keys.None)
+    {
+        HoldKeys(held);
+        bool kept = SendKeyDown(key, key == Keys.Enter ? ExtendedKey : 0);
+        KeyUp(key);
+        HoldKeys(Keys.None);
+        return kept;
+    }
+
     /// <summary>Presses a key without releasing it.</summary>
     /// <param name="key">The key to press.</param>
-    public void KeyDown(Keys key)
-    {
-        // The arrow keys carry this flag; without it they would be the number pad's.
-        int flags = key is Keys.Left or Keys.Right or Keys.Up or Keys.Down ? ExtendedKey : 0;
-        var message = Message.Create(Canvas.Handle, KeyDownMessage, (int)key, flags);
-        if (!Canvas.PreProcessMessage(ref message))
-        {
-            SendMessage(Canvas.Handle, KeyDownMessage, (int)key, flags);
-        }
-    }
+    public void KeyDown(Keys key) =>
+        // These keys carry this flag; without it they would be the number pad's.
+        SendKeyDown(key, key is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Delete ? ExtendedKey : 0);
 
     /// <summary>Releases a key.</summary>
     /// <param name="key">The key to release.</param>
@@ -161,6 +174,15 @@ internal sealed class CanvasDriver : IDisposable
         {
             SendMessage(Canvas.Handle, CharacterMessage, character, 0);
         }
+    }
+
+    /// <summary>Draws the canvas as it appears on the screen.</summary>
+    /// <returns>A picture of the canvas.</returns>
+    public Bitmap Capture()
+    {
+        var bitmap = new Bitmap(Canvas.Width, Canvas.Height);
+        Canvas.DrawToBitmap(bitmap, Canvas.ClientRectangle);
+        return bitmap;
     }
 
     /// <summary>Releases the canvas and every key.</summary>
@@ -181,6 +203,18 @@ internal sealed class CanvasDriver : IDisposable
         int x = cell.X * CellSize + CellSize / 2;
         int y = cell.Y * CellSize + CellSize / 2;
         SendMessage(Canvas.Handle, message, pressed, (y << 16) | (x & 0xFFFF));
+    }
+
+    private bool SendKeyDown(Keys key, int flags)
+    {
+        var message = Message.Create(Canvas.Handle, KeyDownMessage, (int)key, flags);
+        if (Canvas.PreProcessMessage(ref message))
+        {
+            return true;
+        }
+
+        SendMessage(Canvas.Handle, KeyDownMessage, (int)key, flags);
+        return false;
     }
 
     private static void HoldKeys(Keys held)

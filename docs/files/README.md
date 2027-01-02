@@ -13,6 +13,10 @@ If you've copied a picture from somewhere else, its size is filled in for you.
 
 Choose **File > Open** (Ctrl+O). You can open PNG, BMP, JPEG, GIF and TIFF files.
 
+The picture can use up to 256 different colours, which is plenty for a sprite. Photos and other pictures with more colours won't open. Use a paint program for those.
+
+Each pixel in SpriteEditor is either a solid colour or completely see-through. If a picture you open or paste has partly see-through pixels, such as soft edges or shadows, each one changes to whichever is closer. The file itself doesn't change unless you save over it.
+
 **File > Open Recent** lists the last ten pictures you used. **Clear Recent**, at the bottom of that list, empties it.
 
 ## Work with tabs
@@ -39,7 +43,7 @@ If you close a picture with unsaved changes, you're asked whether to save it fir
 |---|---|
 | **PNG** | Almost everything. It keeps every pixel exact and remembers see-through areas. |
 | **BMP** | Older programs that ask for it. |
-| **JPEG** | Photos. It blurs pixel art slightly, and see-through areas turn white. |
+| **JPEG** | Sharing a finished picture. It blurs pixel art slightly, and see-through areas turn white. The blur adds extra colours, so you often can't open the picture here again. Keep a PNG copy. |
 
 You can open GIF and TIFF files but not save them. Use **Save As** and choose PNG instead.
 

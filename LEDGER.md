@@ -32,6 +32,7 @@ The following requested exceptions are not implemented in the initial version:
 - Anti-aliasing, soft brush edges, and smoothing during display or shape rendering.
 - Inch/centimeter units and DPI-dependent rulers/status values; the editor uses pixels only.
 - Brush hardness and opacity controls; brushes are hard-edged and fully opaque except for explicit transparency/erasing.
+- Partial transparency. A pixel is either a solid color or fully transparent. `Rgba` enforces this for every source (files, clipboard, tools): alpha below 128 becomes 0 and the rest becomes 255.
 
 The editor is therefore a single-layer RGBA sprite editor. Menu items that only make sense with layers, metrics, or the excluded rendering modes are omitted rather than shown as broken commands. Advanced paint.net effects, scanner acquisition, proprietary PDN, and optional codecs that need external support are outside the initial scope.
 
@@ -44,9 +45,9 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - Recent-file list (up to ten entries) with Clear Recent.
 - Each recent sprite remembers the palette file last loaded while its tab was active (kept through Save and Save As, forgotten by From image). Opening the sprite names that palette and asks whether to load it, unless it is already loaded; the answers are Yes, Always yes, and No, and "Don't ask again" makes Yes or No permanent for that sprite, until a palette is loaded by hand for that sprite; a missing palette file is reported once and then forgotten. Sprites that leave the recent list are forgotten.
 - Print using the Windows printing dialog/print document pipeline.
-- PNG, BMP, JPEG, GIF, and TIFF loading; PNG, BMP, and JPEG saving. Other codecs are reported clearly as unsupported.
+- PNG, BMP, JPEG, GIF, and TIFF loading, refused when the image uses more than 256 distinct colors (transparent counts as one); PNG, BMP, and JPEG saving. Other codecs are reported clearly as unsupported.
 - Palette loading compatible with LibreSprite documentation:
-  - GIMP `.gpl` (`GIMP Palette`, optional `Name:`, `R G B [name]` rows, comments/blank lines).
+  - GIMP `.gpl` (`GIMP Palette`, optional `Name:`, ignored `Columns:`, `R G B [name]` rows, comments/blank lines).
   - JASC Paint Shop Pro `.pal` (`JASC-PAL`, version, count, RGB rows).
   - Animator/Animator Pro `.col` (768-byte 6-bit RGB or 776-byte Pro RGB with an 8-byte header; 256 entries in file order).
   - PNG and other image codecs supported by the app as color strips; read pixels left-to-right, top-to-bottom.
@@ -74,7 +75,8 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - Rectangle Select, Lasso Select, Ellipse Select, Magic Wand.
 - Move Pixels (drag, copy-move, and arrow-key nudge) and Move Selection (drag).
 - Zoom and Pan (including Space-to-pan).
-- Paint Bucket and a linear Gradient.
+- Drawing only uses colors from the current palette, which all tabs share, plus transparent. Colors that are mixed, picked, or cloned become the closest palette color. Moving and pasting pixels, and loading a palette, leave the image's own colors as they are.
+- Paint Bucket and a linear Gradient. The gradient dithers in a 4x4 pattern between the two colors and the palette colors that lie close to the straight path between them.
 - Paintbrush (hard, fixed size), Eraser, and one-pixel Pencil.
 - Color Picker, Clone Stamp, and Recolor with both sampling modes and tolerance.
 - Line and basic rectangle/ellipse shapes, filled or outlined (brush size sets the outline thickness, growing inwards); text entry rasterizes to hard-edged pixels with single-bit text rendering.
@@ -123,7 +125,7 @@ src/
     Properties/                # project resources if needed
 tests/
   SpriteEditor.Core.Tests/ # focused domain/application tests
-  SpriteEditor.Tests/      # every tool, driven through the real canvas with mouse and keyboard messages
+  SpriteEditor.Tests/      # every tool and the number pad, driven through the real canvas with mouse and keyboard messages; image and palette files
 docs/
   <section>/README.md        # plain-English user guide, one page per section, linked from README.md
   images/                    # screenshots used by the guide
@@ -176,8 +178,8 @@ Each test project has its own `stryker-config.json`. Many surviving faults on th
 - [x] Solution build completed with zero warnings/errors.
 - [x] Roslynator.Analyzers 5.1.1 installed in the core, WinForms, and test projects; analyzer-enabled rebuild and tests passed.
 - [x] Solution-wide warnings-as-errors policy added and verified through restore, rebuild, and tests.
-- [x] Core automated tests completed (98 tests passing).
-- [x] Tool tests completed for all 19 tools, covering mouse buttons, modifier keys, selections, undo, and Esc (149 tests passing).
+- [x] Core automated tests completed (175 tests passing).
+- [x] Canvas tests completed for all 19 tools, number pad editing, and image and palette files, covering mouse buttons, modifier keys, selections, undo, and Esc (219 tests passing).
 - [x] Windows startup smoke check completed; interactive file/edit smoke testing remains a manual Windows step.
 - [x] Multi-document add/switch/close and floating-tool-icon smoke tests completed with a temporary WinForms harness.
 - [x] Zoom-to-window initial, repeated-fit, and resize measurements passed.

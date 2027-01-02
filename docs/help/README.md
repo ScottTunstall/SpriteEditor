@@ -21,6 +21,15 @@ Press **Ctrl+B** to fit it in the window.
 **The tool keys don't do anything.**
 If you're typing text, the keys go into your text. Press **Esc** to finish. Otherwise, click the picture area first.
 
+**It says my picture uses more than 256 colours.**
+SpriteEditor is made for sprites, so it only opens pictures with 256 colours or fewer. Use a paint program for photos. JPEG files often go over the limit, even for simple pictures, so use a PNG copy if you have one.
+
+**I chose a colour but got a different one.**
+You can only draw with the colours in your palette, so you got the closest one. To use the colours already in your picture, click **From image** in the Palette window. You can also load a different palette there.
+
+**The soft edges or shadows in my picture look different here.**
+SpriteEditor doesn't have partly see-through pixels. When you open or paste a picture, each one becomes either solid or completely see-through.
+
 **It won't save my GIF or TIFF.**
 SpriteEditor can open those but not save them. Use **File > Save As** and choose PNG.
 

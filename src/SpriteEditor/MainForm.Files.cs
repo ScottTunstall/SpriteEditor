@@ -303,7 +303,7 @@ public sealed partial class MainForm
     {
         RunUiAction(() =>
         {
-            _palette.SetPalette(ImageFileService.LoadPalette(path));
+            ApplyPalette(ImageFileService.LoadPalette(path));
             _recentPalettes.Add(path);
             RefreshRecentPalettes();
             RememberPalette(new SpritePalette(Path.GetFullPath(path), choice));
@@ -314,13 +314,7 @@ public sealed partial class MainForm
 
     private void SavePalette()
     {
-        ColorPalette? currentPalette = _palette.Palette;
-        if (currentPalette is null)
-        {
-            return;
-        }
-
-        ColorPalette palette = currentPalette;
+        ColorPalette palette = _palette.Palette;
         using var dialog = new SaveFileDialog();
         dialog.Title = "Save palette";
         dialog.Filter = "GIMP palette|*.gpl|JASC palette|*.pal";
@@ -340,7 +334,7 @@ public sealed partial class MainForm
     {
         RunUiAction(() =>
         {
-            _palette.SetPalette(PaletteReader.FromPixels(_canvas.Document.Pixels));
+            ApplyPalette(PaletteReader.FromPixels(_canvas.Document.Pixels));
             RememberPalette(null);
         });
     }

@@ -88,37 +88,42 @@ public sealed class FillToolTests
         Assert.Equal([".###."], driver.Picture);
     }
 
-    /// <summary>Verifies the colors at the ends and middle of a gradient.</summary>
-    [Fact]
-    public void Should_BlendFromPrimaryToSecondary_When_GradientIsDraggedWithLeftButton()
+    /// <summary>Verifies that a gradient starts and ends with the chosen colors, and which button reverses it.</summary>
+    /// <param name="button">The mouse button to use.</param>
+    /// <param name="first">The expected color on the left.</param>
+    /// <param name="last">The expected color on the right.</param>
+    [Theory]
+    [InlineData(MouseButtons.Left, '#', 'R')]
+    [InlineData(MouseButtons.Right, 'R', '#')]
+    public void Should_RunBetweenChosenColors_When_GradientIsDragged(MouseButtons button, char first, char last)
     {
         // arrange
-        using var driver = new CanvasDriver(".....");
+        using var driver = new CanvasDriver(Enumerable.Repeat(new string('.', 20), 4).ToArray());
         driver.Canvas.SetTool(EditorTool.Gradient);
 
         // act
-        driver.Drag([(0, 0), (4, 0)]);
+        driver.Drag([(0, 0), (19, 0)], button);
 
         // assert
-        Assert.Equal(Rgba.Black, driver.Document.Pixels[0, 0]);
-        Assert.InRange(driver.Document.Pixels[2, 0].R, 127, 128);
-        Assert.Equal(CanvasDriver.Red, driver.Document.Pixels[4, 0]);
+        Assert.All(driver.Picture, row => Assert.Equal((first, last), (row[0], row[^1])));
     }
 
-    /// <summary>Verifies that the right button swaps the colors of a gradient.</summary>
+    /// <summary>Verifies that a gradient mixes dots of its two colors when the palette has nothing in between.</summary>
     [Fact]
-    public void Should_BlendFromSecondaryToPrimary_When_GradientIsDraggedWithRightButton()
+    public void Should_MixDotsOfPaletteColors_When_GradientIsDragged()
     {
         // arrange
-        using var driver = new CanvasDriver(".....");
+        using var driver = new CanvasDriver(Enumerable.Repeat(new string('.', 20), 4).ToArray());
         driver.Canvas.SetTool(EditorTool.Gradient);
+        driver.Canvas.SetPalette(CanvasDriver.CreatePalette(Rgba.Black, CanvasDriver.Red));
 
         // act
-        driver.Drag([(0, 0), (4, 0)], MouseButtons.Right);
+        driver.Drag([(0, 0), (19, 0)]);
 
         // assert
-        Assert.Equal(CanvasDriver.Red, driver.Document.Pixels[0, 0]);
-        Assert.Equal(Rgba.Black, driver.Document.Pixels[4, 0]);
+        string middle = string.Concat(driver.Picture.Select(row => row[8..12]));
+        Assert.InRange(middle.Count(pixel => pixel == 'R'), 6, 10);
+        Assert.DoesNotContain(string.Concat(driver.Picture), pixel => pixel is not ('#' or 'R'));
     }
 
     /// <summary>Verifies that a gradient stays inside the selection.</summary>
@@ -197,5 +202,24 @@ public sealed class FillToolTests
 
         // assert
         Assert.Equal(["##B"], driver.Picture);
+    }
+
+    /// <summary>Verifies that a gradient to transparent mixes solid and transparent dots, without other colors.</summary>
+    [Fact]
+    public void Should_MixSolidAndTransparentDots_When_GradientGoesToTransparent()
+    {
+        // arrange
+        using var driver = new CanvasDriver(Enumerable.Repeat(new string('.', 20), 4).ToArray());
+        driver.Canvas.SetTool(EditorTool.Gradient);
+        driver.Canvas.SetColors(CanvasDriver.Red, Rgba.Transparent);
+
+        // act
+        driver.Drag([(0, 0), (19, 0)]);
+
+        // assert
+        Assert.All(driver.Picture, row => Assert.Equal(('R', '_'), (row[0], row[^1])));
+        string middle = string.Concat(driver.Picture.Select(row => row[8..12]));
+        Assert.InRange(middle.Count(pixel => pixel == '_'), 6, 10);
+        Assert.DoesNotContain(string.Concat(driver.Picture), pixel => pixel is not ('R' or '_'));
     }
 }

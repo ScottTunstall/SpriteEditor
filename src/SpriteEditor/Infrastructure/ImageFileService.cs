@@ -13,9 +13,13 @@ public static class ImageFileService
     public const string OpenFilter =
         "Images|*.png;*.bmp;*.jpg;*.jpeg;*.gif;*.tif;*.tiff|All supported images|*.png;*.bmp;*.jpg;*.jpeg;*.gif;*.tif;*.tiff";
 
+    /// <summary>The most colors an image may use. Sprites need few; true-color pictures belong in a paint program.</summary>
+    public const int MaximumColors = 256;
+
     /// <summary>Loads an image file into a pixel buffer.</summary>
     /// <param name="path">The image file to open.</param>
     /// <returns>The pixels read from the file.</returns>
+    /// <exception cref="InvalidDataException">The image uses more than <see cref="MaximumColors"/> colors.</exception>
     public static PixelBuffer Load(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -23,7 +27,15 @@ public static class ImageFileService
         // Read the pixels directly. Drawing the image premultiplies alpha, which zeroes the RGB of fully
         // transparent pixels and rounds the RGB of partly transparent ones.
         using var bitmap = new Bitmap(stream, useIcm: false);
-        return ToBuffer(bitmap);
+        PixelBuffer pixels = ToBuffer(bitmap);
+        if (pixels.DistinctColors().Skip(MaximumColors).Any())
+        {
+            throw new InvalidDataException(
+                $"{Path.GetFileName(path)} uses more than {MaximumColors} colors, which is the most SpriteEditor can open. " +
+                "Use a paint program for photos and other true-color pictures.");
+        }
+
+        return pixels;
     }
 
     /// <summary>Saves a pixel buffer as an image file.</summary>

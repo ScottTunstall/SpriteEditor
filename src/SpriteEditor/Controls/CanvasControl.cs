@@ -3,6 +3,7 @@ using SpriteEditor.Core.Applications;
 using SpriteEditor.Core.Geometry;
 using SpriteEditor.Core.History;
 using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
 using SpriteEditor.Core.Selection;
 using SpriteEditor.Infrastructure;
 
@@ -27,8 +28,9 @@ public sealed partial class CanvasControl : Control
     private PixelBuffer? _previewBuffer;
     private SelectionMask? _previewSelection;
     private EditorTool _tool = EditorTool.Paintbrush;
-    private Rgba _primaryColor = Rgba.Black;
-    private Rgba _secondaryColor = Rgba.White;
+    private ColorPalette _palette;
+    private Rgba _primaryColor;
+    private Rgba _secondaryColor;
     private double _zoom = 1;
     private double _previousZoom = 1;
     private PointF _pan;
@@ -58,11 +60,16 @@ public sealed partial class CanvasControl : Control
     /// <param name="document">The image to display and edit.</param>
     /// <param name="editor">The commands used to edit the image.</param>
     /// <param name="options">The current tool settings.</param>
-    public CanvasControl(ImageDocument document, DocumentEditor editor, ToolOptions options)
+    /// <param name="palette">The colors available for drawing.</param>
+    public CanvasControl(ImageDocument document, DocumentEditor editor, ToolOptions options, ColorPalette palette)
     {
         _document = document ?? throw new ArgumentNullException(nameof(document));
         _editor = editor ?? throw new ArgumentNullException(nameof(editor));
         Options = options ?? throw new ArgumentNullException(nameof(options));
+        ArgumentNullException.ThrowIfNull(palette);
+        _palette = palette;
+        _primaryColor = palette.GetClosest(Rgba.Black);
+        _secondaryColor = palette.GetClosest(Rgba.White);
         SetStyle(
             ControlStyles.OptimizedDoubleBuffer |
             ControlStyles.ResizeRedraw |
@@ -139,13 +146,21 @@ public sealed partial class CanvasControl : Control
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Sets the colors used by painting tools.</summary>
+    /// <summary>Changes the colors available for drawing. The image itself stays as it is.</summary>
+    /// <param name="palette">The palette to draw with.</param>
+    public void SetPalette(ColorPalette palette)
+    {
+        _palette = palette ?? throw new ArgumentNullException(nameof(palette));
+        SetColors(_primaryColor, _secondaryColor);
+    }
+
+    /// <summary>Sets the colors used by painting tools. Colors missing from the palette become the closest ones in it.</summary>
     /// <param name="primary">The primary drawing color.</param>
     /// <param name="secondary">The secondary drawing color.</param>
     public void SetColors(Rgba primary, Rgba secondary)
     {
-        _primaryColor = primary;
-        _secondaryColor = secondary;
+        _primaryColor = _palette.GetClosest(primary);
+        _secondaryColor = _palette.GetClosest(secondary);
         RefreshText();
     }
 

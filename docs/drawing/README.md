@@ -14,7 +14,7 @@ Pick a tool from the **Tools** window, or press its key. Then click or drag on t
 | ![](../../src/SpriteEditor/Resources/Tools/Paintbrush.png) | **Paintbrush** | B | Like the pencil, but you can make it bigger with **Brush size**. |
 | ![](../../src/SpriteEditor/Resources/Tools/Eraser.png) | **Eraser** | E | Rubs out, leaving the area see-through. |
 | ![](../../src/SpriteEditor/Resources/Tools/PaintBucket.png) | **Paint Bucket** | F | Fills an area of one colour with a new colour. |
-| ![](../../src/SpriteEditor/Resources/Tools/Gradient.png) | **Gradient** | G | Drag to fill with a blend from one colour to the other. |
+| ![](../../src/SpriteEditor/Resources/Tools/Gradient.png) | **Gradient** | G | Drag to fill with a blend from one colour to the other. See [below](#gradient). |
 | ![](../../src/SpriteEditor/Resources/Tools/Line.png) | **Line / Curve** | O | Draws a straight line. Hold **Shift** to keep it at a neat angle. |
 | ![](../../src/SpriteEditor/Resources/Tools/Shapes.png) | **Shapes** | O, then O again | Draws a rectangle or ellipse. Hold **Shift** for a perfect square or circle. |
 | ![](../../src/SpriteEditor/Resources/Tools/ColorPicker.png) | **Color Picker** | K | Picks up a colour from the picture. Left-click sets your main colour, right-click sets your second. |
@@ -30,6 +30,10 @@ When two tools share a key, press it twice quickly to get the second one.
 
 Normally it fills only the area you click, stopping where the colour changes. Untick **Contiguous** in the options bar, or hold **Shift**, to change that colour everywhere.
 
+### Gradient
+
+A gradient only uses colours from your palette. Where there's no colour in between, it mixes dots of the ones you have. This is called dithering. Shades that fit between your two colours are used if your palette has them, which makes the blend smoother.
+
 ### Shapes
 
 In the options bar, choose **Rectangle** or **Ellipse**, and tick **Filled** for a solid shape. Untick it to get an outline instead, and use **Brush size** to make the outline thicker. It gets thicker on the inside, so the shape stays the size you dragged.
@@ -38,6 +42,8 @@ In the options bar, choose **Rectangle** or **Ellipse**, and tick **Filled** for
 
 1. Hold **Ctrl** and click the part you want to copy from.
 2. Let go of Ctrl, then drag where you want the copy to appear.
+
+If the part you're copying has colours that aren't in your palette, the copy uses the closest ones.
 
 ### Recolor
 

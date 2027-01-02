@@ -1,6 +1,7 @@
 using SpriteEditor.Core.Geometry;
 using SpriteEditor.Core.History;
 using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
 using SpriteEditor.Core.Selection;
 
 namespace SpriteEditor.Core.Applications;
@@ -122,11 +123,13 @@ public sealed class DocumentEditor(ImageDocument document)
     /// <param name="end">The point where the second color ends.</param>
     /// <param name="first">The color at the starting point.</param>
     /// <param name="second">The color at the ending point.</param>
+    /// <param name="palette">The colors that may be used.</param>
     public void DrawLinearGradient(
         PixelPoint start,
         PixelPoint end,
         Rgba first,
-        Rgba second)
+        Rgba second,
+        ColorPalette palette)
     {
         Document.Execute(transaction => PixelPainter.DrawLinearGradient(
             transaction.Pixels,
@@ -134,7 +137,8 @@ public sealed class DocumentEditor(ImageDocument document)
             start,
             end,
             first,
-            second));
+            second,
+            palette));
     }
 
     /// <summary>Crops the image to the area covered by the current selection.</summary>

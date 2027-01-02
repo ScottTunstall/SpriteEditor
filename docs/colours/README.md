@@ -14,19 +14,21 @@ You always have two colours ready, shown by the two wide buttons at the top:
 ## Change a colour
 
 - **Use one of the small squares:** left-click to set your main colour, or right-click to set your second.
-- **Mix your own:** click either wide button, choose a colour, and click **OK**.
-- **Copy one from the picture:** choose the **Color Picker** tool (K). Left-click sets your main colour and right-click sets your second.
+- **Mix one:** click either wide button, choose a colour, and click **OK**. You get the closest colour in your palette.
+- **Copy one from the picture:** choose the **Color Picker** tool (K). Left-click sets your main colour and right-click sets your second. If that colour isn't in your palette, you get the closest one.
 
-Each button shows the colour's code, such as `#FF0000` for red. If you also see `A:0`, the colour is fully see-through.
+Each button shows the colour's code, such as `#FF0000` for red. If it says **Transparent**, you'll be drawing see-through pixels, just like the Eraser.
 
 ## Use a palette
 
-A palette is a saved set of colours. Loading one changes the small squares you can pick from. It doesn't change your picture.
+A palette is a set of colours, shown as the small squares. **You can only draw with the colours in your palette**, plus see-through.
 
-- **Load...** opens a palette file (`.gpl`, `.pal` or `.col`). You can also choose a picture, and its colours become the palette.
+Loading a palette changes the colours you can draw with. It doesn't change what's already in your picture.
+
+- **Load...** opens a palette file (`.gpl`, `.pal` or `.col`). You can also choose a picture with up to 256 colours, and its colours become the palette.
 - **Recent** lists the palettes you've used lately.
 - **Save...** saves the current palette as a `.gpl` or `.pal` file.
-- **From image** makes a palette from the colours in the picture you're working on.
+- **From image** makes a palette from the colours in the picture you're working on. Do this after opening a sprite to carry on with its own colours.
 
 ## SpriteEditor remembers your palette
 

@@ -73,7 +73,7 @@ public sealed partial class MainForm : Form
             ImageList = _icons,
             Padding = new Padding(2)
         };
-        _palette = new PalettePanel();
+        _palette = new PalettePanel(CreateDefaultPalette());
         _statusBar = new EditorStatusBar { Dock = DockStyle.Bottom };
         _toolsWindow = new ToolsWindow { Owner = this };
         _paletteWindow = new PaletteWindow(_palette) { Owner = this };
@@ -83,7 +83,6 @@ public sealed partial class MainForm : Form
         Controls.Add(_optionsBar);
         Controls.Add(_toolBar);
 
-        _palette.SetPalette(CreateDefaultPalette());
         AddDocument(document);
         BuildMenus();
         BuildTabMenu();
@@ -196,6 +195,18 @@ public sealed partial class MainForm : Form
         _canvas.Focus();
     }
 
+    // Every tab draws with the palette shown in the Palette window.
+    private void ApplyPalette(ColorPalette palette)
+    {
+        _palette.SetPalette(palette);
+        foreach (DocumentTab tab in GetDocumentTabs())
+        {
+            tab.Canvas.SetPalette(palette);
+        }
+
+        SynchronizeCanvasColors();
+    }
+
     private void SynchronizeCanvasColors()
     {
         foreach (TabPage page in _documentTabs.TabPages)
@@ -217,7 +228,7 @@ public sealed partial class MainForm : Form
             Name = $"document-{++_nextDocumentId}",
             ImageKey = AppIcons.Document
         };
-        var canvas = new CanvasControl(document, editor, _optionsBar.Options) { Dock = DockStyle.Fill };
+        var canvas = new CanvasControl(document, editor, _optionsBar.Options, _palette.Palette) { Dock = DockStyle.Fill };
         var tab = new DocumentTab(page, canvas, editor);
         page.Tag = tab;
         _canvasHost.Controls.Add(canvas);

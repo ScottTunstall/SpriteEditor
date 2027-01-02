@@ -1,6 +1,7 @@
 using SpriteEditor.Core.Applications;
 using SpriteEditor.Core.Geometry;
 using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
 using SpriteEditor.Core.Selection;
 
 namespace SpriteEditor.Core.Tests;
@@ -51,9 +52,10 @@ public sealed class DocumentEditorTests
         // arrange
         var document = new ImageDocument(2, 1, Rgba.White);
         var editor = new DocumentEditor(document);
+        var palette = new ColorPalette("Test", [new PaletteEntry(Rgba.Black, "Black"), new PaletteEntry(Rgba.White, "White")]);
 
         // act
-        editor.DrawLinearGradient(new PixelPoint(0, 0), new PixelPoint(1, 0), Rgba.Black, Rgba.White);
+        editor.DrawLinearGradient(new PixelPoint(0, 0), new PixelPoint(1, 0), Rgba.Black, Rgba.White, palette);
 
         // assert
         Assert.Equal(Rgba.Black, document.Pixels[0, 0]);

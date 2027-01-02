@@ -14,8 +14,11 @@ public sealed class PalettePanel : UserControl
     private readonly Font _colorFont = new("Segoe UI", 8F);
 
     /// <summary>Creates the palette swatches and color controls.</summary>
-    public PalettePanel()
+    /// <param name="palette">The palette to start with.</param>
+    public PalettePanel(ColorPalette palette)
     {
+        ArgumentNullException.ThrowIfNull(palette);
+        Palette = palette;
         Dock = DockStyle.Fill;
         BackColor = SystemColors.Control;
         var root = new TableLayoutPanel
@@ -70,11 +73,12 @@ public sealed class PalettePanel : UserControl
         root.Controls.Add(_swatches, 0, 3);
         Controls.Add(root);
         SetColors(Rgba.Black, Rgba.White);
+        SetPalette(palette);
     }
 
     public Rgba PrimaryColor { get; private set; }
     public Rgba SecondaryColor { get; private set; }
-    public ColorPalette? Palette { get; private set; }
+    public ColorPalette Palette { get; private set; }
 
     /// <summary>Menu opened by the Recent button. The main form fills it with recent palettes.</summary>
     public ContextMenuStrip RecentMenu { get; } = new();
@@ -84,12 +88,13 @@ public sealed class PalettePanel : UserControl
     public event EventHandler? SavePaletteRequested;
     public event EventHandler? CreatePaletteRequested;
 
-    /// <summary>Replaces the swatches with the colors in a palette.</summary>
+    /// <summary>Replaces the swatches, and changes the drawing colors to the closest ones in the new palette.</summary>
     /// <param name="palette">The palette to display.</param>
     public void SetPalette(ColorPalette palette)
     {
         Palette = palette ?? throw new ArgumentNullException(nameof(palette));
         _nameLabel.Text = $"Palette: {palette.Name} ({palette.Entries.Count})";
+        SetColors(PrimaryColor, SecondaryColor);
         _swatches.SuspendLayout();
         try
         {
@@ -156,15 +161,15 @@ public sealed class PalettePanel : UserControl
 
     private void NotifyColorsChanged() => ColorsChanged?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>Sets the primary and secondary drawing colors.</summary>
+    /// <summary>Sets the drawing colors. Colors missing from the palette become the closest ones in it.</summary>
     /// <param name="primary">The color used by the left mouse button.</param>
     /// <param name="secondary">The color used by the right mouse button.</param>
     public void SetColors(Rgba primary, Rgba secondary)
     {
-        PrimaryColor = primary;
-        SecondaryColor = secondary;
-        ShowColor(_primaryButton, primary);
-        ShowColor(_secondaryButton, secondary);
+        PrimaryColor = Palette.GetClosest(primary);
+        SecondaryColor = Palette.GetClosest(secondary);
+        ShowColor(_primaryButton, PrimaryColor);
+        ShowColor(_secondaryButton, SecondaryColor);
     }
 
     private static void ShowColor(Button button, Rgba color)
@@ -174,12 +179,12 @@ public sealed class PalettePanel : UserControl
         button.Text = ToLabel(color);
     }
 
-    // Transparent colors are drawn over the panel, so judge the brightness of the blended result.
+    // The panel shows through a transparent color, so judge the brightness of the panel instead.
     private static DrawingColor GetReadableTextColor(Rgba color)
     {
-        double opacity = color.A / 255.0;
-        double brightness = (color.R * 0.299 + color.G * 0.587 + color.B * 0.114) * opacity +
-                            SystemColors.Control.GetBrightness() * 255 * (1 - opacity);
+        double brightness = color.A == 0
+            ? SystemColors.Control.GetBrightness() * 255
+            : color.R * 0.299 + color.G * 0.587 + color.B * 0.114;
         return brightness < 128 ? DrawingColor.White : DrawingColor.Black;
     }
 
@@ -231,9 +236,7 @@ public sealed class PalettePanel : UserControl
     private static DrawingColor ToDrawingColor(Rgba color) =>
         DrawingColor.FromArgb(color.A, color.R, color.G, color.B);
 
-    // Without the alpha value, a transparent color would read the same as its solid counterpart.
-    private static string ToLabel(Rgba color) =>
-        color.A == byte.MaxValue ? ToHex(color) : $"{ToHex(color)} A:{color.A}";
+    private static string ToLabel(Rgba color) => color.A == 0 ? "Transparent" : ToHex(color);
 
     private static string ToHex(Rgba color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
 
