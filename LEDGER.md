@@ -77,7 +77,7 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - Paint Bucket and a linear Gradient.
 - Paintbrush (hard, fixed size), Eraser, and one-pixel Pencil.
 - Color Picker, Clone Stamp, and Recolor with both sampling modes and tolerance.
-- Line and basic rectangle/ellipse shapes; text entry rasterizes to hard-edged pixels with single-bit text rendering.
+- Line and basic rectangle/ellipse shapes, filled or outlined (brush size sets the outline thickness, growing inwards); text entry rasterizes to hard-edged pixels with single-bit text rendering.
 - Left button uses the primary color and right button uses the secondary color for painting/drawing tools.
 
 ### Status bar and chrome
@@ -123,6 +123,7 @@ src/
     Properties/                # project resources if needed
 tests/
   SpriteEditor.Core.Tests/ # focused domain/application tests
+  SpriteEditor.Tests/      # every tool, driven through the real canvas with mouse and keyboard messages
 docs/
   <section>/README.md        # plain-English user guide, one page per section, linked from README.md
   images/                    # screenshots used by the guide
@@ -165,7 +166,8 @@ The core project has no WinForms dependency. The Windows project contains only p
 - [x] Solution build completed with zero warnings/errors.
 - [x] Roslynator.Analyzers 5.1.1 installed in the core, WinForms, and test projects; analyzer-enabled rebuild and tests passed.
 - [x] Solution-wide warnings-as-errors policy added and verified through restore, rebuild, and tests.
-- [x] Core automated tests completed (72 tests passing).
+- [x] Core automated tests completed (98 tests passing).
+- [x] Tool tests completed for all 19 tools, covering mouse buttons, modifier keys, selections, undo, and Esc (141 tests passing).
 - [x] Windows startup smoke check completed; interactive file/edit smoke testing remains a manual Windows step.
 - [x] Multi-document add/switch/close and floating-tool-icon smoke tests completed with a temporary WinForms harness.
 - [x] Zoom-to-window initial, repeated-fit, and resize measurements passed.

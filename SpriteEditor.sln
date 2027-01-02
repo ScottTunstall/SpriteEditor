@@ -13,6 +13,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpriteEditor.Core.Tests", "tests\SpriteEditor.Core.Tests\SpriteEditor.Core.Tests.csproj", "{F9CC6C74-EEC7-4AE8-91E4-2793F093CE7E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpriteEditor.Tests", "tests\SpriteEditor.Tests\SpriteEditor.Tests.csproj", "{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -59,6 +61,18 @@ Global
 		{F9CC6C74-EEC7-4AE8-91E4-2793F093CE7E}.Release|x64.Build.0 = Release|Any CPU
 		{F9CC6C74-EEC7-4AE8-91E4-2793F093CE7E}.Release|x86.ActiveCfg = Release|Any CPU
 		{F9CC6C74-EEC7-4AE8-91E4-2793F093CE7E}.Release|x86.Build.0 = Release|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Debug|x64.Build.0 = Debug|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Debug|x86.Build.0 = Debug|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Release|x64.ActiveCfg = Release|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Release|x64.Build.0 = Release|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Release|x86.ActiveCfg = Release|Any CPU
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -67,5 +81,6 @@ Global
 		{AA9DDA22-05D8-4920-9C86-4A69B742C3EE} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{D9B576EB-FB0D-488E-BBA3-8B5014DA73AB} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{F9CC6C74-EEC7-4AE8-91E4-2793F093CE7E} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{DA285D32-DAA0-4380-BF7B-BA00E9E6BB53} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
