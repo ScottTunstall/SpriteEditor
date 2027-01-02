@@ -31,7 +31,7 @@ src/
   SpriteEditor/            # net10.0-windows: Windows Forms
     Program.cs                 # composition root
     MainForm*.cs               # layout, menus, shortcuts, and wiring
-    Documents/                 # open images: tabs, files, and palettes
+    Documents/                 # open images: tabs, files, palettes, and remembered views
     Controls/                  # canvas, tool controller, tabs, tools, palette, status bar
     Dialogs/                   # questions and messages, behind IEditorDialogs
     Infrastructure/            # image files, clipboard, printing, settings

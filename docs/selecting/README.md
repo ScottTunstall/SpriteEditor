@@ -17,6 +17,8 @@ Selecting means marking part of a picture so that you only change that part. A s
 
 Press the key quickly to step through the tools.
 
+The Magic Wand normally selects only the area joined to where you click. Untick **Contiguous** in the options bar, or hold **Shift**, to select that colour everywhere. Raise [**Tolerance**](../drawing/README.md#what-does-tolerance-mean) to include similar colours.
+
 - **Ctrl+A** selects everything.
 - **Ctrl+I** swaps the selection, so that everything else is selected instead.
 
@@ -64,7 +66,12 @@ If what you're pasting is too big, you're asked whether to make the picture larg
 
 ## Reuse the shape of a selection
 
-**Edit > Copy Selection Shape** remembers the outline of your selection, not what's inside it. **Edit > Paste Selection Shape** puts that outline back, even in another picture.
+**Edit > Copy Selection Shape** remembers the outline of your selection, not what's inside it. You can then put that outline back, even in another picture. Choose **Edit > Paste Selection Shape**, then one of these:
+
+- **Replace** selects just that shape. Anything you had selected before is no longer selected.
+- **Add** adds the shape to what's already selected.
+- **Subtract** takes the shape away from what's already selected.
+- **Intersect** keeps only the parts that are in both.
 
 ---
 

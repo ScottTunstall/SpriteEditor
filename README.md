@@ -38,12 +38,12 @@ That's it. You've made a sprite.
 ## User guide
 
 1. [Finding your way around](docs/getting-around/README.md): what everything on the screen is for
-2. [Opening, saving and printing](docs/files/README.md): new pictures, tabs, file types and recent files
+2. [Opening, saving and printing](docs/files/README.md): new pictures, tabs, file types, recent files and settings
 3. [Drawing and painting](docs/drawing/README.md): every drawing tool, and how to undo
 4. [Colours and palettes](docs/colours/README.md): choosing colours, and loading and saving sets of them
 5. [Selecting, moving and copying](docs/selecting/README.md): working on just one part of a picture
 6. [Adding text](docs/text/README.md): typing words onto a picture
-7. [Zooming and the preview](docs/zoom-and-preview/README.md): getting closer, and seeing the real size as you draw
+7. [Zooming and the preview](docs/zoom-and-preview/README.md): getting closer, and seeing how your sprite will look in a game
 8. [Resizing, cropping and turning](docs/size-and-rotation/README.md): changing the size or direction of a picture
 9. [Drawing with the number pad](docs/number-pad/README.md): placing single pixels without the mouse
 10. [Keyboard shortcuts](docs/shortcuts/README.md): every shortcut in one place
