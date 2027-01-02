@@ -20,7 +20,9 @@ public sealed class ToolsWindow : Form
     private static readonly Size DefaultClientSize = new(64, 284);
 
     private readonly TableLayoutPanel _grid = new();
-    private readonly ToolTip _toolTip = new();
+
+    // The image normally has the keyboard, and tooltips otherwise only appear in the window that has it.
+    private readonly ToolTip _toolTip = new() { ShowAlways = true };
     private readonly ToolIconSet _icons = new();
     private readonly Dictionary<EditorTool, Button> _buttons = new();
     private bool _placed;

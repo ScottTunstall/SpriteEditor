@@ -7,6 +7,9 @@ namespace SpriteEditor.Controls;
 public sealed partial class ToolOptionsBar : ToolStrip
 {
     private readonly ToolOptions _options = new();
+
+    // Otherwise it would not appear while the Tools or Palette window has the keyboard.
+    private readonly ToolTip _toolTip = new() { ShowAlways = true };
     private readonly ToolStripLabel _brushLabel;
     private readonly ToolStripControlHost _brushHost;
     private readonly ToolStripLabel _toleranceLabel;
@@ -114,7 +117,29 @@ public sealed partial class ToolOptionsBar : ToolStrip
             _recolorLabel, _recolorHost
         );
         AddTextItems();
+        DescribeItems();
         SetTool(EditorTool.Paintbrush);
+    }
+
+    private void DescribeItems()
+    {
+        _toolTip.Describe(_brushHost, "How wide the brush is, in pixels.", _brushLabel);
+        _toolTip.Describe(
+            _toleranceHost,
+            "How different a color can be and still match. 0 matches only the exact color.",
+            _toleranceLabel);
+        _toolTip.Describe(_shapeHost, "The shape to draw.", _shapeLabel);
+        _toolTip.Describe(
+            _filledHost,
+            "Ticked: draw a solid shape.\nUnticked: draw only its outline.",
+            _filledLabel);
+        _toolTip.Describe(
+            _contiguousHost,
+            "Ticked: only the connected area you click.\nUnticked, or with Shift held: that color everywhere in the image.");
+        _toolTip.Describe(
+            _recolorHost,
+            "Sampling once: replace the color you click.\nSampling secondary color: always replace your secondary color.",
+            _recolorLabel);
     }
 
     private void NotifyOptionsChanged() => OptionsChanged?.Invoke(this, EventArgs.Empty);

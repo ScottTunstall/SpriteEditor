@@ -11,6 +11,8 @@
 - **Picture area**: where you draw. The numbers along the edges count pixels, which are the small squares a picture is made of.
 - **Bottom bar**: a tip about the current tool, the size of your picture, where the pointer is, and the zoom.
 
+**Not sure what something does?** Hold the mouse over any button, box or setting in these bars to see a short explanation.
+
 A grey and white checked pattern means that part of the picture is see-through (transparent).
 
 ## The Tools and Palette windows

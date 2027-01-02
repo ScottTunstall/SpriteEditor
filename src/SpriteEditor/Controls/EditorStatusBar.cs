@@ -15,9 +15,13 @@ public sealed class EditorStatusBar : StatusStrip
 {
     private readonly ToolStripStatusLabel _help = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
     private readonly ToolStripProgressBar _progress = new() { Width = 100, Visible = false };
-    private readonly ToolStripStatusLabel _imageSize = new();
-    private readonly ToolStripStatusLabel _cursor = new() { Text = "—, —" };
-    private readonly ToolStripStatusLabel _units = new() { Text = "px" };
+    private readonly ToolStripStatusLabel _imageSize = new() { ToolTipText = "The size of the image" };
+    private readonly ToolStripStatusLabel _cursor = new()
+    {
+        Text = "—, —",
+        ToolTipText = "The pixel under the pointer: across, then down"
+    };
+    private readonly ToolStripStatusLabel _units = new() { Text = "px", ToolTipText = "Positions are in pixels" };
     private readonly ToolStripTextBox _zoomText = new() { Width = 55 };
     private readonly ToolStripButton _zoomToggle = new()
     {
@@ -33,12 +37,17 @@ public sealed class EditorStatusBar : StatusStrip
         Height = 22,
         TickStyle = TickStyle.None
     };
+
+    // Otherwise it would not appear while the Tools or Palette window has the keyboard.
+    private readonly ToolTip _toolTip = new() { ShowAlways = true };
     private bool _updating;
 
     /// <summary>Creates the editor status bar.</summary>
     public EditorStatusBar()
     {
         GripStyle = ToolStripGripStyle.Visible;
+        // Unlike other toolbars, status bars show no tooltips unless asked to.
+        ShowItemToolTips = true;
         _help.Text = "Ready";
         _imageSize.Text = "0 × 0 px";
         _zoomText.Text = "100%";
@@ -54,9 +63,20 @@ public sealed class EditorStatusBar : StatusStrip
             _zoomToggle,
             zoomSliderHost
         );
+        _toolTip.Describe(_zoomText, "Type a zoom percentage and press Enter.");
+        _toolTip.Describe(zoomSliderHost, "Drag to zoom in or out.");
         _zoomText.TextBox.KeyDown += OnZoomTextKeyDown;
         _zoomToggle.Click += OnZoomToggleClick;
         _zoomSlider.ValueChanged += OnZoomSliderValueChanged;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            _toolTip.Dispose();
+        }
     }
 
     /// <summary>Handles Enter in the zoom text box and requests the entered magnification.</summary>
@@ -108,8 +128,12 @@ public sealed class EditorStatusBar : StatusStrip
     private double CurrentZoom { get; set; } = 1;
 
     /// <summary>Shows help or status text for the active tool.</summary>
-    /// <param name="text">The text to display.</param>
-    public void SetToolStatus(string text) => _help.Text = text;
+    /// <param name="text">The text to display. The tooltip has all of it, even when the bar is too narrow.</param>
+    public void SetToolStatus(string text)
+    {
+        _help.Text = text;
+        _help.ToolTipText = text;
+    }
 
     /// <summary>Shows the image dimensions.</summary>
     /// <param name="width">The image width in pixels.</param>

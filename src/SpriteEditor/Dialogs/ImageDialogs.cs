@@ -1,3 +1,4 @@
+using SpriteEditor.Controls;
 using SpriteEditor.Core.Imaging;
 
 namespace SpriteEditor.Dialogs;
@@ -101,6 +102,7 @@ public sealed class ResizeDialog : Form
     private readonly NumericUpDown _width = new();
     private readonly NumericUpDown _height = new();
     private readonly CheckBox _maintainAspect = new();
+    private readonly ToolTip _toolTip = new();
     private readonly int _originalWidth;
     private readonly int _originalHeight;
     private bool _updating;
@@ -120,6 +122,10 @@ public sealed class ResizeDialog : Form
         ConfigureDimension(_height, currentHeight);
         _maintainAspect.Text = "Maintain aspect ratio";
         _maintainAspect.Checked = true;
+        _maintainAspect.AutoSize = true;
+        _toolTip.Describe(
+            _maintainAspect,
+            "Ticked: changing the width or height changes the other to match, so the image is not stretched.");
         _width.ValueChanged += (_, _) => UpdateOtherDimension(widthChanged: true);
         _height.ValueChanged += (_, _) => UpdateOtherDimension(widthChanged: false);
         var layout = CreateLayout(4);
@@ -137,6 +143,16 @@ public sealed class ResizeDialog : Form
 
     public int ImageWidth => (int)_width.Value;
     public int ImageHeight => (int)_height.Value;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _toolTip.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
 
     private void UpdateOtherDimension(bool widthChanged)
     {

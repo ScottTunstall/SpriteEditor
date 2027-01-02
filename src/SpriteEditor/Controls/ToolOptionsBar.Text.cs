@@ -21,6 +21,7 @@ public sealed partial class ToolOptionsBar
         base.Dispose(disposing);
         if (disposing)
         {
+            _toolTip.Dispose();
             _styleFonts.ForEach(font => font.Dispose());
             _styleFonts.Clear();
         }
@@ -28,11 +29,16 @@ public sealed partial class ToolOptionsBar
 
     private void AddTextItems()
     {
+        var fontLabel = new ToolStripLabel("Font");
+        var fontHost = new ToolStripControlHost(CreateFontPicker());
+        var sizeHost = new ToolStripControlHost(CreateSizeBox());
+        _toolTip.Describe(fontHost, "The font for your text.", fontLabel);
+        _toolTip.Describe(sizeHost, "The height of the letters in pixels, from 1 to 256.");
         _textItems.AddRange(
         [
-            new ToolStripLabel("Font"),
-            new ToolStripControlHost(CreateFontPicker()),
-            new ToolStripControlHost(CreateSizeBox()),
+            fontLabel,
+            fontHost,
+            sizeHost,
             new ToolStripSeparator(),
             StyleButton("B", "Bold", FontStyle.Bold),
             StyleButton("I", "Italic", FontStyle.Italic),
@@ -44,6 +50,9 @@ public sealed partial class ToolOptionsBar
             AlignmentButton("Right", HorizontalAlignment.Right),
             new ToolStripSeparator(),
             new ToolStripButton("\u2713 Finish", null, (_, _) => FinishTextRequested?.Invoke(this, EventArgs.Empty))
+            {
+                ToolTipText = "Add the text to the image (Esc)"
+            }
         ]);
         Items.AddRange(_textItems.ToArray());
     }

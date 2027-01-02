@@ -81,6 +81,7 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - Tools and Palette window buttons at the right of the menu row, highlighted while the window is visible; Ctrl+Shift+click resets position and size.
 - Main-window document tab strip on the menu row, to the right of the menu, with independent per-document canvases and a paint.net-inspired icon toolbar/menu/tab icon set.
 - Compact floating Tools window uses a tightly spaced two-column reference icon palette with hover tooltips (name, shortcut, and help), including the Zoom magnifying-glass icon.
+- Every item on the icon, options, preview, and status bars has a tooltip, as does every check box in the app's own dialogs. Icon bar tooltips include the shortcut.
 
 ## Possible later features
 

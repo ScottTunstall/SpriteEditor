@@ -13,7 +13,9 @@ public sealed class WindowToggleButton : Button
 
     private readonly Form _window;
     private readonly Bitmap _icon;
-    private readonly ToolTip _toolTip = new();
+
+    // Otherwise it would not appear while the Tools or Palette window has the keyboard.
+    private readonly ToolTip _toolTip = new() { ShowAlways = true };
     private bool _hovered;
 
     /// <summary>Creates a button that shows or hides a window.</summary>

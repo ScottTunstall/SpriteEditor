@@ -1,3 +1,4 @@
+using SpriteEditor.Controls;
 using SpriteEditor.Core.Palettes;
 
 namespace SpriteEditor.Dialogs;
@@ -15,6 +16,7 @@ public sealed class SettingsDialog : Form
     private readonly EditorSettings _current;
     private readonly CheckBox _hideMismatchWarning = new();
     private readonly CheckedListBox _settledPalettes = new();
+    private readonly ToolTip _toolTip = new();
 
     /// <summary>Creates the settings dialog.</summary>
     /// <param name="current">The settings as they are now.</param>
@@ -35,6 +37,9 @@ public sealed class SettingsDialog : Form
         _hideMismatchWarning.Text = "&Don't warn me when a palette is incompatible with the sprite";
         _hideMismatchWarning.Checked = !current.WarnAboutPaletteMismatch;
         _hideMismatchWarning.AutoSize = true;
+        _toolTip.Describe(
+            _hideMismatchWarning,
+            "Untick to be warned when you load a palette that lacks some of the sprite's colors.");
         ConfigureSettledPalettes();
 
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(10) };
@@ -64,12 +69,23 @@ public sealed class SettingsDialog : Form
             _current.SettledPalettes.Where(pair => kept.Contains(pair.Key)).ToDictionary());
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _toolTip.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private void ConfigureSettledPalettes()
     {
         _settledPalettes.Dock = DockStyle.Fill;
         _settledPalettes.CheckOnClick = true;
         _settledPalettes.HorizontalScrollbar = true;
         _settledPalettes.IntegralHeight = false;
+        _toolTip.Describe(_settledPalettes, "Untick a sprite to be asked about its palette the next time you open it.");
         foreach ((string sprite, SpritePalette palette) in _current.SettledPalettes)
         {
             _settledPalettes.Items.Add(new SettledItem(sprite, palette), isChecked: true);
