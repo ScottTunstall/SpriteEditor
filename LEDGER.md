@@ -123,6 +123,9 @@ src/
     Properties/                # project resources if needed
 tests/
   SpriteEditor.Core.Tests/ # focused domain/application tests
+docs/
+  <section>/README.md        # plain-English user guide, one page per section, linked from README.md
+  images/                    # screenshots used by the guide
 setup/
   SpriteEditor.iss         # Windows Inno Setup installer
   Build-Setup.ps1          # Windows-only Release build and ISCC invocation
