@@ -53,10 +53,11 @@ Choose **File > Print** (Ctrl+P). The picture is enlarged or shrunk to fit the p
 
 ## Settings
 
-If you told SpriteEditor not to show a message again, choose **File > Settings** to change your mind. Untick a box to see that message again, then click **OK**.
+If you told SpriteEditor not to show a message again, choose **File > Settings** to change your mind. Change what you need, then click **OK**.
 
-- **Don't warn me when a palette is incompatible with the sprite** is the warning you get when you load a palette that doesn't have all the colours in your picture.
-- **Don't ask about the palette when I open these sprites** lists the pictures that always or never load [the palette they were last used with](../colours/README.md#spriteeditor-remembers-your-palette). If a line is too long to read, drag the edge of the window to make it bigger.
+- **Don't warn me when a palette is incompatible with the sprite** turns off the warning you get when you load a palette that doesn't have all the colours in your picture.
+- **When I change a palette color that the sprite uses** decides what happens to your picture when you [change a colour in the palette](../colours/README.md#change-a-colour-in-the-palette). It can ask you, always change the picture to match, or never change it.
+- **Don't ask about the palette when I open these sprites** lists the pictures that always or never load [the palette they were last used with](../colours/README.md#spriteeditor-remembers-your-palette). Untick one to be asked again. If a line is too long to read, drag the edge of the window to make it bigger.
 
 ---
 

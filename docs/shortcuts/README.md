@@ -52,7 +52,7 @@ For keys with more than one tool, press again within a second to get the next on
 | Ctrl+Alt+Shift+C | Copy the shape of the selection |
 | Ctrl+Alt+Shift+V | Paste the shape of the selection |
 
-If nothing is selected, Delete does nothing, but Backspace fills the whole picture.
+If nothing is selected, Delete and Backspace do nothing. To fill the whole picture, press Ctrl+A first.
 
 ## Viewing
 

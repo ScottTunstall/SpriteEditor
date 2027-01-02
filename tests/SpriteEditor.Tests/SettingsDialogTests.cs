@@ -1,5 +1,6 @@
 using SpriteEditor.Core.Palettes;
 using SpriteEditor.Dialogs;
+using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor.Tests;
 
@@ -59,8 +60,32 @@ public sealed class SettingsDialogTests
         Assert.Equal([Enemy], settings.SettledPalettes.Keys);
     }
 
-    private static SettingsDialog CreateDialog() => new(new EditorSettings(
+    /// <summary>Verifies that the remap choice is shown, and that another one can be chosen.</summary>
+    /// <param name="current">The choice made before.</param>
+    /// <param name="text">How it should be shown.</param>
+    [Theory]
+    [InlineData(RemapChoice.Ask, "Ask whether to remap the sprite")]
+    [InlineData(RemapChoice.Always, "Always remap the sprite")]
+    [InlineData(RemapChoice.Never, "Never remap the sprite")]
+    public void Should_ShowAndReturnRemapChoice_When_SettingsAreRead(RemapChoice current, string text)
+    {
+        // arrange
+        using SettingsDialog dialog = CreateDialog(current);
+        ComboBox box = GetAll(dialog).OfType<ComboBox>().Single();
+        string shown = box.Text;
+        RemapChoice unchanged = dialog.GetSettings().Remap;
+
+        // act
+        box.SelectedItem = "Always remap the sprite";
+
+        // assert
+        Assert.Equal((text, current), (shown, unchanged));
+        Assert.Equal(RemapChoice.Always, dialog.GetSettings().Remap);
+    }
+
+    private static SettingsDialog CreateDialog(RemapChoice remap = RemapChoice.Ask) => new(new EditorSettings(
         WarnAboutPaletteMismatch: false,
+        remap,
         new Dictionary<string, SpritePalette>
         {
             [Hero] = new(@"C:\Palettes\warm.gpl", PaletteLoadChoice.Always),

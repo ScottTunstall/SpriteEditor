@@ -53,6 +53,24 @@ public sealed class PalettePanelTests
         Assert.Equal(["#C80000", "#C80000"], FindButtons(panel).Select(button => button.Text).Take(2));
     }
 
+    /// <summary>Verifies that only colors that can be drawn with are offered, each of them once.</summary>
+    [Fact]
+    public void Should_OfferOnlyPaletteColorsAndTransparent_When_ColorMenuIsFilled()
+    {
+        // arrange
+        using var menu = new PaletteColorMenu();
+        menu.Fill(CanvasDriver.CreatePalette(Rgba.White), Rgba.White);
+
+        // act
+        menu.Fill(
+            CanvasDriver.CreatePalette(CanvasDriver.Red, Rgba.Black, CanvasDriver.Red, Rgba.Transparent),
+            Rgba.Black);
+
+        // assert
+        Control panel = ((ToolStripControlHost)Assert.Single(menu.Items.Cast<ToolStripItem>())).Control;
+        Assert.Equal(["#FF0000", "#000000", "Transparent"], FindButtons(panel).Select(button => button.AccessibleName));
+    }
+
     private static IEnumerable<Button> FindButtons(Control parent) => parent.Controls.Cast<Control>()
         .SelectMany(child => child is Button button ? [button] : FindButtons(child));
 }

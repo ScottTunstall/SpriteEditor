@@ -12,6 +12,7 @@ public sealed class DocumentTransaction : IDisposable
     private readonly ImageDocument _document;
     private PixelBuffer? _edited;
     private SelectionMask? _selection;
+    private PaletteSwap? _paletteSwap;
     private bool _completed;
 
     internal DocumentTransaction(ImageDocument document)
@@ -68,12 +69,23 @@ public sealed class DocumentTransaction : IDisposable
         _edited = pixels.Clone();
     }
 
+    /// <summary>
+    /// Makes a change of palette part of this action. The image does not use its palette itself, so it only says when
+    /// the change has to be undone or redone.
+    /// </summary>
+    /// <param name="swap">The change, which the caller has made or is about to make.</param>
+    public void IncludePaletteSwap(PaletteSwap swap)
+    {
+        EnsureActive();
+        _paletteSwap = swap;
+    }
+
     /// <summary>Saves the changes as one undoable action.</summary>
     public void Commit()
     {
         EnsureActive();
         _completed = true;
-        _document.CommitTransaction(CurrentPixels, _selection);
+        _document.CommitTransaction(new DocumentSnapshot(CurrentPixels, _selection) { PaletteSwap = _paletteSwap });
     }
 
     /// <summary>Discards the changes made during the transaction.</summary>

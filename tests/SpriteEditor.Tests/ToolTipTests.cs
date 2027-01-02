@@ -3,6 +3,7 @@ using SpriteEditor.Core.Applications;
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
 using SpriteEditor.Dialogs;
+using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor.Tests;
 
@@ -44,7 +45,7 @@ public sealed class ToolTipTests : IDisposable
     {
         // arrange
         using var resize = new ResizeDialog(8, 8);
-        using var settings = new SettingsDialog(new EditorSettings(true, new Dictionary<string, SpritePalette>()));
+        using var settings = new SettingsDialog(new EditorSettings(true, RemapChoice.Ask, new Dictionary<string, SpritePalette>()));
 
         // act
         Control[] boxes = new Control[] { resize, settings }

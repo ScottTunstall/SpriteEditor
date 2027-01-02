@@ -164,6 +164,11 @@ public sealed partial class MainForm : Form
             ActiveCanvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
             FocusCanvas();
         };
+        _palette.ColorEditRequested += (_, args) =>
+        {
+            Palettes.EditColor(args.Index);
+            FocusCanvas();
+        };
         _palette.LoadPaletteRequested += (_, _) => Palettes.Load();
         _palette.SavePaletteRequested += (_, _) => Palettes.Save();
         _palette.CreatePaletteRequested += (_, _) => Palettes.CreateFromImage();
@@ -460,11 +465,20 @@ public sealed partial class MainForm : Form
         return true;
     }
 
+    // Does nothing without a selection, because that would fill the whole image.
+    private void FillSelected()
+    {
+        if (ActiveCanvas.Document.Selection is not null)
+        {
+            RunUiAction(() => ActiveEditor.FillSelection(ActiveCanvas.PrimaryColor));
+        }
+    }
+
     private bool HandleEditShortcut(Keys keyData)
     {
         if (keyData == Keys.Back)
         {
-            RunUiAction(() => ActiveEditor.FillSelection(ActiveCanvas.PrimaryColor));
+            FillSelected();
             return true;
         }
 

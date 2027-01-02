@@ -1,3 +1,4 @@
+using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
 using SpriteEditor.Infrastructure;
 
@@ -89,6 +90,23 @@ public sealed class EditorDialogs(IWin32Window owner) : IEditorDialogs
 
     /// <inheritdoc/>
     public PaletteMismatchAnswer AskToUseMismatchedPalette() => PaletteMismatchPrompt.Show(owner);
+
+    /// <inheritdoc/>
+    public Rgba? ChooseColor(Rgba current)
+    {
+        using var dialog = new ColorDialog
+        {
+            AnyColor = true,
+            FullOpen = true,
+            Color = Color.FromArgb(current.R, current.G, current.B)
+        };
+        return dialog.ShowDialog(owner) == DialogResult.OK
+            ? new Rgba(dialog.Color.R, dialog.Color.G, dialog.Color.B, 255)
+            : null;
+    }
+
+    /// <inheritdoc/>
+    public RemapAnswer AskToRemapSprite() => RemapPrompt.Show(owner);
 
     /// <inheritdoc/>
     public EditorSettings? EditSettings(EditorSettings current)

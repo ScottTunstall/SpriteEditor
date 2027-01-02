@@ -1,3 +1,4 @@
+using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
 
 namespace SpriteEditor.Dialogs;
@@ -59,6 +60,15 @@ public interface IEditorDialogs
     /// <summary>Warns that a palette lacks some of the sprite's colors, and asks whether to use it anyway.</summary>
     /// <returns>The answer.</returns>
     PaletteMismatchAnswer AskToUseMismatchedPalette();
+
+    /// <summary>Asks for any color, to replace one in the palette.</summary>
+    /// <param name="current">The color being replaced.</param>
+    /// <returns>A solid color, or null if the user cancels.</returns>
+    Rgba? ChooseColor(Rgba current);
+
+    /// <summary>Asks whether to change the sprite's colors to ones in its changed palette.</summary>
+    /// <returns>The answer.</returns>
+    RemapAnswer AskToRemapSprite();
 
     /// <summary>Lets the user look at the settings and change them.</summary>
     /// <param name="current">The settings as they are now.</param>

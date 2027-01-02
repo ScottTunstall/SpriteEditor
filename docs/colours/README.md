@@ -11,13 +11,23 @@ You always have two colours ready, shown by the two wide buttons at the top:
 - The **top** button is your **main** colour, used by the left mouse button.
 - The **bottom** button is your **second** colour, used by the right mouse button.
 
-## Change a colour
+## Choose a colour
 
 - **Use one of the small squares:** left-click to set your main colour, or right-click to set your second.
-- **Mix one:** click either wide button, choose a colour, and click **OK**. You get the closest colour in your palette.
+- **Use a wide button:** click it, then click a colour in the list that opens. It shows the colours in your palette, plus **Transparent**. The one you're using has a thick border.
 - **Copy one from the picture:** choose the **Color Picker** tool (K). Left-click sets your main colour and right-click sets your second. If that colour isn't in your palette, you get the closest one.
 
 Each button shows the colour's code, such as `#FF0000` for red. If it says **Transparent**, you'll be drawing see-through pixels, just like the Eraser.
+
+## Change a colour in the palette
+
+**Double-click** one of the small squares, choose any colour you like, and click **OK**. The new colour takes that square's place. If you were drawing with the old colour, you'll now be drawing with the new one.
+
+If your picture uses the old colour, you're asked "Do you want to remap the sprite to match the palette?"
+
+- **Yes** changes the old colour to the new one everywhere in the picture. Any other colours that aren't in the palette change to the closest match. **Ctrl+Z** undoes the picture and the palette together.
+- **No** leaves the picture as it is and only changes the palette.
+- Tick **Don't ask me again** to get the same answer every time. You can change that in [Settings](../files/README.md#settings).
 
 ## Use a palette
 
@@ -44,7 +54,7 @@ When you load a palette while working on a picture, SpriteEditor remembers the t
 - **No** doesn't load it. The picture is opened as if it had no remembered palette.
 - **Don't ask again** makes your Yes or No permanent for this picture.
 
-If you change the palette with **From image**, or by merging or extending it when you paste, it no longer matches the file, so SpriteEditor stops remembering that file. Use **Save...** to keep the new palette.
+If you change the palette with **From image**, by changing one of its colours, or by merging or extending it when you paste, it no longer matches the file, so SpriteEditor stops remembering that file. Use **Save...** to keep the new palette.
 
 **Changed your mind?** Load any palette while that picture is open and it starts asking again. Or choose **File > Settings** and untick the picture.
 

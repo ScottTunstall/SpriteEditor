@@ -28,9 +28,24 @@ public sealed class PreferencesStore
         }
     }
 
+    /// <summary>Whether to remap a sprite when a palette color it uses is changed. Changes are saved at once.</summary>
+    public RemapChoice Remap
+    {
+        get => _preferences.Remap;
+        set
+        {
+            if (Remap != value)
+            {
+                _preferences.Remap = value;
+                SettingsFile.Save(_path, _preferences);
+            }
+        }
+    }
+
     // Everything here is off until the user asks for it, so that a missing file means the usual behavior.
     private sealed class Preferences
     {
         public bool HidePaletteMismatchWarning { get; set; }
+        public RemapChoice Remap { get; set; }
     }
 }

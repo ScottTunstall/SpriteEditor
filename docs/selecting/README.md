@@ -58,9 +58,9 @@ If what you're pasting is too big, you're asked whether to make the picture larg
 ## Rub out or fill
 
 - **Delete** rubs out the selected area, leaving it see-through, and clears the selection. It does nothing if nothing is selected. **Del** on the number pad does the same, unless you're [drawing with the number pad](../number-pad/README.md).
-- **Backspace** fills it with your main colour.
+- **Backspace** fills it with your main colour. It also does nothing if nothing is selected.
 
-> **Take care:** if nothing is selected, Backspace and Cut affect the **whole picture**. Press **Ctrl+Z** if you do this by accident.
+> **Take care:** if nothing is selected, Cut takes the **whole picture**. Press **Ctrl+Z** if you do this by accident.
 
 ## Reuse the shape of a selection
 

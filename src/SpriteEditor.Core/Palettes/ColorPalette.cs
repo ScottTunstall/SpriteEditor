@@ -45,6 +45,17 @@ public sealed class ColorPalette
             ? Rgba.Transparent
             : _solidColors.MinBy(candidate => candidate.GetSquaredDistance(color));
 
+    /// <summary>Copies the palette with one color changed.</summary>
+    /// <param name="index">The position of the color to change.</param>
+    /// <param name="color">The new color.</param>
+    /// <returns>The changed palette. The other colors keep their places.</returns>
+    public ColorPalette WithColor(int index, Rgba color)
+    {
+        PaletteEntry[] entries = Entries.ToArray();
+        entries[index] = new PaletteEntry(color, $"#{color.R:X2}{color.G:X2}{color.B:X2}");
+        return new ColorPalette(Name, entries);
+    }
+
     /// <summary>Checks whether an image could have been drawn with this palette.</summary>
     /// <param name="pixels">The image to check.</param>
     /// <returns>true when every color is in the palette or transparent.</returns>
@@ -75,6 +86,23 @@ public sealed class ColorPalette
         HasAllColors(pixels) || pixels.DistinctColors().Skip(MaximumColors).Any()
             ? this
             : PaletteReader.FromPixels(pixels);
+
+    /// <summary>Copies an image, changing its colors to ones in this palette, in which one color has just been replaced.</summary>
+    /// <param name="pixels">The image to copy.</param>
+    /// <param name="replaced">The color that was replaced.</param>
+    /// <param name="replacement">The color that took its place.</param>
+    /// <returns>A new image. The replaced color becomes its replacement, and others that are missing the closest one.</returns>
+    public PixelBuffer Apply(IReadOnlyPixelBuffer pixels, Rgba replaced, Rgba replacement)
+    {
+        ArgumentNullException.ThrowIfNull(pixels);
+        PixelBuffer recolored = pixels.Clone();
+        if (!_availableColors.Contains(replaced))
+        {
+            PixelPainter.Recolor(recolored, null, replaced, replacement, tolerance: 0);
+        }
+
+        return Apply(recolored);
+    }
 
     /// <summary>Copies an image, changing each color to the closest one in the palette.</summary>
     /// <param name="pixels">The image to copy.</param>

@@ -1,3 +1,4 @@
+using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
 using SpriteEditor.Dialogs;
 
@@ -16,6 +17,11 @@ internal sealed class FakeDialogs : IEditorDialogs
     public bool Reload { get; set; }
     public bool EnlargeCanvas { get; set; }
     public PaletteMismatchAnswer UseMismatchedPalette { get; set; } = new(false, true);
+
+    public RemapAnswer RemapSprite { get; set; } = new(false, true);
+
+    /// <summary>The color chosen to replace one in the palette, or null to cancel.</summary>
+    public Rgba? NewColor { get; set; }
 
     /// <summary>Makes the changes in the Settings window. Without it, the user cancels.</summary>
     public Func<EditorSettings, EditorSettings>? ChangeSettings { get; set; }
@@ -53,6 +59,12 @@ internal sealed class FakeDialogs : IEditorDialogs
 
     /// <inheritdoc/>
     public PaletteMismatchAnswer AskToUseMismatchedPalette() => Answer("use mismatched palette?", UseMismatchedPalette);
+
+    /// <inheritdoc/>
+    public Rgba? ChooseColor(Rgba current) => Answer("color?", NewColor);
+
+    /// <inheritdoc/>
+    public RemapAnswer AskToRemapSprite() => Answer("remap?", RemapSprite);
 
     /// <inheritdoc/>
     public EditorSettings? EditSettings(EditorSettings current) => Answer("settings", ChangeSettings?.Invoke(current));

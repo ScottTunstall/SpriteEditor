@@ -497,6 +497,135 @@ public sealed class MainFormTests : IDisposable
         Assert.Equal(cancel ? [] : ["load palette for a.png?"], _dialogs.Asked);
     }
 
+    /// <summary>Verifies that a changed palette color is drawn with from then on, and leaves the image as it was.</summary>
+    [Fact]
+    public void Should_ReplaceColorAndKeepImage_When_PaletteColorIsEdited()
+    {
+        // arrange
+        string sprite = CreateImage("a.png", Red);
+        _form.Files.Open(sprite);
+        _form.Palettes.Load(CreatePalette("two.gpl", Red, Blue));
+        Active.Canvas.SetColors(Red, Blue);
+        _dialogs.NewColor = Olive;
+
+        // act
+        _form.Palettes.EditColor(0);
+
+        // assert
+        Assert.Equal([Olive, Blue], FindPalettePanel().Palette.Entries.Select(entry => entry.Color));
+        Assert.Equal((Olive, Blue), (Active.Canvas.PrimaryColor, Active.Canvas.SecondaryColor));
+        Assert.Equal((Olive, Blue), (FindPalettePanel().PrimaryColor, FindPalettePanel().SecondaryColor));
+        Assert.Equal(Red, Active.Document.Pixels[0, 0]);
+        Assert.Null(Active.Palette);
+    }
+
+    /// <summary>Verifies that remapping changes the sprite, and that undo and redo take the palette with it.</summary>
+    [Fact]
+    public void Should_UndoPaletteWithSprite_When_SpriteIsRemapped()
+    {
+        // arrange
+        _form.Files.Open(CreateImage("a.png", Red));
+        string file = CreatePalette("two.gpl", Red, Blue);
+        _form.Palettes.Load(file);
+        Active.Canvas.SetColors(Red, Blue);
+        _dialogs.NewColor = Olive;
+        _dialogs.RemapSprite = new RemapAnswer(true, AskAgain: true);
+
+        // act
+        _form.Palettes.EditColor(0);
+        (Rgba, Rgba, Rgba) edited = Describe();
+        bool linked = Active.Palette is not null;
+        Active.Document.Undo();
+        (Rgba, Rgba, Rgba) undone = Describe();
+        string? restoredFile = Active.Palette?.Path;
+        Active.Document.Redo();
+
+        // assert
+        Assert.Equal((Olive, Olive, Olive), edited);
+        Assert.False(linked);
+        Assert.Equal((Red, Red, Red), undone);
+        Assert.Equal(file, restoredFile);
+        Assert.Equal((Olive, Olive, Olive), Describe());
+        Assert.Null(Active.Palette);
+
+        (Rgba, Rgba, Rgba) Describe() =>
+            (Active.Document.Pixels[0, 0], FindPalettePanel().Palette.Entries[0].Color, FindPalettePanel().PrimaryColor);
+    }
+
+    /// <summary>Verifies that "Don't ask me again" repeats the answer, until the settings say otherwise.</summary>
+    /// <param name="remap">The answer given.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_RepeatAnswerUntilSettingsChange_When_RemapQuestionIsTurnedOff(bool remap)
+    {
+        // arrange
+        _form.Files.Open(CreateImage("a.png", Red));
+        _form.Palettes.Load(CreatePalette("two.gpl", Red, Blue));
+        _dialogs.Asked.Clear();
+        _dialogs.RemapSprite = new RemapAnswer(remap, AskAgain: false);
+        RemapChoice? shown = null;
+        _dialogs.ChangeSettings = settings =>
+        {
+            shown = settings.Remap;
+            return settings with { Remap = RemapChoice.Ask };
+        };
+
+        // act
+        _dialogs.NewColor = Olive;
+        _form.Palettes.EditColor(0);
+        _dialogs.NewColor = Rgba.Black;
+        _form.Palettes.EditColor(0);
+        Rgba pixel = Active.Document.Pixels[0, 0];
+        _form.Palettes.EditSettings();
+        _dialogs.NewColor = Olive;
+        _form.Palettes.EditColor(0);
+
+        // assert
+        Assert.Equal(remap ? Rgba.Black : Red, pixel);
+        Assert.Equal(remap ? RemapChoice.Always : RemapChoice.Never, shown);
+        Assert.Equal(["color?", "remap?", "color?", "settings", "color?", "remap?"], _dialogs.Asked);
+    }
+
+    /// <summary>Verifies that there is no question when the sprite does not use the color being changed.</summary>
+    [Fact]
+    public void Should_NotAskToRemap_When_SpriteLacksChangedColor()
+    {
+        // arrange
+        _form.Files.Open(CreateImage("a.png", Red));
+        _form.Palettes.Load(CreatePalette("two.gpl", Red, Blue));
+        _dialogs.Asked.Clear();
+        _dialogs.NewColor = Olive;
+
+        // act
+        _form.Palettes.EditColor(1);
+
+        // assert
+        Assert.Equal(["color?"], _dialogs.Asked);
+        Assert.Equal(Red, Active.Document.Pixels[0, 0]);
+    }
+
+    /// <summary>Verifies that canceling, or choosing the same color, keeps the palette and its link to a file.</summary>
+    /// <param name="cancel">Whether the user cancels.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_KeepPalette_When_ColorIsNotChanged(bool cancel)
+    {
+        // arrange
+        _form.Files.Open(CreateImage("a.png", Red));
+        _form.Palettes.Load(CreatePalette("two.gpl", Red, Blue));
+        ColorPalette palette = Active.Canvas.Palette;
+        _dialogs.NewColor = cancel ? null : Red;
+
+        // act
+        _form.Palettes.EditColor(0);
+
+        // assert
+        Assert.Same(palette, Active.Canvas.Palette);
+        Assert.NotNull(Active.Palette);
+    }
+
     /// <summary>Verifies that Settings is in the File menu.</summary>
     [Fact]
     public void Should_ShowSettings_When_MenuItemIsChosen()
@@ -586,9 +715,58 @@ public sealed class MainFormTests : IDisposable
         Assert.Equal(1, Active.Document.Selection?.Count);
     }
 
-    private ToolStripMenuItem FindDeleteCommand() => _form.MainMenuStrip!.Items.OfType<ToolStripMenuItem>()
-        .SelectMany(menu => menu.DropDownItems.OfType<ToolStripMenuItem>())
-        .Single(item => item.ShortcutKeys == Keys.Delete);
+    /// <summary>Verifies that commands for a selection are only available while there is one, in the image being shown.</summary>
+    [Fact]
+    public void Should_EnableSelectionCommands_When_SomethingIsSelected()
+    {
+        // arrange
+        string[] names =
+        [
+            "Copy Selection Shape", "&Erase Selection", "&Fill Selection", "&Deselect", "Zoom to S&election",
+            "Crop to &Selection"
+        ];
+        ToolStripMenuItem[] items = FindCommands().Where(item => names.Contains(item.Text)).ToArray();
+        bool[] before = items.Select(item => item.Enabled).Distinct().ToArray();
+
+        // act
+        Active.Editor.SelectAll();
+        bool[] selected = items.Select(item => item.Enabled).Distinct().ToArray();
+        Active.Editor.Deselect();
+        bool[] deselected = items.Select(item => item.Enabled).Distinct().ToArray();
+        Active.Document.Undo();
+        bool[] undone = items.Select(item => item.Enabled).Distinct().ToArray();
+        _form.Files.Open(CreateImage("a.png", Red));
+        bool[] otherTab = items.Select(item => item.Enabled).Distinct().ToArray();
+
+        // assert
+        Assert.Equal(names.Length, items.Length);
+        Assert.Equal([[false], [true], [false], [true], [false]], new[] { before, selected, deselected, undone, otherTab });
+    }
+
+    /// <summary>Verifies that Backspace fills the selection, and leaves the image alone when there is none.</summary>
+    /// <param name="selected">Whether anything is selected.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_FillOnlySelection_When_BackspaceIsPressed(bool selected)
+    {
+        // arrange
+        OpenSpriteWithRedCorner(selected);
+        var message = Message.Create(Active.Canvas.Handle, KeyDownMessage, (int)Keys.Back, 0);
+
+        // act
+        Active.Canvas.PreProcessMessage(ref message);
+
+        // assert
+        Assert.Equal(selected ? Active.Canvas.PrimaryColor : Red, Active.Document.Pixels[0, 0]);
+        Assert.NotEqual(Red, Active.Canvas.PrimaryColor);
+        Assert.Equal(Rgba.White, Active.Document.Pixels[1, 0]);
+    }
+
+    private ToolStripMenuItem FindDeleteCommand() => FindCommands().Single(item => item.ShortcutKeys == Keys.Delete);
+
+    private IEnumerable<ToolStripMenuItem> FindCommands() => _form.MainMenuStrip!.Items.OfType<ToolStripMenuItem>()
+        .SelectMany(menu => menu.DropDownItems.OfType<ToolStripMenuItem>());
 
     private void OpenSpriteWithRedCorner(bool selected)
     {

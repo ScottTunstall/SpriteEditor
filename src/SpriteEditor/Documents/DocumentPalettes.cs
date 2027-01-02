@@ -1,3 +1,6 @@
+using System.Runtime.CompilerServices;
+using SpriteEditor.Controls;
+using SpriteEditor.Core.History;
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
 using SpriteEditor.Dialogs;
@@ -13,6 +16,9 @@ public sealed class DocumentPalettes
     private readonly SpritePaletteStore _links;
     private readonly RecentFilesStore _recent;
     private readonly PreferencesStore _preferences;
+
+    // The files of palettes that were changed, in case the change is undone.
+    private readonly ConditionalWeakTable<ColorPalette, SpritePalette> _replacedFiles = [];
 
     /// <summary>Creates the palette commands.</summary>
     /// <param name="workspace">The open images.</param>
@@ -37,6 +43,7 @@ public sealed class DocumentPalettes
         _links = links;
         _recent = recent;
         _preferences = preferences;
+        _workspace.ActivePaletteSwapReplayed += (_, args) => Swap(args.Swap);
     }
 
     /// <summary>The palette that the first image starts with.</summary>
@@ -172,17 +179,94 @@ public sealed class DocumentPalettes
         }
     }
 
+    /// <summary>
+    /// Asks for a color to replace one in the palette of the active image. If that leaves the image with colors that the
+    /// palette lacks, the user can have them changed to match.
+    /// </summary>
+    /// <param name="index">The position of the color in the palette.</param>
+    public void EditColor(int index)
+    {
+        Rgba old = Active.Canvas.Palette.Entries[index].Color;
+        if (_dialogs.ChooseColor(old) is { } chosen && chosen != old)
+        {
+            // Text being typed would otherwise be lost when the image is remapped.
+            Active.Canvas.FinishText();
+            ReplaceColor(index, chosen);
+        }
+    }
+
+    private void ReplaceColor(int index, Rgba color)
+    {
+        ColorPalette palette = Active.Canvas.Palette;
+        Rgba old = palette.Entries[index].Color;
+        var swap = new PaletteSwap(palette, palette.WithColor(index, color));
+        bool remap = ShouldRemap(swap.To);
+        if (Active is { IsPaletteLoaded: true, Palette: { } file })
+        {
+            _replacedFiles.AddOrUpdate(palette, file);
+        }
+
+        Swap(swap);
+        if (remap)
+        {
+            Active.Document.Execute(transaction =>
+            {
+                transaction.ReplacePixels(swap.To.Apply(transaction.Pixels, old, color));
+                transaction.IncludePaletteSwap(swap);
+            });
+        }
+    }
+
+    // Someone drawing with a color that is replaced expects to draw with the one that takes its place.
+    private void Swap(PaletteSwap swap)
+    {
+        CanvasControl canvas = Active.Canvas;
+        Rgba primary = swap.Replace(canvas.PrimaryColor);
+        Rgba secondary = swap.Replace(canvas.SecondaryColor);
+        UseEdited(swap.To);
+        if (_replacedFiles.TryGetValue(swap.To, out SpritePalette? file))
+        {
+            Remember(file);
+        }
+
+        canvas.SetColors(primary, secondary);
+        PaletteChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool ShouldRemap(ColorPalette palette)
+    {
+        if (palette.HasAllColors(Active.Document.Pixels))
+        {
+            return false;
+        }
+
+        return _preferences.Remap == RemapChoice.Ask ? AskToRemap() : _preferences.Remap == RemapChoice.Always;
+    }
+
+    private bool AskToRemap()
+    {
+        RemapAnswer answer = _dialogs.AskToRemapSprite();
+        if (!answer.AskAgain)
+        {
+            _preferences.Remap = answer.Remap ? RemapChoice.Always : RemapChoice.Never;
+        }
+
+        return answer.Remap;
+    }
+
     /// <summary>Shows the settings, and applies any changes.</summary>
     public void EditSettings()
     {
         var current = new EditorSettings(
             _preferences.WarnAboutPaletteMismatch,
+            _preferences.Remap,
             _links.Links.Where(link => link.Value.Choice != PaletteLoadChoice.Ask).ToDictionary());
         if (_dialogs.EditSettings(current) is { } changed)
         {
             _dialogs.Try(() =>
             {
                 _preferences.WarnAboutPaletteMismatch = changed.WarnAboutPaletteMismatch;
+                _preferences.Remap = changed.Remap;
                 foreach (string sprite in current.SettledPalettes.Keys.Except(changed.SettledPalettes.Keys))
                 {
                     AskAgain(sprite, current.SettledPalettes[sprite]);

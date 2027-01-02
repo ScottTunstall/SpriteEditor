@@ -9,7 +9,7 @@ public sealed partial class MainForm
     private ToolStripMenuItem _redoItem = null!;
     private ToolStripItem? _undoButton;
     private ToolStripItem? _redoButton;
-    private ToolStripMenuItem _cropItem = null!;
+    private ToolStripMenuItem[] _selectionItems = [];
     private ToolStripMenuItem _pixelGridItem = null!;
     private ToolStripMenuItem _rulersItem = null!;
     private ToolStripMenuItem _splitItem = null!;
@@ -49,6 +49,13 @@ public sealed partial class MainForm
 
         _undoItem = MenuItem("&Undo", Keys.Control | Keys.Z, (_, _) => RunUiAction(ActiveCanvas.Document.Undo), AppIcons.Undo);
         _redoItem = MenuItem("&Redo", Keys.Control | Keys.Y, (_, _) => RunUiAction(ActiveCanvas.Document.Redo), AppIcons.Redo);
+        ToolStripMenuItem copyShape = MenuItem("Copy Selection Shape", Keys.Control | Keys.Alt | Keys.Shift | Keys.C, (_, _) => CopySelectionShape());
+        ToolStripMenuItem erase = MenuItem("&Erase Selection", Keys.Delete, (_, _) => EraseSelected());
+        ToolStripMenuItem fill = CreateBackspaceMenuItem();
+        ToolStripMenuItem deselect = MenuItem("&Deselect", Keys.Control | Keys.D, (_, _) => RunUiAction(ActiveEditor.Deselect));
+        ToolStripMenuItem zoomToSelection = MenuItem("Zoom to S&election", Keys.Control | Keys.Shift | Keys.B, (_, _) => ActiveCanvas.ZoomToSelection());
+        ToolStripMenuItem crop = MenuItem("Crop to &Selection", Keys.Control | Keys.Shift | Keys.X, (_, _) => RunUiAction(ActiveEditor.CropToSelection));
+        _selectionItems = [copyShape, erase, fill, deselect, zoomToSelection, crop];
         edit.DropDownItems.AddRange(
             _undoItem,
             _redoItem,
@@ -58,14 +65,14 @@ public sealed partial class MainForm
             MenuItem("&Paste", Keys.Control | Keys.V, (_, _) => Paste(), AppIcons.Paste),
             MenuItem("Paste into New &Image", Keys.Control | Keys.Alt | Keys.V, (_, _) => PasteIntoNewImage()),
             new ToolStripSeparator(),
-            MenuItem("Copy Selection Shape", Keys.Control | Keys.Alt | Keys.Shift | Keys.C, (_, _) => CopySelectionShape()),
+            copyShape,
             BuildPasteSelectionMenu(),
             new ToolStripSeparator(),
-            MenuItem("&Erase Selection", Keys.Delete, (_, _) => EraseSelected()),
-            CreateBackspaceMenuItem(),
+            erase,
+            fill,
             MenuItem("&Invert Selection", Keys.Control | Keys.I, (_, _) => RunUiAction(ActiveEditor.InvertSelection)),
             MenuItem("Select &All", Keys.Control | Keys.A, (_, _) => RunUiAction(ActiveEditor.SelectAll)),
-            MenuItem("&Deselect", Keys.Control | Keys.D, (_, _) => RunUiAction(ActiveEditor.Deselect))
+            deselect
         );
 
         _pixelGridItem = MenuItem("Pixel &Grid", Keys.None, (_, _) =>
@@ -82,7 +89,7 @@ public sealed partial class MainForm
             MenuItem("Zoom &In", Keys.Control | Keys.Oemplus, (_, _) => ActiveCanvas.ZoomIn()),
             MenuItem("Zoom &Out", Keys.Control | Keys.OemMinus, (_, _) => ActiveCanvas.ZoomOut()),
             MenuItem("Zoom to &Window", Keys.Control | Keys.B, (_, _) => ActiveCanvas.FitToWindow()),
-            MenuItem("Zoom to S&election", Keys.Control | Keys.Shift | Keys.B, (_, _) => ActiveCanvas.ZoomToSelection()),
+            zoomToSelection,
             MenuItem("Actual &Size", Keys.Control | Keys.D0, (_, _) => ActiveCanvas.ActualSize()),
             new ToolStripSeparator(),
             _pixelGridItem,
@@ -96,9 +103,8 @@ public sealed partial class MainForm
         _pixelGridItem.Checked = ActiveCanvas.PixelGridVisible;
         _rulersItem.Checked = ActiveCanvas.RulersVisible;
 
-        _cropItem = MenuItem("Crop to &Selection", Keys.Control | Keys.Shift | Keys.X, (_, _) => RunUiAction(ActiveEditor.CropToSelection));
         image.DropDownItems.AddRange(
-            _cropItem,
+            crop,
             MenuItem("&Resize...", Keys.Control | Keys.R, (_, _) => ShowResizeDialog()),
             MenuItem("Canvas &Size...", Keys.Control | Keys.Shift | Keys.R, (_, _) => ShowCanvasSizeDialog()),
             new ToolStripSeparator(),
@@ -137,7 +143,7 @@ public sealed partial class MainForm
         ToolStripMenuItem item = MenuItem(
             "&Fill Selection",
             Keys.None,
-            (_, _) => RunUiAction(() => ActiveEditor.FillSelection(ActiveCanvas.PrimaryColor)));
+            (_, _) => FillSelected());
         item.ShortcutKeyDisplayString = "Backspace";
         return item;
     }
@@ -278,7 +284,7 @@ public sealed partial class MainForm
         _undoItem.Enabled = ActiveCanvas.Document.CanUndo;
         _redoItem.Enabled = ActiveCanvas.Document.CanRedo;
         UpdateToolBarState();
-        _cropItem.Enabled = ActiveCanvas.Document.Selection?.GetBounds() is { IsEmpty: false };
+        Array.ForEach(_selectionItems, item => item.Enabled = ActiveCanvas.Document.Selection is not null);
         _saveAllItem.Enabled = Workspace.GetSessions().Any(session => session.Document.IsDirty);
         _pixelGridItem.Checked = ActiveCanvas.PixelGridVisible;
         _rulersItem.Checked = ActiveCanvas.RulersVisible;

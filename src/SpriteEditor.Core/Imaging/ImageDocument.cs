@@ -33,6 +33,9 @@ public sealed class ImageDocument
     public event EventHandler? DirtyChanged;
     public event EventHandler? FilePathChanged;
 
+    /// <summary>Raised when undo or redo reaches an edit that came with a change of palette.</summary>
+    public event EventHandler<PaletteSwapEventArgs>? PaletteSwapReplayed;
+
     /// <summary>The image as of the last completed edit. Use a transaction to change it.</summary>
     public IReadOnlyPixelBuffer Pixels => _current.Pixels;
     public SelectionMask? Selection => _current.Selection;
@@ -84,7 +87,9 @@ public sealed class ImageDocument
         EnsureNoTransaction();
         if (_history.CanUndo)
         {
+            PaletteSwap? undone = _current.PaletteSwap;
             Show(_history.Undo(_current));
+            Replay(undone?.Reverse());
         }
     }
 
@@ -95,6 +100,7 @@ public sealed class ImageDocument
         if (_history.CanRedo)
         {
             Show(_history.Redo(_current));
+            Replay(_current.PaletteSwap);
         }
     }
 
@@ -124,14 +130,13 @@ public sealed class ImageDocument
         }
     }
 
-    internal void CommitTransaction(IReadOnlyPixelBuffer pixels, SelectionMask? selection)
+    internal void CommitTransaction(DocumentSnapshot edited)
     {
         _transactionActive = false;
-        var edited = new DocumentSnapshot(pixels, selection);
         if (_current.Matches(edited))
         {
             // The same pixels may have been selected with another shape, which copying the shape depends on.
-            _current = _current with { Selection = selection };
+            _current = _current with { Selection = edited.Selection };
             return;
         }
 
@@ -150,6 +155,14 @@ public sealed class ImageDocument
         if (selectionChanged)
         {
             SelectionChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void Replay(PaletteSwap? swap)
+    {
+        if (swap is not null)
+        {
+            PaletteSwapReplayed?.Invoke(this, new PaletteSwapEventArgs(swap));
         }
     }
 

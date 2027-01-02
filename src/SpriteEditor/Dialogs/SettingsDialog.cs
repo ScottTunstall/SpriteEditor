@@ -1,13 +1,16 @@
 using SpriteEditor.Controls;
 using SpriteEditor.Core.Palettes;
+using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor.Dialogs;
 
 /// <summary>The choices that the Settings window can change.</summary>
 /// <param name="WarnAboutPaletteMismatch">Whether to warn when a palette lacks some of the sprite's colors.</param>
+/// <param name="Remap">What to do about the sprite when a palette color it uses is changed.</param>
 /// <param name="SettledPalettes">The sprites that open without a question about their palette, by path.</param>
 public sealed record EditorSettings(
     bool WarnAboutPaletteMismatch,
+    RemapChoice Remap,
     IReadOnlyDictionary<string, SpritePalette> SettledPalettes);
 
 /// <summary>Shows the questions and warnings that have been turned off, so that they can be turned on again.</summary>
@@ -15,6 +18,7 @@ public sealed class SettingsDialog : Form
 {
     private readonly EditorSettings _current;
     private readonly CheckBox _hideMismatchWarning = new();
+    private readonly ComboBox _remap = new();
     private readonly CheckedListBox _settledPalettes = new();
     private readonly ToolTip _toolTip = new();
 
@@ -30,9 +34,9 @@ public sealed class SettingsDialog : Form
         MinimizeBox = false;
         ShowIcon = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(460, 300);
+        ClientSize = new Size(460, 350);
         MinimumSize = Size;
-        ClientSize = new Size(640, 300);
+        ClientSize = new Size(640, 350);
 
         _hideMismatchWarning.Text = "&Don't warn me when a palette is incompatible with the sprite";
         _hideMismatchWarning.Checked = !current.WarnAboutPaletteMismatch;
@@ -40,20 +44,20 @@ public sealed class SettingsDialog : Form
         _toolTip.Describe(
             _hideMismatchWarning,
             "Untick to be warned when you load a palette that lacks some of the sprite's colors.");
+        ConfigureRemap();
         ConfigureSettledPalettes();
 
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(10) };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(10) };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.Controls.Add(_hideMismatchWarning);
-        layout.Controls.Add(new Label
-        {
-            Text = "Don't ask about the &palette when I open these sprites:",
-            AutoSize = true,
-            Margin = new Padding(3, 12, 3, 3)
-        });
+        layout.Controls.Add(CreateLabel("When I change a palette color that the &sprite uses:"));
+        layout.Controls.Add(_remap);
+        layout.Controls.Add(CreateLabel("Don't ask about the &palette when I open these sprites:"));
         layout.Controls.Add(_settledPalettes);
         layout.Controls.Add(CreateButtons());
         Controls.Add(layout);
@@ -66,6 +70,7 @@ public sealed class SettingsDialog : Form
         HashSet<string> kept = _settledPalettes.CheckedItems.OfType<SettledItem>().Select(item => item.Sprite).ToHashSet();
         return new EditorSettings(
             !_hideMismatchWarning.Checked,
+            (RemapChoice)_remap.SelectedIndex,
             _current.SettledPalettes.Where(pair => kept.Contains(pair.Key)).ToDictionary());
     }
 
@@ -77,6 +82,23 @@ public sealed class SettingsDialog : Form
         }
 
         base.Dispose(disposing);
+    }
+
+    private static Label CreateLabel(string text) => new()
+    {
+        Text = text,
+        AutoSize = true,
+        Margin = new Padding(3, 12, 3, 3)
+    };
+
+    // The items are in the order of the choices they stand for.
+    private void ConfigureRemap()
+    {
+        _remap.DropDownStyle = ComboBoxStyle.DropDownList;
+        _remap.Width = 260;
+        _remap.Items.AddRange("Ask whether to remap the sprite", "Always remap the sprite", "Never remap the sprite");
+        _remap.SelectedIndex = (int)_current.Remap;
+        _toolTip.Describe(_remap, "Remapping changes the sprite's colors to match the palette.");
     }
 
     private void ConfigureSettledPalettes()

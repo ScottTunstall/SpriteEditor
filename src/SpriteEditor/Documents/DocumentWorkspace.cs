@@ -1,5 +1,6 @@
 using SpriteEditor.Controls;
 using SpriteEditor.Core.Applications;
+using SpriteEditor.Core.History;
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
 
@@ -49,6 +50,9 @@ public sealed class DocumentWorkspace
 
     /// <summary>Raised when the pixels, selection, saved state, or file of the active image changes.</summary>
     public event EventHandler? ActiveDocumentChanged;
+
+    /// <summary>Raised when undo or redo in the active image has to change its palette too.</summary>
+    public event EventHandler<PaletteSwapEventArgs>? ActivePaletteSwapReplayed;
 
     /// <summary>The image that commands act on.</summary>
     public DocumentSession Active { get; private set; }
@@ -221,6 +225,7 @@ public sealed class DocumentWorkspace
         session.Document.SelectionChanged += OnDocumentEvent;
         session.Document.DirtyChanged += OnDocumentEvent;
         session.Document.FilePathChanged += OnDocumentEvent;
+        session.Document.PaletteSwapReplayed += OnPaletteSwapReplayed;
     }
 
     private void Detach(DocumentSession session)
@@ -229,7 +234,14 @@ public sealed class DocumentWorkspace
         session.Document.SelectionChanged -= OnDocumentEvent;
         session.Document.DirtyChanged -= OnDocumentEvent;
         session.Document.FilePathChanged -= OnDocumentEvent;
+        session.Document.PaletteSwapReplayed -= OnPaletteSwapReplayed;
     }
+
+    /// <summary>Passes on a change of palette. Only the active image can be undone or redone.</summary>
+    /// <param name="sender">The image that raised the event.</param>
+    /// <param name="e">The change to make.</param>
+    private void OnPaletteSwapReplayed(object? sender, PaletteSwapEventArgs e) =>
+        ActivePaletteSwapReplayed?.Invoke(this, e);
 
     /// <summary>Refreshes the tab of an image that changed.</summary>
     /// <param name="sender">The image that raised the event.</param>
