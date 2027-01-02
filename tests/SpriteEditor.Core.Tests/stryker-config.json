@@ -1,0 +1,6 @@
+{
+  "stryker-config": {
+    "project": "SpriteEditor.Core.csproj",
+    "reporters": ["progress", "html"]
+  }
+}

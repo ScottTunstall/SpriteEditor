@@ -8,6 +8,7 @@ obj/
 # Test results
 TestResults/
 *.trx
+StrykerOutput/
 
 # Local settings and temporary files
 .vscode/

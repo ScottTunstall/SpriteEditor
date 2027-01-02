@@ -53,7 +53,23 @@ public sealed class MovePixelsToolTests
         Assert.Equal(["#R.#.."], driver.Picture);
     }
 
-    /// <summary>Verifies the direction and distance of each arrow key.</summary>
+    /// <summary>Verifies that pixels move as far as the pointer, across and down.</summary>
+    [Fact]
+    public void Should_FollowPointer_When_DraggedFromMiddle()
+    {
+        // arrange
+        using var driver = new CanvasDriver(".....", ".#...", ".....");
+        driver.SelectArea(1, 1, 1, 1);
+        driver.Canvas.SetTool(EditorTool.MovePixels);
+
+        // act
+        driver.Drag([(1, 1), (3, 2)]);
+
+        // assert
+        Assert.Equal([".....", "._...", "...#."], driver.Picture);
+    }
+
+    /// <summary>Verifies that each arrow key moves the pixels and the selection one step.</summary>
     /// <param name="key">The arrow key to press.</param>
     /// <param name="x">The expected column.</param>
     /// <param name="y">The expected row.</param>
@@ -75,6 +91,7 @@ public sealed class MovePixelsToolTests
         // assert
         Assert.Equal('#', driver.Picture[y][x]);
         Assert.Equal('_', driver.Picture[1][1]);
+        Assert.Equal('#', driver.Selection[y][x]);
     }
 
     /// <summary>Verifies that Ctrl makes the arrow keys move further.</summary>

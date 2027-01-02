@@ -88,6 +88,23 @@ public sealed class ViewToolTests
         Assert.Equal(["......", "......", "......", "......"], driver.Picture);
     }
 
+    /// <summary>Verifies that the chosen tool comes back after panning.</summary>
+    [Fact]
+    public void Should_PaintAgain_When_SpaceIsReleased()
+    {
+        // arrange
+        using var driver = new CanvasDriver("...");
+        driver.Canvas.SetTool(EditorTool.Paintbrush);
+        driver.KeyDown(Keys.Space);
+
+        // act
+        driver.KeyUp(Keys.Space);
+        driver.Click(1, 0);
+
+        // assert
+        Assert.Equal([".#."], driver.Picture);
+    }
+
     /// <summary>Verifies that changing the view is not an edit.</summary>
     /// <param name="tool">The tool to use.</param>
     [Theory]

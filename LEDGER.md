@@ -155,6 +155,16 @@ The core project has no WinForms dependency. The Windows project contains only p
 4. Verify excluded features are not exposed as misleading menu items and unsupported formats produce explicit messages.
 5. Review the final diff against this ledger and record any intentional follow-up work separately.
 
+### Mutation testing
+
+Stryker.NET (`dotnet-stryker`, pinned in `.config/dotnet-tools.json`) makes small faults in a temporary build of the code and reports the ones no test notices. It doesn't change the source files. Use it to find weak tests; it is not part of the normal build, and there is no score to reach.
+
+1. Close the running app, then run `dotnet tool restore` once from the repository root.
+2. Run `dotnet stryker` in `tests/SpriteEditor.Core.Tests` to check the core project, or in `tests/SpriteEditor.Tests` to check the canvas and its tools.
+3. Open the HTML report from the `StrykerOutput` folder, which Git ignores.
+
+Each test project has its own `stryker-config.json`. Many surviving faults on the canvas only skip a redraw or a cursor change, so judge each one before adding a test.
+
 ## Current status
 
 - [x] Requirements inspected.
@@ -167,7 +177,7 @@ The core project has no WinForms dependency. The Windows project contains only p
 - [x] Roslynator.Analyzers 5.1.1 installed in the core, WinForms, and test projects; analyzer-enabled rebuild and tests passed.
 - [x] Solution-wide warnings-as-errors policy added and verified through restore, rebuild, and tests.
 - [x] Core automated tests completed (98 tests passing).
-- [x] Tool tests completed for all 19 tools, covering mouse buttons, modifier keys, selections, undo, and Esc (141 tests passing).
+- [x] Tool tests completed for all 19 tools, covering mouse buttons, modifier keys, selections, undo, and Esc (149 tests passing).
 - [x] Windows startup smoke check completed; interactive file/edit smoke testing remains a manual Windows step.
 - [x] Multi-document add/switch/close and floating-tool-icon smoke tests completed with a temporary WinForms harness.
 - [x] Zoom-to-window initial, repeated-fit, and resize measurements passed.

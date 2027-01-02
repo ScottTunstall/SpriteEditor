@@ -67,6 +67,21 @@ public sealed class ShapeToolTests
         Assert.Equal(["##########", ".........."], driver.Picture);
     }
 
+    /// <summary>Verifies that a line snaps to a diagonal and keeps its start.</summary>
+    [Fact]
+    public void Should_SnapToDiagonal_When_LineIsDraggedUpwardsWithShift()
+    {
+        // arrange
+        using var driver = new CanvasDriver(".......", ".......", ".......", ".......", ".......", ".......", ".......");
+        driver.Canvas.SetTool(EditorTool.Line);
+
+        // act
+        driver.Drag([(1, 5), (5, 0)], held: Keys.Shift);
+
+        // assert
+        Assert.Equal([".......", ".....#.", "....#..", "...#...", "..#....", ".#.....", "......."], driver.Picture);
+    }
+
     /// <summary>Verifies that a filled rectangle covers the dragged area.</summary>
     [Fact]
     public void Should_DrawSolidRectangle_When_ShapeIsFilled()
@@ -133,5 +148,20 @@ public sealed class ShapeToolTests
 
         // assert
         Assert.Equal(["###..", "###..", "###..", "....."], driver.Picture);
+    }
+
+    /// <summary>Verifies that a square keeps the corner where the drag started.</summary>
+    [Fact]
+    public void Should_GrowSquareTowardsPointer_When_ShapeIsDraggedUpAndLeftWithShift()
+    {
+        // arrange
+        using var driver = new CanvasDriver(".....", ".....", ".....", ".....");
+        driver.Canvas.SetTool(EditorTool.Shapes);
+
+        // act
+        driver.Drag([(4, 3), (2, 2)], held: Keys.Shift);
+
+        // assert
+        Assert.Equal([".....", "..###", "..###", "..###"], driver.Picture);
     }
 }

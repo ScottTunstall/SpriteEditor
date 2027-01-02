@@ -89,6 +89,21 @@ public sealed class SelectionToolTests
         Assert.Equal([".###.", "#####", "#####", "#####", ".###."], driver.Selection);
     }
 
+    /// <summary>Verifies that Shift makes a circle that keeps the corner where the drag started.</summary>
+    [Fact]
+    public void Should_SelectCircle_When_EllipseSelectIsDraggedUpAndLeftWithShift()
+    {
+        // arrange
+        using var driver = new CanvasDriver("......", "......", "......", "......", "......");
+        driver.Canvas.SetTool(EditorTool.EllipseSelect);
+
+        // act
+        driver.Drag([(5, 4), (1, 3)], held: Keys.Shift);
+
+        // assert
+        Assert.Equal(["..###.", ".#####", ".#####", ".#####", "..###."], driver.Selection);
+    }
+
     /// <summary>Verifies that the wand stops where the color changes.</summary>
     [Fact]
     public void Should_SelectConnectedColor_When_MagicWandIsClicked()
@@ -150,6 +165,22 @@ public sealed class SelectionToolTests
         // assert
         Assert.Equal(["...##."], driver.Selection);
         Assert.Equal(["##...."], driver.Picture);
+    }
+
+    /// <summary>Verifies that the selection moves as far as the pointer, across and down.</summary>
+    [Fact]
+    public void Should_FollowPointer_When_MoveSelectionIsDraggedFromMiddle()
+    {
+        // arrange
+        using var driver = new CanvasDriver("......", "......", "......", "......");
+        driver.SelectArea(1, 1, 2, 1);
+        driver.Canvas.SetTool(EditorTool.MoveSelection);
+
+        // act
+        driver.Drag([(2, 1), (4, 3)]);
+
+        // assert
+        Assert.Equal(["......", "......", "......", "...##."], driver.Selection);
     }
 
     /// <summary>Verifies that there is nothing to move without a selection.</summary>
