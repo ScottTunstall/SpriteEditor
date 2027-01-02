@@ -31,6 +31,15 @@ public sealed class PreviewPane : Panel
     /// <param name="tool">The active tool.</param>
     public void SetTool(EditorTool tool) => _surface.SetTool(tool);
 
+    /// <summary>Fits the image to the preview, and keeps it fitted until the zoom is next changed.</summary>
+    public void FitToWindow() => _surface.FitToWindow();
+
+    /// <summary>Increases the preview magnification.</summary>
+    public void ZoomIn() => _surface.ZoomIn();
+
+    /// <summary>Decreases the preview magnification.</summary>
+    public void ZoomOut() => _surface.ZoomOut();
+
     private static ToolStripButton ZoomButton(string text, string description, Action action)
     {
         var button = new ToolStripButton(text)

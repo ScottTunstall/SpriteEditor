@@ -14,6 +14,7 @@ public sealed partial class MainForm
     private ToolStripMenuItem _pixelGridItem = null!;
     private ToolStripMenuItem _rulersItem = null!;
     private ToolStripMenuItem _splitItem = null!;
+    private ToolStripMenuItem[] _previewZoomItems = [];
     private ToolStripMenuItem _recentFilesItem = null!;
     private ToolStripMenuItem _saveAllItem = null!;
 
@@ -75,8 +76,6 @@ public sealed partial class MainForm
             _canvas.RulersVisible = !_canvas.RulersVisible;
             _rulersItem.Checked = _canvas.RulersVisible;
         });
-        _splitItem = MenuItem("Sp&lit", Keys.Control | Keys.OemPipe, (_, _) => ToggleSplit());
-        _splitItem.ShortcutKeyDisplayString = "Ctrl+\\";
         view.DropDownItems.AddRange(
             MenuItem("Zoom &In", Keys.Control | Keys.Oemplus, (_, _) => _canvas.ZoomIn()),
             MenuItem("Zoom &Out", Keys.Control | Keys.OemMinus, (_, _) => _canvas.ZoomOut()),
@@ -86,7 +85,8 @@ public sealed partial class MainForm
             new ToolStripSeparator(),
             _pixelGridItem,
             _rulersItem,
-            _splitItem,
+            new ToolStripSeparator(),
+            BuildPreviewMenu(),
             new ToolStripSeparator(),
             MenuItem("&Palette Window", Keys.F4, (_, _) => TogglePaletteWindow()),
             MenuItem("&Tools Window", Keys.F5, (_, _) => ToggleToolsWindow())
@@ -154,6 +154,31 @@ public sealed partial class MainForm
         }
 
         return item;
+    }
+
+    private ToolStripMenuItem BuildPreviewMenu()
+    {
+        _splitItem = MenuItem("&Show", Keys.Control | Keys.OemPipe, (_, _) => ToggleSplit());
+        _splitItem.ShortcutKeyDisplayString = "Ctrl+\\";
+        _previewZoomItems =
+        [
+            MenuItem("&Fit to Window", Keys.None, (_, _) => _preview.FitToWindow()),
+            MenuItem("Zoom &In", Keys.None, (_, _) => _preview.ZoomIn()),
+            MenuItem("Zoom &Out", Keys.None, (_, _) => _preview.ZoomOut())
+        ];
+        var menu = new ToolStripMenuItem("Pre&view");
+        menu.DropDownItems.AddRange(_splitItem, new ToolStripSeparator());
+        menu.DropDownItems.AddRange(_previewZoomItems);
+        UpdateSplitItems();
+        return menu;
+    }
+
+    // The zoom items act on the right-hand pane, so they are only available while the view is split.
+    private void UpdateSplitItems()
+    {
+        bool split = !_split.Panel2Collapsed;
+        _splitItem.Checked = split;
+        Array.ForEach(_previewZoomItems, item => item.Enabled = split);
     }
 
     private ToolStripMenuItem BuildPasteSelectionMenu()

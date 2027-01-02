@@ -3,8 +3,10 @@ namespace SpriteEditor.Controls;
 /// <summary>A read-only, live view of a canvas's image with its own zoom, initially actual size.</summary>
 public sealed class PreviewSurface : Panel
 {
+    private const double MaximumZoom = 64;
     private CanvasControl? _canvas;
     private EditorTool _tool;
+    private bool _fitActive;
 
     /// <summary>Creates the read-only preview surface.</summary>
     public PreviewSurface()
@@ -38,6 +40,13 @@ public sealed class PreviewSurface : Panel
 
     /// <summary>Shows the preview at actual pixel size.</summary>
     public void ActualSize() => SetZoom(1, ViewCenter);
+
+    /// <summary>Fits the image to the preview, and keeps it fitted until the zoom is next changed.</summary>
+    public void FitToWindow()
+    {
+        _fitActive = true;
+        RefreshView();
+    }
 
     /// <summary>Increases the preview magnification.</summary>
     public void ZoomIn() => StepZoom(1, ViewCenter);
@@ -106,6 +115,17 @@ public sealed class PreviewSurface : Panel
         }
     }
 
+    /// <summary>Fits the image again when the preview changes size.</summary>
+    /// <param name="eventargs">The event data.</param>
+    protected override void OnResize(EventArgs eventargs)
+    {
+        base.OnResize(eventargs);
+        if (_fitActive)
+        {
+            RefreshView();
+        }
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -149,6 +169,7 @@ public sealed class PreviewSurface : Panel
     {
         Rectangle before = GetImageBounds();
         double scale = zoom / Zoom;
+        _fitActive = false;
         Zoom = zoom;
         RefreshView();
         AutoScrollPosition = new Point(
@@ -164,8 +185,29 @@ public sealed class PreviewSurface : Panel
 
     private void RefreshView()
     {
-        AutoScrollMinSize = ScaledImageSize;
+        // A fitted image never needs scroll bars, and they would take up some of the space it should fill.
+        AutoScrollMinSize = _fitActive ? Size.Empty : ScaledImageSize;
+        if (_fitActive)
+        {
+            UpdateFit();
+        }
+
         Invalidate();
+    }
+
+    private void UpdateFit()
+    {
+        // Leave room for the one-pixel border around the image.
+        int width = ClientSize.Width - 2;
+        int height = ClientSize.Height - 2;
+        if (_canvas is null || Math.Min(width, height) <= 0)
+        {
+            return;
+        }
+
+        double fit = Math.Min((double)width / _canvas.ImageSize.Width, (double)height / _canvas.ImageSize.Height);
+        Zoom = Math.Min(fit, MaximumZoom);
+        ZoomChanged?.Invoke(this, EventArgs.Empty);
     }
 
     // Centers an image that fits; a larger one starts at the scrolled origin.

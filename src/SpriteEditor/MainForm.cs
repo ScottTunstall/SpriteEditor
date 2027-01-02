@@ -290,7 +290,7 @@ public sealed partial class MainForm : Form
     private void ToggleSplit()
     {
         _split.Panel2Collapsed = !_split.Panel2Collapsed;
-        _splitItem.Checked = !_split.Panel2Collapsed;
+        UpdateSplitItems();
         if (!_splitPositioned)
         {
             // Start with equal halves, then keep wherever the user drags the splitter.
