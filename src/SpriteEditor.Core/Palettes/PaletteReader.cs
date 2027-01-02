@@ -47,8 +47,10 @@ public static class PaletteReader
         }
     }
 
+    // GIMP writes a "Columns:" line, which only says how wide to draw the palette.
     private static bool IsIgnoredGplLine(string line) =>
-        line.Length == 0 || line.StartsWith('#') || line.StartsWith(';');
+        line.Length == 0 || line.StartsWith('#') || line.StartsWith(';') ||
+        line.StartsWith("Columns:", StringComparison.OrdinalIgnoreCase);
 
     private static PaletteEntry ReadGplEntry(string line, int lineNumber, int entryIndex)
     {
