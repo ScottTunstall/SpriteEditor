@@ -51,13 +51,33 @@ public sealed class SettingsDialogTests
         using SettingsDialog dialog = CreateDialog();
 
         // act
-        GetAll(dialog).OfType<CheckBox>().Single().Checked = false;
+        GetCheckBox(dialog, "warn").Checked = false;
         GetList(dialog).SetItemChecked(0, false);
         EditorSettings settings = dialog.GetSettings();
 
         // assert
         Assert.True(settings.WarnAboutPaletteMismatch);
         Assert.Equal([Enemy], settings.SettledPalettes.Keys);
+    }
+
+    /// <summary>Verifies that remembering views is shown as it is, and can be turned on and off.</summary>
+    /// <param name="remember">Whether it is on before.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_ShowAndReturnRememberedViewsChoice_When_SettingsAreRead(bool remember)
+    {
+        // arrange
+        using SettingsDialog dialog = CreateDialog(rememberViews: remember);
+        CheckBox box = GetCheckBox(dialog, "Remember");
+        (bool, bool) before = (box.Checked, dialog.GetSettings().RememberViews);
+
+        // act
+        box.Checked = !remember;
+
+        // assert
+        Assert.Equal((remember, remember), before);
+        Assert.Equal(!remember, dialog.GetSettings().RememberViews);
     }
 
     /// <summary>Verifies that the remap choice is shown, and that another one can be chosen.</summary>
@@ -83,14 +103,18 @@ public sealed class SettingsDialogTests
         Assert.Equal(RemapChoice.Always, dialog.GetSettings().Remap);
     }
 
-    private static SettingsDialog CreateDialog(RemapChoice remap = RemapChoice.Ask) => new(new EditorSettings(
+    private static SettingsDialog CreateDialog(RemapChoice remap = RemapChoice.Ask, bool rememberViews = true) => new(new EditorSettings(
         WarnAboutPaletteMismatch: false,
         remap,
+        rememberViews,
         new Dictionary<string, SpritePalette>
         {
             [Hero] = new(@"C:\Palettes\warm.gpl", PaletteLoadChoice.Always),
             [Enemy] = new(@"C:\Palettes\cold.gpl", PaletteLoadChoice.Never)
         }));
+
+    private static CheckBox GetCheckBox(SettingsDialog dialog, string word) =>
+        GetAll(dialog).OfType<CheckBox>().Single(box => box.Text.Contains(word, StringComparison.Ordinal));
 
     private static CheckedListBox GetList(SettingsDialog dialog) => GetAll(dialog).OfType<CheckedListBox>().Single();
 

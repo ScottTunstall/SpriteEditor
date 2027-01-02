@@ -16,6 +16,9 @@ public sealed class DocumentSession(TabPage page, CanvasControl canvas, Document
     public DocumentEditor Editor { get; } = editor;
     public ImageDocument Document => Canvas.Document;
 
+    /// <summary>How the preview shows the image.</summary>
+    public PreviewState Preview { get; } = new();
+
     /// <summary>The name to show for the image.</summary>
     public string Name => Document.FilePath is { } path ? Path.GetFileName(path) : "Untitled";
 

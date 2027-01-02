@@ -13,7 +13,6 @@ public sealed class DocumentWorkspace
     private readonly DocumentTabControl _tabs;
     private readonly Control _canvasHost;
     private readonly IDocumentEditorFactory _editorFactory;
-    private readonly ToolOptions _options;
     private bool _changingTabs;
     private int _nextDocumentId;
 
@@ -21,26 +20,22 @@ public sealed class DocumentWorkspace
     /// <param name="document">The first image.</param>
     /// <param name="palette">The palette for the first image.</param>
     /// <param name="editorFactory">The factory used to create editing commands for each image.</param>
-    /// <param name="options">The tool settings, which every canvas shares.</param>
     /// <param name="tabs">The tab strip.</param>
     /// <param name="canvasHost">The control that holds the canvases.</param>
     public DocumentWorkspace(
         ImageDocument document,
         ColorPalette palette,
         IDocumentEditorFactory editorFactory,
-        ToolOptions options,
         DocumentTabControl tabs,
         Control canvasHost)
     {
         ArgumentNullException.ThrowIfNull(editorFactory);
-        ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(tabs);
         ArgumentNullException.ThrowIfNull(canvasHost);
         _editorFactory = editorFactory;
-        _options = options;
         _tabs = tabs;
         _canvasHost = canvasHost;
-        Active = CreateSession(document, palette, null);
+        Active = CreateSession(document, palette, new ToolOptions(), null);
         Activate(Active);
         _tabs.SelectedIndexChanged += OnTabSelected;
     }
@@ -57,14 +52,29 @@ public sealed class DocumentWorkspace
     /// <summary>The image that commands act on.</summary>
     public DocumentSession Active { get; private set; }
 
-    /// <summary>Opens an image in a new tab and makes it active. It starts with the palette and colors in use.</summary>
+    /// <summary>
+    /// Opens an image in a new tab and makes it active. It starts with the palette and colors in use, and with the usual
+    /// tool settings.
+    /// </summary>
     /// <param name="document">The image.</param>
-    /// <param name="index">The position for its tab, or null for the end.</param>
     /// <returns>The open image.</returns>
-    public DocumentSession Add(ImageDocument document, int? index = null)
+    public DocumentSession Add(ImageDocument document) =>
+        Add(document, new ToolOptions(), null);
+
+    /// <summary>Shows another version of an open image in its place, and keeps its tool settings.</summary>
+    /// <param name="session">The image to close, without asking about unsaved changes.</param>
+    /// <param name="document">The image to show instead.</param>
+    public void Replace(DocumentSession session, ImageDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        Add(document, session.Canvas.Options, IndexOf(session));
+        Close(session);
+    }
+
+    private DocumentSession Add(ImageDocument document, ToolOptions options, int? index)
     {
         CanvasControl previous = Active.Canvas;
-        DocumentSession session = CreateSession(document, previous.Palette, index);
+        DocumentSession session = CreateSession(document, previous.Palette, options, index);
         session.Canvas.SetColors(previous.PrimaryColor, previous.SecondaryColor);
 
         // The palette is the same one, so remember the same palette file for it.
@@ -138,13 +148,13 @@ public sealed class DocumentWorkspace
         return _tabs.TabPages.IndexOf(session.Page);
     }
 
-    private DocumentSession CreateSession(ImageDocument document, ColorPalette palette, int? index)
+    private DocumentSession CreateSession(ImageDocument document, ColorPalette palette, ToolOptions options, int? index)
     {
         ArgumentNullException.ThrowIfNull(document);
         DocumentEditor editor = _editorFactory.Create(document) ??
             throw new InvalidOperationException("The editor factory returned no commands.");
         var page = new TabPage { Name = $"document-{++_nextDocumentId}", ImageKey = AppIcons.Document };
-        var canvas = new CanvasControl(document, editor, _options, palette) { Dock = DockStyle.Fill };
+        var canvas = new CanvasControl(document, editor, options, palette) { Dock = DockStyle.Fill };
         var session = new DocumentSession(page, canvas, editor);
         page.Tag = session;
         _canvasHost.Controls.Add(canvas);

@@ -172,20 +172,20 @@ public sealed class FillToolTests
         Assert.Equal(["R.R"], driver.Picture);
     }
 
-    /// <summary>Verifies that the secondary color is replaced wherever the click lands.</summary>
+    /// <summary>Verifies that the tolerance meant for other tools does not make Recolor change similar colors.</summary>
     [Fact]
-    public void Should_ReplaceSecondaryColor_When_RecolorSamplesSecondaryColor()
+    public void Should_LeaveSimilarColors_When_RecolorIsClicked()
     {
         // arrange
-        using var driver = new CanvasDriver("R.B");
-        driver.Options.RecolorSampling = RecolorMode.SamplingSecondaryColor;
+        using var driver = new CanvasDriver(".w.");
+        driver.Options.Tolerance = 255;
         driver.Canvas.SetTool(EditorTool.Recolor);
 
         // act
-        driver.Click(1, 0);
+        driver.Click(0, 0);
 
         // assert
-        Assert.Equal(["#.B"], driver.Picture);
+        Assert.Equal(["#w#"], driver.Picture);
     }
 
     /// <summary>Verifies that recoloring stays inside the selection.</summary>

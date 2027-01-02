@@ -16,8 +16,6 @@ public sealed class ToolOptions
     public bool Filled { get; set; } = true;
     /// <summary>true to limit color-based selections to connected pixels.</summary>
     public bool Contiguous { get; set; } = true;
-    /// <summary>The method used to choose the color to replace.</summary>
-    public RecolorMode RecolorSampling { get; set; }
     /// <summary>The name of the font used by the text tool.</summary>
     public string FontFamily { get; set; } = "Segoe UI";
     /// <summary>The height of typed letters in image pixels.</summary>

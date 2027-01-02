@@ -18,7 +18,7 @@ public static class PalettePrompt
     public static PaletteAnswer Show(IWin32Window owner, string spriteName, string palettePath)
     {
         var yes = new TaskDialogButton("&Yes");
-        var always = new TaskDialogButton("&Always yes");
+        var always = new TaskDialogButton("&Always yes for this image");
         var no = new TaskDialogButton("&No");
 
         var page = new TaskDialogPage
@@ -28,7 +28,7 @@ public static class PalettePrompt
             Icon = TaskDialogIcon.Information,
             Buttons = { yes, always, no },
             DefaultButton = yes,
-            Verification = new TaskDialogVerificationCheckBox("&Don't ask again"),
+            Verification = new TaskDialogVerificationCheckBox("&Don't ask again for this image"),
             AllowCancel = true,
             SizeToContent = true
         };

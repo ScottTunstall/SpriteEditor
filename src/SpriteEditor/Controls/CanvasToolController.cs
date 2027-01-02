@@ -204,8 +204,7 @@ public sealed class CanvasToolController
             return null;
         }
 
-        Rgba? target = _options.RecolorSampling == RecolorMode.SamplingSecondaryColor ? SecondaryColor : null;
-        return new RecolorDrag(_document, start, target, GetColor(button), _options.Tolerance);
+        return new RecolorDrag(_document, start, GetColor(button));
     }
 
     private MoveSelectionDrag? CreateMoveSelectionDrag(PixelPoint start) =>

@@ -27,7 +27,7 @@ SpriteEditor is made for sprites, so it only opens pictures with 256 colours or 
 **I chose a colour but got a different one.**
 You can only draw with the colours in your palette, so you got the closest one. To use the colours already in your picture, click **From image** in the Palette window. You can also load a different palette there.
 
-**I ticked "Don't show this again" or "Don't ask again", and now I want the message back.**
+**I ticked "Don't show this again" or "Don't ask again for this image", and now I want the message back.**
 Choose **File > Settings** and untick it. For the question about remapping the sprite, choose **Ask whether to remap the sprite** there.
 
 **The soft edges or shadows in my picture look different here.**

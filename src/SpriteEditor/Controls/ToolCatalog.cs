@@ -20,7 +20,7 @@ public static class ToolCatalog
         new ToolDefinition(EditorTool.Pencil, "Pencil", "P", "Draw an exact one-pixel line."),
         new ToolDefinition(EditorTool.ColorPicker, "Color Picker", "K", "Left-click samples primary; right-click samples secondary. Uses the closest palette color."),
         new ToolDefinition(EditorTool.CloneStamp, "Clone Stamp", "L", "Ctrl+click a source, then drag to clone pixels."),
-        new ToolDefinition(EditorTool.Recolor, "Recolor", "R", "Drag to replace a clicked color. Choose sampling mode and tolerance in the tool bar."),
+        new ToolDefinition(EditorTool.Recolor, "Recolor", "R", "Left-click a color to replace it everywhere with your primary color, or right-click for your secondary color."),
         new ToolDefinition(EditorTool.Text, "Text", "T", "Click and type. Drag the handle to move; Esc or Finish applies the text."),
         new ToolDefinition(EditorTool.Line, "Line / Curve", "O", "Drag a line. Shift constrains it to 15-degree angles."),
         new ToolDefinition(EditorTool.Shapes, "Shapes", "O twice", "Drag a rectangle or ellipse. Choose filled or outline, and the outline's brush size, in the tool bar.")

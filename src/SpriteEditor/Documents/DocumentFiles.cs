@@ -9,26 +9,31 @@ public sealed class DocumentFiles
 {
     private readonly DocumentWorkspace _workspace;
     private readonly DocumentPalettes _palettes;
+    private readonly DocumentViews _views;
     private readonly IEditorDialogs _dialogs;
     private readonly RecentFilesStore _recent;
 
     /// <summary>Creates the file commands.</summary>
     /// <param name="workspace">The open images.</param>
     /// <param name="palettes">The palettes of the open images.</param>
+    /// <param name="views">The record of how each image file was last shown.</param>
     /// <param name="dialogs">The dialogs to ask questions with.</param>
     /// <param name="recent">The list of recent image files.</param>
     public DocumentFiles(
         DocumentWorkspace workspace,
         DocumentPalettes palettes,
+        DocumentViews views,
         IEditorDialogs dialogs,
         RecentFilesStore recent)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(palettes);
+        ArgumentNullException.ThrowIfNull(views);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(recent);
         _workspace = workspace;
         _palettes = palettes;
+        _views = views;
         _dialogs = dialogs;
         _recent = recent;
     }
@@ -51,11 +56,13 @@ public sealed class DocumentFiles
     /// <param name="path">The image file.</param>
     public void Open(string path) => _dialogs.Try(() =>
     {
+        bool wasOpen = _workspace.Find(path) is not null;
         bool loaded = Show(path);
         AddRecent(path);
         if (loaded)
         {
-            _palettes.ChooseForOpened(path);
+            _views.Restore(_workspace.Active);
+            _palettes.ChooseForOpened(path, reloaded: wasOpen);
         }
     });
 
@@ -98,6 +105,7 @@ public sealed class DocumentFiles
         DocumentSession original = _workspace.Active;
         if (ConfirmDiscard(session))
         {
+            _views.Remember(session);
             _workspace.Close(session);
             Show(original);
         }
@@ -107,10 +115,11 @@ public sealed class DocumentFiles
     /// <returns>true if nothing stands in the way of closing; otherwise, false.</returns>
     public bool ConfirmDiscardAll() => _workspace.GetSessions().All(ConfirmDiscard);
 
-    /// <summary>Empties the list of recent image files.</summary>
+    /// <summary>Empties the list of recent image files, and forgets how every image file was shown.</summary>
     public void ClearRecent()
     {
         _recent.Clear();
+        _views.Clear();
         UpdateRecent();
     }
 
@@ -156,9 +165,10 @@ public sealed class DocumentFiles
             return false;
         }
 
+        _views.Remember(open);
+
         // Load before closing anything, so that the edits survive if the file cannot be read.
-        _workspace.Add(LoadDocument(path), _workspace.IndexOf(open));
-        _workspace.Close(open);
+        _workspace.Replace(open, LoadDocument(path));
         return true;
     }
 
@@ -182,6 +192,7 @@ public sealed class DocumentFiles
         session.Document.MarkSaved(path);
         AddRecent(path);
         _palettes.RememberSaved(session);
+        _views.Remember(session);
     });
 
     private void AddRecent(string path)

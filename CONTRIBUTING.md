@@ -53,13 +53,14 @@ The core project has no reference to Windows Forms and targets plain `net10.0`, 
 | What happens to tabs | `DocumentWorkspace` |
 | Opening, saving, and closing | `DocumentFiles` |
 | Which palette an image gets | `DocumentPalettes` |
+| What is remembered about how an image file was shown | `DocumentViews` |
 | A new question or message | `IEditorDialogs`, `EditorDialogs`, and `FakeDialogs` in the tests |
 
 ### Design decisions
 
 - Pixels are stored as an `Rgba` value array in row-major order, with `A = 0` representing transparency.
 - A document owns its pixel buffer, optional selection mask, file path, and undo/redo history.
-- Each document tab owns its canvas and view state. Switching tabs preserves pixels, history, selection, zoom, and pan; the active canvas/editor is the target of shared commands.
+- Each document tab owns its canvas and view state. Switching tabs preserves pixels, history, selection, zoom, pan, the tool settings (`ToolOptions`), and how the preview shows the image (`PreviewState`), but the selected tool is the same for every image; the active canvas/editor is the target of shared commands.
 - Every committed edit is an undoable command. A transaction works on a copy, and the document changes and raises its events only when it is committed, so nothing can see or save a half-finished edit.
 - Every drag is a `DragEdit`, which holds a preview and commits it once, on release. The canvas draws the preview in place of the document. Canceling forgets the preview, and so does any other change to the document, because the preview is based on the image as it was.
 - Undo steps share pixels and selections that did not change, and the oldest are dropped past 100 steps or 256 MB per document.
@@ -67,7 +68,7 @@ The core project has no reference to Windows Forms and targets plain `net10.0`, 
 - Zoom is a view concern and never changes pixels. Fit-to-window preserves the previous zoom for the status-bar toggle and uses the full available content rectangle, allowing small images to fill the limiting client dimension.
 - The canvas uses nearest-neighbor sampling and integer pixel coordinates; the pixel grid is hidden below 200%. Rulers use pixels only, with labels/ticks every 8 pixels; no inch or centimeter mode exists.
 - Palette parsers return a new palette model and report malformed input with useful errors; they do not mutate the document.
-- Recent files and palette preferences are stored in per-user application settings, not source control.
+- Recent files, palette preferences, and the view of each image file are stored in per-user application settings, not source control.
 
 ## Coding standards
 

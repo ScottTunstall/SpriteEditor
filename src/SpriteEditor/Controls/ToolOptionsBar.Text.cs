@@ -7,7 +7,10 @@ public sealed partial class ToolOptionsBar
 {
     private readonly List<ToolStripItem> _textItems = [];
     private readonly List<Font> _styleFonts = [];
+    private readonly Dictionary<FontStyle, ToolStripButton> _styleButtons = [];
     private readonly Dictionary<HorizontalAlignment, ToolStripButton> _alignmentButtons = [];
+    private FontPicker _fontPicker = null!;
+    private ComboBox _fontSize = null!;
 
     /// <summary>Raised when a choice has been made and typing can carry on.</summary>
     public event EventHandler? ChoiceCompleted;
@@ -30,8 +33,10 @@ public sealed partial class ToolOptionsBar
     private void AddTextItems()
     {
         var fontLabel = new ToolStripLabel("Font");
-        var fontHost = new ToolStripControlHost(CreateFontPicker());
-        var sizeHost = new ToolStripControlHost(CreateSizeBox());
+        _fontPicker = CreateFontPicker();
+        _fontSize = CreateSizeBox();
+        var fontHost = new ToolStripControlHost(_fontPicker);
+        var sizeHost = new ToolStripControlHost(_fontSize);
         _toolTip.Describe(fontHost, "The font for your text.", fontLabel);
         _toolTip.Describe(sizeHost, "The height of the letters in pixels, from 1 to 256.");
         _textItems.AddRange(
@@ -65,7 +70,7 @@ public sealed partial class ToolOptionsBar
             _options.FontFamily = (string)picker.SelectedItem!;
             NotifyOptionsChanged();
         };
-        picker.DropDownClosed += (_, _) => ChoiceCompleted?.Invoke(this, EventArgs.Empty);
+        picker.DropDownClosed += (_, _) => NotifyUnlessShowing(ChoiceCompleted);
         return picker;
     }
 
@@ -75,13 +80,13 @@ public sealed partial class ToolOptionsBar
         box.Items.AddRange("6", "8", "10", "12", "14", "16", "18", "24", "32", "48", "64", "72");
         box.Text = _options.FontSize.ToString(CultureInfo.CurrentCulture);
         box.TextChanged += (_, _) => ApplyFontSize(box.Text);
-        box.DropDownClosed += (_, _) => ChoiceCompleted?.Invoke(this, EventArgs.Empty);
+        box.DropDownClosed += (_, _) => NotifyUnlessShowing(ChoiceCompleted);
         box.KeyDown += (_, args) =>
         {
             if (args.KeyCode == Keys.Enter)
             {
                 args.SuppressKeyPress = true;
-                ChoiceCompleted?.Invoke(this, EventArgs.Empty);
+                NotifyUnlessShowing(ChoiceCompleted);
             }
         };
         return box;
@@ -110,8 +115,9 @@ public sealed partial class ToolOptionsBar
         {
             _options.TextStyle = button.Checked ? _options.TextStyle | style : _options.TextStyle & ~style;
             NotifyOptionsChanged();
-            ChoiceCompleted?.Invoke(this, EventArgs.Empty);
+            NotifyUnlessShowing(ChoiceCompleted);
         };
+        _styleButtons[style] = button;
         return button;
     }
 
@@ -130,13 +136,29 @@ public sealed partial class ToolOptionsBar
     private void SelectAlignment(HorizontalAlignment alignment)
     {
         _options.TextAlignment = alignment;
+        ShowAlignment();
+        NotifyOptionsChanged();
+        NotifyUnlessShowing(ChoiceCompleted);
+    }
+
+    private void ShowAlignment()
+    {
         foreach ((HorizontalAlignment choice, ToolStripButton button) in _alignmentButtons)
         {
-            button.Checked = choice == alignment;
+            button.Checked = choice == _options.TextAlignment;
+        }
+    }
+
+    private void ShowTextOptions()
+    {
+        _fontPicker.SelectedItem = _options.FontFamily;
+        _fontSize.Text = _options.FontSize.ToString(CultureInfo.CurrentCulture);
+        foreach ((FontStyle style, ToolStripButton button) in _styleButtons)
+        {
+            button.Checked = _options.TextStyle.HasFlag(style);
         }
 
-        NotifyOptionsChanged();
-        ChoiceCompleted?.Invoke(this, EventArgs.Empty);
+        ShowAlignment();
     }
 
     private void ShowTextItems(bool visible)

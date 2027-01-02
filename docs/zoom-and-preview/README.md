@@ -33,6 +33,26 @@ Choose **View > Preview > Show**, or press **Ctrl+\\**. Do the same again to hid
 - **View > Preview > Fit to Window** fills the space, and keeps filling it if you change the size of the window.
 - Click the percentage above the preview to go back to real size.
 - Drag the bar in the middle to give either side more room.
+- Each open picture keeps its own preview settings. Switch to another picture and back, and the zoom and background are just as you left them.
+
+### See how it will look in a game
+
+In a game, your sprite sits on top of something: grass, sky, a dark cave. You can try out a background colour in the preview.
+
+1. Untick **Transparency**, above the preview. The checked pattern is replaced by a solid colour, which is black to begin with.
+2. A small coloured box appears beside it. Click it, choose a colour, and press **OK**.
+
+Tick **Transparency** again to bring the checked pattern back.
+
+This only changes the preview. Your picture stays see-through, and is saved that way.
+
+## SpriteEditor remembers your view
+
+When you open a picture again, even days later, it has the same zoom and the same preview settings as when you closed it: the preview's zoom, whether **Transparency** is ticked, and the background colour. This happens by itself.
+
+**Don't want this?** Choose **File > Settings** and untick **Remember the zoom and preview settings of each image**.
+
+If you move or rename the picture's file, it starts afresh.
 
 ---
 

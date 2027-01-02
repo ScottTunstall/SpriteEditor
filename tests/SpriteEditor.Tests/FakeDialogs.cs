@@ -20,7 +20,7 @@ internal sealed class FakeDialogs : IEditorDialogs
 
     public RemapAnswer RemapSprite { get; set; } = new(false, true);
 
-    /// <summary>The color chosen to replace one in the palette, or null to cancel.</summary>
+    /// <summary>The color chosen when any color is asked for, or null to cancel.</summary>
     public Rgba? NewColor { get; set; }
 
     /// <summary>Makes the changes in the Settings window. Without it, the user cancels.</summary>

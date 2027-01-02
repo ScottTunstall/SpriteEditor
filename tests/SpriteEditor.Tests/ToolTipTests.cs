@@ -45,7 +45,7 @@ public sealed class ToolTipTests : IDisposable
     {
         // arrange
         using var resize = new ResizeDialog(8, 8);
-        using var settings = new SettingsDialog(new EditorSettings(true, RemapChoice.Ask, new Dictionary<string, SpritePalette>()));
+        using var settings = new SettingsDialog(new EditorSettings(true, RemapChoice.Ask, true, new Dictionary<string, SpritePalette>()));
 
         // act
         Control[] boxes = new Control[] { resize, settings }
@@ -54,7 +54,7 @@ public sealed class ToolTipTests : IDisposable
             .ToArray();
 
         // assert
-        Assert.Equal(3, boxes.Length);
+        Assert.Equal(4, boxes.Length);
         Assert.All(boxes, box => Assert.False(string.IsNullOrEmpty(box.AccessibleDescription)));
     }
 

@@ -82,12 +82,19 @@ public sealed partial class CanvasControl : Control
     public event EventHandler? ImageInvalidated;
 
     public ImageDocument Document => _document;
-    private ToolOptions Options { get; }
+
+    /// <summary>The tool settings of this image.</summary>
+    public ToolOptions Options { get; }
+
     public EditorTool Tool => _tools.Tool;
     public ColorPalette Palette => _tools.Palette;
     public Rgba PrimaryColor => _tools.PrimaryColor;
     public Rgba SecondaryColor => _tools.SecondaryColor;
     public double Zoom => _zoom;
+
+    /// <summary>Whether the image stays fitted to the canvas until the zoom is next changed.</summary>
+    public bool IsFitToWindow => _fitActive;
+
     [System.ComponentModel.Browsable(false)]
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool RulersVisible
@@ -300,11 +307,14 @@ public sealed partial class CanvasControl : Control
     /// <summary>Size in pixels of the image as currently shown, including any operation in progress.</summary>
     public Size ImageSize => new(GetPaintBuffer().Width, GetPaintBuffer().Height);
 
-    /// <summary>Draws the image as currently shown, including any operation in progress, over a checkerboard.</summary>
-    public void DrawImage(Graphics graphics, RectangleF bounds)
+    /// <summary>Draws the image as currently shown, including any operation in progress.</summary>
+    /// <param name="graphics">The surface to draw on.</param>
+    /// <param name="bounds">Where to draw the image.</param>
+    /// <param name="background">The color to show through transparent pixels, or null for a checkerboard.</param>
+    public void DrawImage(Graphics graphics, RectangleF bounds, Color? background = null)
     {
         ArgumentNullException.ThrowIfNull(graphics);
-        DrawCheckerboard(graphics, bounds);
+        DrawBackground(graphics, bounds, background);
         Bitmap bitmap = GetBitmap(GetPaintBuffer());
         GraphicsState state = graphics.Save();
         graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
@@ -462,12 +472,14 @@ public sealed partial class CanvasControl : Control
 
     private void SetZoomCore(double value, bool fit)
     {
-        _zoom = Math.Clamp(value, 0.05, 64);
+        _zoom = ClampZoom(value);
         _fitActive = fit;
         ZoomChanged?.Invoke(this, EventArgs.Empty);
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);
         Invalidate();
     }
+
+    internal static double ClampZoom(double zoom) => Math.Clamp(zoom, 0.05, 64);
 
     internal static double NextZoom(double current, int direction) =>
         direction > 0 ? NextZoomUp(current) : NextZoomDown(current);
@@ -477,6 +489,18 @@ public sealed partial class CanvasControl : Control
 
     private static double NextZoomDown(double current) =>
         ZoomSteps.Where(step => step < current - 0.0001).DefaultIfEmpty(current).Last();
+
+    private static void DrawBackground(Graphics graphics, RectangleF rectangle, Color? color)
+    {
+        if (color is not { } solid)
+        {
+            DrawCheckerboard(graphics, rectangle);
+            return;
+        }
+
+        using var brush = new SolidBrush(solid);
+        graphics.FillRectangle(brush, rectangle);
+    }
 
     private static void DrawCheckerboard(Graphics graphics, RectangleF rectangle)
     {

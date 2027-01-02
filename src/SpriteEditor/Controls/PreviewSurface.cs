@@ -6,7 +6,6 @@ public sealed class PreviewSurface : Panel
     private const double MaximumZoom = 64;
     private CanvasControl? _canvas;
     private EditorTool _tool;
-    private bool _fitActive;
 
     /// <summary>Creates the read-only preview surface.</summary>
     public PreviewSurface()
@@ -19,16 +18,24 @@ public sealed class PreviewSurface : Panel
 
     public event EventHandler? ZoomChanged;
 
-    public double Zoom { get; private set; } = 1;
+    /// <summary>How the present image is shown.</summary>
+    public PreviewState State { get; private set; } = new();
 
     /// <summary>Shows the given canvas and follows every repaint of it, including strokes in progress.</summary>
-    public void SetCanvas(CanvasControl canvas)
+    /// <param name="canvas">The canvas to show.</param>
+    /// <param name="state">How to show it. Zooming and scrolling change this, so that the image can be shown the same way again.</param>
+    public void SetCanvas(CanvasControl canvas, PreviewState state)
     {
         ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(state);
+        State.Scroll = new Point(-AutoScrollPosition.X, -AutoScrollPosition.Y);
         Detach();
         _canvas = canvas;
         _canvas.ImageInvalidated += OnCanvasInvalidated;
+        State = state;
         RefreshView();
+        AutoScrollPosition = state.Scroll;
+        ZoomChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Lets the Zoom tool work here too; other tools do nothing in this view.</summary>
@@ -44,7 +51,7 @@ public sealed class PreviewSurface : Panel
     /// <summary>Fits the image to the preview, and keeps it fitted until the zoom is next changed.</summary>
     public void FitToWindow()
     {
-        _fitActive = true;
+        State.FitActive = true;
         RefreshView();
     }
 
@@ -65,7 +72,7 @@ public sealed class PreviewSurface : Panel
         }
 
         Rectangle bounds = GetImageBounds();
-        _canvas.DrawImage(e.Graphics, bounds);
+        _canvas.DrawImage(e.Graphics, bounds, State.ShowTransparency ? null : State.Background);
         using var border = new Pen(SystemColors.ControlDarkDark);
         e.Graphics.DrawRectangle(border, bounds.X - 1, bounds.Y - 1, bounds.Width + 1, bounds.Height + 1);
     }
@@ -120,7 +127,7 @@ public sealed class PreviewSurface : Panel
     protected override void OnResize(EventArgs eventargs)
     {
         base.OnResize(eventargs);
-        if (_fitActive)
+        if (State.FitActive)
         {
             RefreshView();
         }
@@ -145,7 +152,7 @@ public sealed class PreviewSurface : Panel
         ? Size.Empty
         : new Size(Scale(_canvas.ImageSize.Width), Scale(_canvas.ImageSize.Height));
 
-    private int Scale(int length) => Math.Max(1, (int)Math.Round(length * Zoom));
+    private int Scale(int length) => Math.Max(1, (int)Math.Round(length * State.Zoom));
 
     private void Detach()
     {
@@ -160,7 +167,7 @@ public sealed class PreviewSurface : Panel
     {
         if (direction != 0)
         {
-            SetZoom(CanvasControl.NextZoom(Zoom, direction), anchor);
+            SetZoom(CanvasControl.NextZoom(State.Zoom, direction), anchor);
         }
     }
 
@@ -168,9 +175,9 @@ public sealed class PreviewSurface : Panel
     private void SetZoom(double zoom, Point anchor)
     {
         Rectangle before = GetImageBounds();
-        double scale = zoom / Zoom;
-        _fitActive = false;
-        Zoom = zoom;
+        double scale = zoom / State.Zoom;
+        State.FitActive = false;
+        State.Zoom = zoom;
         RefreshView();
         AutoScrollPosition = new Point(
             (int)Math.Round((anchor.X - before.X) * scale) - anchor.X,
@@ -186,8 +193,8 @@ public sealed class PreviewSurface : Panel
     private void RefreshView()
     {
         // A fitted image never needs scroll bars, and they would take up some of the space it should fill.
-        AutoScrollMinSize = _fitActive ? Size.Empty : ScaledImageSize;
-        if (_fitActive)
+        AutoScrollMinSize = State.FitActive ? Size.Empty : ScaledImageSize;
+        if (State.FitActive)
         {
             UpdateFit();
         }
@@ -206,7 +213,7 @@ public sealed class PreviewSurface : Panel
         }
 
         double fit = Math.Min((double)width / _canvas.ImageSize.Width, (double)height / _canvas.ImageSize.Height);
-        Zoom = Math.Min(fit, MaximumZoom);
+        State.Zoom = Math.Min(fit, MaximumZoom);
         ZoomChanged?.Invoke(this, EventArgs.Empty);
     }
 

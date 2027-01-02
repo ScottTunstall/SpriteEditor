@@ -11,6 +11,7 @@ public sealed class DragEditTests
 {
     private static readonly PixelPoint First = new(0, 0);
     private static readonly PixelPoint Last = new(3, 0);
+    private static readonly Rgba CloseToBlack = new(0, 0, 1, 255);
     private static readonly ColorPalette Palette =
         new("Test", [new PaletteEntry(Rgba.Black, "Black"), new PaletteEntry(Rgba.White, "White")]);
 
@@ -18,7 +19,7 @@ public sealed class DragEditTests
     {
         ["Brush"] = document => new BrushDrag(document, First, Rgba.Black, 1),
         ["Clone"] = document => new CloneDrag(document, First, Last, 1, Palette),
-        ["Recolor"] = document => new RecolorDrag(document, First, null, Rgba.Black, 0),
+        ["Recolor"] = document => new RecolorDrag(document, First, Rgba.Black),
         ["Line"] = document => new LineDrag(document, First, Rgba.Black, 1),
         ["Gradient"] = document => new GradientDrag(document, First, Rgba.Black, Rgba.White, Palette),
         ["Shape"] = document =>
@@ -61,23 +62,18 @@ public sealed class DragEditTests
         Assert.False(document.CanUndo);
     }
 
-    /// <summary>Verifies that the color to replace can be given instead of taken from the image.</summary>
-    /// <param name="given">Whether white is given as the color to replace.</param>
-    /// <param name="expected">The picture afterwards, with '#' for black.</param>
-    [Theory]
-    [InlineData(false, "....")]
-    [InlineData(true, "####")]
-    public void Should_ReplaceTargetColor_When_Recoloring(bool given, string expected)
+    /// <summary>Verifies that every pixel of the first pixel's color changes, and no others.</summary>
+    [Fact]
+    public void Should_ReplaceColorOfFirstPixel_When_Recoloring()
     {
         // arrange
-        // The first pixel is black, and becomes white unless white is what is being replaced.
-        ImageDocument document = ImageDocument.FromBuffer(new PixelBuffer(4, 1, Rgba.White) { [0, 0] = Rgba.Black });
+        ImageDocument document = ImageDocument.FromBuffer(new PixelBuffer(4, 1, Rgba.Black) { [2, 0] = CloseToBlack });
 
         // act
-        new RecolorDrag(document, First, given ? Rgba.White : null, given ? Rgba.Black : Rgba.White, 0).Commit(First);
+        new RecolorDrag(document, First, Rgba.White).Commit(First);
 
         // assert
-        Assert.Equal(expected, string.Concat(document.Pixels.ToArray().Select(color => color == Rgba.Black ? '#' : '.')));
+        Assert.Equal([Rgba.White, Rgba.White, CloseToBlack, Rgba.White], document.Pixels.ToArray());
     }
 
     /// <summary>Verifies that a gradient paints between the ends of the drag.</summary>

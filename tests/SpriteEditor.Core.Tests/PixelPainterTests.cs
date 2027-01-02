@@ -32,23 +32,21 @@ public sealed class PixelPainterTests
         Assert.Equal(Rgba.Black, buffer[last, last]);
     }
 
-    /// <summary>Verifies that recoloring honors both tolerance and selection.</summary>
+    /// <summary>Verifies that recoloring changes only the exact color, and only inside the selection.</summary>
     [Fact]
-    public void Should_RecolorMatchingPixels_When_ToleranceAndSelectionAreProvided()
+    public void Should_RecolorOnlyExactMatches_When_SelectionIsProvided()
     {
         // arrange
-        var buffer = new PixelBuffer(2, 1, new Rgba(10, 10, 10, 255))
-        {
-            [1, 0] = new Rgba(20, 20, 20, 255)
-        };
-        SelectionMask selection = SelectionTools.FromRectangle(2, 1, new PixelRectangle(0, 0, 1, 1));
+        var target = new Rgba(10, 10, 10, 255);
+        var similar = new Rgba(10, 10, 11, 255);
+        var buffer = new PixelBuffer(3, 1, target) { [1, 0] = similar };
+        SelectionMask selection = SelectionTools.FromRectangle(3, 1, new PixelRectangle(0, 0, 2, 1));
 
         // act
-        PixelPainter.Recolor(buffer, selection, new Rgba(10, 10, 10, 255), Rgba.Black, tolerance: 5);
+        PixelPainter.Recolor(buffer, selection, target, Rgba.Black);
 
         // assert
-        Assert.Equal(Rgba.Black, buffer[0, 0]);
-        Assert.Equal(new Rgba(20, 20, 20, 255), buffer[1, 0]);
+        Assert.Equal([Rgba.Black, similar, target], buffer.ToArray());
     }
 
     /// <summary>Verifies that an unknown shape is rejected instead of being drawn as an ellipse.</summary>

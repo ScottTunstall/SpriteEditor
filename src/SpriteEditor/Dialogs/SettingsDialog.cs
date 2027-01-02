@@ -7,16 +7,19 @@ namespace SpriteEditor.Dialogs;
 /// <summary>The choices that the Settings window can change.</summary>
 /// <param name="WarnAboutPaletteMismatch">Whether to warn when a palette lacks some of the sprite's colors.</param>
 /// <param name="Remap">What to do about the sprite when a palette color it uses is changed.</param>
+/// <param name="RememberViews">Whether to remember the zoom and preview settings of each image file.</param>
 /// <param name="SettledPalettes">The sprites that open without a question about their palette, by path.</param>
 public sealed record EditorSettings(
     bool WarnAboutPaletteMismatch,
     RemapChoice Remap,
+    bool RememberViews,
     IReadOnlyDictionary<string, SpritePalette> SettledPalettes);
 
-/// <summary>Shows the questions and warnings that have been turned off, so that they can be turned on again.</summary>
+/// <summary>Shows what the editor remembers, and the questions and warnings that have been turned off.</summary>
 public sealed class SettingsDialog : Form
 {
     private readonly EditorSettings _current;
+    private readonly CheckBox _rememberViews = new();
     private readonly CheckBox _hideMismatchWarning = new();
     private readonly ComboBox _remap = new();
     private readonly CheckedListBox _settledPalettes = new();
@@ -34,10 +37,16 @@ public sealed class SettingsDialog : Form
         MinimizeBox = false;
         ShowIcon = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(460, 350);
+        ClientSize = new Size(460, 380);
         MinimumSize = Size;
-        ClientSize = new Size(640, 350);
+        ClientSize = new Size(640, 380);
 
+        _rememberViews.Text = "&Remember the zoom and preview settings of each image";
+        _rememberViews.Checked = current.RememberViews;
+        _rememberViews.AutoSize = true;
+        _toolTip.Describe(
+            _rememberViews,
+            "Ticked: an image opens with the zoom and preview settings it had last time.\nUnticked: every image opens in the usual way.");
         _hideMismatchWarning.Text = "&Don't warn me when a palette is incompatible with the sprite";
         _hideMismatchWarning.Checked = !current.WarnAboutPaletteMismatch;
         _hideMismatchWarning.AutoSize = true;
@@ -47,13 +56,15 @@ public sealed class SettingsDialog : Form
         ConfigureRemap();
         ConfigureSettledPalettes();
 
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(10) };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7, Padding = new Padding(10) };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.Controls.Add(_rememberViews);
         layout.Controls.Add(_hideMismatchWarning);
         layout.Controls.Add(CreateLabel("When I change a palette color that the &sprite uses:"));
         layout.Controls.Add(_remap);
@@ -71,6 +82,7 @@ public sealed class SettingsDialog : Form
         return new EditorSettings(
             !_hideMismatchWarning.Checked,
             (RemapChoice)_remap.SelectedIndex,
+            _rememberViews.Checked,
             _current.SettledPalettes.Where(pair => kept.Contains(pair.Key)).ToDictionary());
     }
 

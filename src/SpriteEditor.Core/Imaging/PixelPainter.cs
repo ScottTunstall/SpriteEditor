@@ -133,24 +133,21 @@ public static class PixelPainter
     private static bool IsSelectionAllowed(SelectionMask? selection, PixelPoint point) =>
         selection is null || selection.Contains(point);
 
-    /// <summary>Changes pixels whose colors are close to a target color.</summary>
+    /// <summary>Changes every pixel of one color to another.</summary>
     /// <param name="buffer">The image to recolor.</param>
     /// <param name="selection">The optional area where recoloring is allowed.</param>
     /// <param name="target">The color to find.</param>
     /// <param name="replacement">The color to use instead.</param>
-    /// <param name="tolerance">How closely a pixel color must match the target color.</param>
     public static void Recolor(
         PixelBuffer buffer,
         SelectionMask? selection,
         Rgba target,
-        Rgba replacement,
-        int tolerance)
+        Rgba replacement)
     {
         ArgumentNullException.ThrowIfNull(buffer);
-        ValidateTolerance(tolerance);
         for (int y = 0; y < buffer.Height; y++)
         {
-            RecolorRow(buffer, selection, target, replacement, tolerance, y);
+            RecolorRow(buffer, selection, target, replacement, y);
         }
     }
 
@@ -159,24 +156,15 @@ public static class PixelPainter
         SelectionMask? selection,
         Rgba target,
         Rgba replacement,
-        int tolerance,
         int y)
     {
         for (int x = 0; x < buffer.Width; x++)
         {
             PixelPoint point = new(x, y);
-            if (ShouldRecolor(buffer, selection, target, tolerance, point))
+            if (ShouldRecolor(buffer, selection, target, point))
             {
                 buffer[x, y] = replacement;
             }
-        }
-    }
-
-    private static void ValidateTolerance(int tolerance)
-    {
-        if (tolerance is < 0 or > 255)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tolerance));
         }
     }
 
@@ -184,9 +172,8 @@ public static class PixelPainter
         PixelBuffer buffer,
         SelectionMask? selection,
         Rgba target,
-        int tolerance,
         PixelPoint point) =>
-        IsSelectionAllowed(selection, point) && target.Difference(buffer[point.X, point.Y]) <= tolerance;
+        IsSelectionAllowed(selection, point) && target.Difference(buffer[point.X, point.Y]) == 0;
 
     /// <summary>Fills an image with a gradient, mixing dots of palette colors where the exact color is missing.</summary>
     /// <param name="buffer">The image to draw on.</param>

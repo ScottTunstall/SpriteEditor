@@ -42,10 +42,25 @@ public sealed class PreferencesStore
         }
     }
 
+    /// <summary>Whether to remember the zoom and preview settings of each image file. Changes are saved at once.</summary>
+    public bool RememberViews
+    {
+        get => !_preferences.ForgetViews;
+        set
+        {
+            if (RememberViews != value)
+            {
+                _preferences.ForgetViews = !value;
+                SettingsFile.Save(_path, _preferences);
+            }
+        }
+    }
+
     // Everything here is off until the user asks for it, so that a missing file means the usual behavior.
     private sealed class Preferences
     {
         public bool HidePaletteMismatchWarning { get; set; }
         public RemapChoice Remap { get; set; }
+        public bool ForgetViews { get; set; }
     }
 }

@@ -351,6 +351,83 @@ public sealed class MainFormTests : IDisposable
         Assert.Equal(!clearRecent, Active.IsPaletteLoaded);
     }
 
+    /// <summary>Verifies that "Always yes" is only for the sprite it was chosen for, even if another uses the same palette.</summary>
+    /// <param name="load">The answer for the other sprite.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_StillAskForOtherSprite_When_OneAlwaysLoadsSamePalette(bool load)
+    {
+        // arrange
+        (string first, string second) = CreateSpritesSharingPalette();
+        _dialogs.LoadPalette = new PaletteAnswer(true, PaletteLoadChoice.Always);
+        _form.Files.Open(first);
+        _dialogs.LoadPalette = new PaletteAnswer(load, PaletteLoadChoice.Ask);
+        _dialogs.Asked.Clear();
+
+        // act
+        _form.Files.Open(second);
+
+        // assert
+        Assert.Equal(["load palette for b.png?"], _dialogs.Asked);
+        Assert.Equal(load, Active.IsPaletteLoaded);
+        Assert.Equal(load ? 3 : DocumentPalettes.Default.Entries.Count, Active.Canvas.Palette.Entries.Count);
+        _form.Files.Close(Active);
+        _form.Files.Close(Active);
+        _dialogs.Asked.Clear();
+        _form.Files.Open(first);
+        Assert.Empty(_dialogs.Asked);
+        _form.Files.Open(second);
+        Assert.Equal(["load palette for b.png?"], _dialogs.Asked);
+    }
+
+    /// <summary>Verifies that a sprite that never loads its palette does not get it from another sprite either.</summary>
+    [Fact]
+    public void Should_NotUsePalette_When_SpriteNeverLoadsItButAnotherDoes()
+    {
+        // arrange
+        (string first, string second) = CreateSpritesSharingPalette();
+        _dialogs.LoadPalette = new PaletteAnswer(false, PaletteLoadChoice.Never);
+        _form.Files.Open(second);
+        _form.Files.Close(Active);
+        _dialogs.LoadPalette = new PaletteAnswer(true, PaletteLoadChoice.Always);
+        _form.Files.Open(first);
+        _dialogs.Asked.Clear();
+
+        // act
+        _form.Files.Open(second);
+        _form.Files.Save(Active);
+
+        // assert
+        Assert.Empty(_dialogs.Asked);
+        Assert.False(Active.IsPaletteLoaded);
+        Assert.Same(DocumentPalettes.Default, Active.Canvas.Palette);
+        Assert.Equal(PaletteLoadChoice.Never, Active.Palette?.Choice);
+    }
+
+    /// <summary>Verifies that reading a sprite again does not ask about the palette that is already in use for it.</summary>
+    [Fact]
+    public void Should_KeepPaletteWithoutAsking_When_SpriteIsReloaded()
+    {
+        // arrange
+        (string first, _) = CreateSpritesSharingPalette();
+        _dialogs.LoadPalette = new PaletteAnswer(true, PaletteLoadChoice.Ask);
+        _form.Files.Open(first);
+        ColorPalette palette = Active.Canvas.Palette;
+        Active.Editor.FillSelection(Blue);
+        _dialogs.Reload = true;
+        _dialogs.Asked.Clear();
+
+        // act
+        _form.Files.Open(first);
+
+        // assert
+        Assert.Equal(["reload?"], _dialogs.Asked);
+        Assert.Equal(Red, Active.Document.Pixels[0, 0]);
+        Assert.Same(palette, Active.Canvas.Palette);
+        Assert.True(Active.IsPaletteLoaded);
+    }
+
     /// <summary>Verifies that a palette lacking some of the sprite's colors is only used if the user agrees.</summary>
     /// <param name="use">Whether the user agrees.</param>
     [Theory]
@@ -787,6 +864,22 @@ public sealed class MainFormTests : IDisposable
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
 
+    // Leaves both sprites closed, and the blank image showing with the default palette.
+    private (string First, string Second) CreateSpritesSharingPalette()
+    {
+        string palette = CreatePalette("shared.gpl", Red, Blue, Olive);
+        string[] sprites = [CreateImage("a.png", Red), CreateImage("b.png", Red)];
+        foreach (string sprite in sprites)
+        {
+            _form.Files.Open(sprite);
+            _form.Palettes.Load(palette);
+            _form.Files.Close(Active);
+            Workspace.Activate(GetSession("Untitled"));
+        }
+
+        return (sprites[0], sprites[1]);
+    }
+
     // Leaves the sprite closed, and the blank image showing.
     private string CreateSpriteWithMismatchedPalette()
     {
@@ -812,6 +905,37 @@ public sealed class MainFormTests : IDisposable
         _ = FindTabs(form).Handle;
         return form;
     }
+
+    /// <summary>Verifies that each tab gets its own preview settings back.</summary>
+    [Fact]
+    public void Should_RestorePreviewSettings_When_SwitchingTabs()
+    {
+        // arrange
+        OpenThreeFiles();
+        PreviewPane pane = FindControl<PreviewPane>(_form);
+        CheckBox transparency = FindControl<ToolStrip>(pane).Items.OfType<ToolStripControlHost>()
+            .Select(host => host.Control).OfType<CheckBox>().Single();
+        Workspace.Activate(GetSession("a.png"));
+        pane.ZoomIn();
+        transparency.Checked = false;
+
+        // act
+        Workspace.Activate(GetSession("b.png"));
+        (double, bool) second = (Active.Preview.Zoom, transparency.Checked);
+        pane.ZoomIn();
+        pane.ZoomIn();
+        Workspace.Activate(GetSession("a.png"));
+
+        // assert
+        Assert.Equal((1, true), second);
+        Assert.Equal((2, false), (Active.Preview.Zoom, transparency.Checked));
+        Assert.Equal((3, true), (GetSession("b.png").Preview.Zoom, GetSession("b.png").Preview.ShowTransparency));
+    }
+
+    private static T FindControl<T>(Control parent) where T : Control => FindControls(parent).OfType<T>().First();
+
+    private static IEnumerable<Control> FindControls(Control parent) =>
+        parent.Controls.Cast<Control>().SelectMany(control => FindControls(control).Prepend(control));
 
     private void OpenThreeFiles()
     {

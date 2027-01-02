@@ -61,8 +61,8 @@ public interface IEditorDialogs
     /// <returns>The answer.</returns>
     PaletteMismatchAnswer AskToUseMismatchedPalette();
 
-    /// <summary>Asks for any color, to replace one in the palette.</summary>
-    /// <param name="current">The color being replaced.</param>
+    /// <summary>Asks for any color, whether or not it is in the palette.</summary>
+    /// <param name="current">The color to start from.</param>
     /// <returns>A solid color, or null if the user cancels.</returns>
     Rgba? ChooseColor(Rgba current);
 

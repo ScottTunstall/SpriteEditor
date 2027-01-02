@@ -61,7 +61,7 @@ public sealed partial class MainForm : Form
         _optionsBar = new ToolOptionsBar { Dock = DockStyle.Top };
         _documentTabs = new DocumentTabControl { ImageList = _icons };
         var canvasHost = new Panel { Dock = DockStyle.Fill };
-        _preview = new PreviewPane { Dock = DockStyle.Fill };
+        _preview = new PreviewPane(_dialogs) { Dock = DockStyle.Fill };
         _split = new SplitView { Dock = DockStyle.Fill, Panel2Collapsed = true };
         _split.Panel1.Controls.Add(canvasHost);
         _split.Panel2.Controls.Add(_preview);
@@ -86,19 +86,24 @@ public sealed partial class MainForm : Form
             document,
             _palette.Palette,
             editorFactory,
-            _optionsBar.Options,
             _documentTabs,
             canvasHost);
         string folder = settingsFolder ?? SettingsFile.DefaultFolder;
+        var preferences = new PreferencesStore(Path.Combine(folder, "preferences.json"));
         Palettes = new DocumentPalettes(
             Workspace,
             _dialogs,
             new SpritePaletteStore(Path.Combine(folder, "sprite-palettes.json")),
             new RecentFilesStore(Path.Combine(folder, "recent-palettes.json")),
-            new PreferencesStore(Path.Combine(folder, "preferences.json")));
+            preferences);
+        Views = new DocumentViews(
+            _dialogs,
+            new SpriteViewStore(Path.Combine(folder, "sprite-views.json")),
+            preferences);
         Files = new DocumentFiles(
             Workspace,
             Palettes,
+            Views,
             _dialogs,
             new RecentFilesStore(Path.Combine(folder, "recent-files.json")));
         BuildMenus();
@@ -125,6 +130,9 @@ public sealed partial class MainForm : Form
     /// <summary>The palettes of the open images.</summary>
     public DocumentPalettes Palettes { get; }
 
+    /// <summary>The zoom and preview settings remembered for image files.</summary>
+    public DocumentViews Views { get; }
+
     private CanvasControl ActiveCanvas => Workspace.Active.Canvas;
 
     private DocumentEditor ActiveEditor => Workspace.Active.Editor;
@@ -139,6 +147,7 @@ public sealed partial class MainForm : Form
             ShowToolStatus();
         };
         _optionsBar.ChoiceCompleted += (_, _) => FocusCanvas();
+        _preview.ChoiceCompleted += (_, _) => FocusCanvas();
         _optionsBar.FinishTextRequested += (_, _) =>
         {
             ActiveCanvas.FinishText();
@@ -176,6 +185,7 @@ public sealed partial class MainForm : Form
         Workspace.ActiveDocumentChanged += (_, _) => UpdateDocumentChrome();
         Palettes.PaletteChanged += (_, _) => ShowPalette();
         Palettes.RecentChanged += (_, _) => RefreshRecentPalettes();
+        Views.Restored += (_, _) => _preview.SetCanvas(ActiveCanvas, Workspace.Active.Preview);
         Files.RecentChanged += (_, _) => RefreshRecentFiles();
         _documentTabs.CloseRequested += OnDocumentTabCloseRequested;
         _documentTabs.MouseUp += OnDocumentTabsMouseUp;
@@ -189,8 +199,11 @@ public sealed partial class MainForm : Form
         // Otherwise the tab menu could keep a closed image and its undo history in memory.
         _menuSession = null;
         FollowCanvas(ActiveCanvas);
-        _preview.SetCanvas(ActiveCanvas);
+        _preview.SetCanvas(ActiveCanvas, Workspace.Active.Preview);
         ShowPalette();
+        _optionsBar.SetOptions(ActiveCanvas.Options);
+
+        // The tool stays in hand from one image to the next. Its settings and colors belong to each image.
         SelectTool(_selectedTool);
         UpdateDocumentChrome();
         if (ActiveCanvas.IsHandleCreated)
@@ -518,6 +531,7 @@ public sealed partial class MainForm : Form
             return;
         }
 
+        Views.Remember(Workspace.GetSessions());
         base.OnFormClosing(e);
     }
 

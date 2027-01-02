@@ -47,16 +47,14 @@ If the part you're copying has colours that aren't in your palette, the copy use
 
 ### Recolor
 
-1. Choose the new colour as your main colour.
-2. Click the colour you want to replace.
+- **Left-click** a colour to replace it with your main colour.
+- **Right-click** it to replace it with your second colour.
 
-Every matching pixel in the picture changes, not just the ones you click. To change only one part, [select it first](../selecting/README.md).
-
-The option **Sampling secondary color** replaces your second colour instead, wherever you click.
+Every pixel of that colour in the picture changes. To change only one part, [select it first](../selecting/README.md). To change single pixels, use the **Pencil**.
 
 ### What does "Tolerance" mean?
 
-It's how fussy the tool is about colours matching. At **0**, only the exact same colour counts. Higher numbers include similar shades too. The most is 255, which matches nearly everything.
+The **Paint Bucket** and **Magic Wand** have this option. It's how fussy the tool is about colours matching. At **0**, only the exact same colour counts. Higher numbers include similar shades too. The most is 255, which matches nearly everything.
 
 ---
 

@@ -98,7 +98,7 @@ public sealed class ColorPalette
         PixelBuffer recolored = pixels.Clone();
         if (!_availableColors.Contains(replaced))
         {
-            PixelPainter.Recolor(recolored, null, replaced, replacement, tolerance: 0);
+            PixelPainter.Recolor(recolored, null, replaced, replacement);
         }
 
         return Apply(recolored);
