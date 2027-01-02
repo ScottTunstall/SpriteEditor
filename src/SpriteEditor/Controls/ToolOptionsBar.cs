@@ -4,7 +4,7 @@ using SpriteEditor.Core.Selection;
 namespace SpriteEditor.Controls;
 
 /// <summary>The paint.net-like options strip for the active tool.</summary>
-public sealed class ToolOptionsBar : ToolStrip
+public sealed partial class ToolOptionsBar : ToolStrip
 {
     private readonly ToolOptions _options = new();
     private readonly ToolStripLabel _brushLabel;
@@ -113,6 +113,7 @@ public sealed class ToolOptionsBar : ToolStrip
             _contiguousLabel, _contiguousHost,
             _recolorLabel, _recolorHost
         );
+        AddTextItems();
         SetTool(EditorTool.Paintbrush);
     }
 
@@ -149,5 +150,6 @@ public sealed class ToolOptionsBar : ToolStrip
         _contiguousHost.Visible = contiguous;
         _recolorLabel.Visible = recolor;
         _recolorHost.Visible = recolor;
+        ShowTextItems(tool == EditorTool.Text);
     }
 }

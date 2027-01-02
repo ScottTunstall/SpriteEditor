@@ -8,15 +8,6 @@ using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor.Controls;
 
-/// <summary>Describes a request to enter text at a location.</summary>
-/// <param name="location">The image location where text should be entered.</param>
-/// <param name="secondary">true when the secondary color should be used.</param>
-public sealed class TextRequestedEventArgs(PixelPoint location, bool secondary) : EventArgs
-{
-    public PixelPoint Location { get; } = location;
-    public bool Secondary { get; } = secondary;
-}
-
 /// <summary>Displays a document and owns view state; mouse tools are implemented in the other partial.</summary>
 public sealed partial class CanvasControl : Control
 {
@@ -81,6 +72,7 @@ public sealed partial class CanvasControl : Control
         BackColor = SystemColors.ControlDark;
         RefreshCursor();
         _outlineTimer.Tick += (_, _) => AdvanceOutline();
+        _caretTimer.Tick += (_, _) => BlinkCaret();
         AttachDocument();
     }
 
@@ -88,7 +80,6 @@ public sealed partial class CanvasControl : Control
     public event EventHandler? ZoomChanged;
     public event EventHandler? ColorsChanged;
     public event EventHandler? ToolStatusChanged;
-    public event EventHandler<TextRequestedEventArgs>? TextRequested;
 
     /// <summary>Raised when the image may look different, but not when only the selection outline moves.</summary>
     public event EventHandler? ImageInvalidated;
@@ -139,7 +130,9 @@ public sealed partial class CanvasControl : Control
             return;
         }
 
+        FinishText();
         CancelActiveOperation();
+        HideKeyboardCursor();
         _tool = tool;
         RefreshCursor();
         Invalidate();
@@ -153,6 +146,7 @@ public sealed partial class CanvasControl : Control
     {
         _primaryColor = primary;
         _secondaryColor = secondary;
+        RefreshText();
     }
 
     /// <summary>Increases the image magnification.</summary>
@@ -290,6 +284,8 @@ public sealed partial class CanvasControl : Control
         using var border = new Pen(SystemColors.ControlDarkDark);
         e.Graphics.DrawRectangle(border, Rectangle.Round(imageRectangle));
         DrawSelectionOutline(e.Graphics);
+        DrawKeyboardCursor(e.Graphics);
+        DrawTextEditor(e.Graphics);
         DrawRulersIfVisible(e.Graphics, imageRectangle);
     }
 
@@ -364,6 +360,8 @@ public sealed partial class CanvasControl : Control
         if (disposing)
         {
             _outlineTimer.Dispose();
+            DiscardText();
+            _caretTimer.Dispose();
             CancelActiveOperation();
             _document.Changed -= OnDocumentChanged;
             _document.SelectionChanged -= OnSelectionChanged;
@@ -384,6 +382,7 @@ public sealed partial class CanvasControl : Control
     /// <param name="e">The event data.</param>
     private void OnDocumentChanged(object? sender, EventArgs e)
     {
+        DiscardText();
         ResetBitmap();
         Invalidate();
         ToolStatusChanged?.Invoke(this, EventArgs.Empty);

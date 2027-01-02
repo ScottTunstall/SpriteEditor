@@ -115,6 +115,13 @@ public sealed class ImageDocument
         NotifySelectionChanged();
     }
 
+    /// <summary>Checks whether the image belongs to a file, however the file location is written.</summary>
+    /// <param name="path">The file location to compare with.</param>
+    /// <returns>true when both locations name the same file; otherwise, false.</returns>
+    public bool IsStoredAt(string path) =>
+        FilePath is not null &&
+        string.Equals(Path.GetFullPath(FilePath), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Marks the current image as saved and records its file location.</summary>
     /// <param name="path">The saved file location, or null when the image has no file location.</param>
     public void MarkSaved(string? path)

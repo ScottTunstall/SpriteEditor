@@ -21,6 +21,9 @@ public static class AppIcons
     /// <param name="images">The image list that will contain the icons.</param>
     public static void AddTo(ImageList images)
     {
+        // Once its handle exists, the list copies each image, so the originals can be disposed straight away.
+        // Without a handle it would hold on to them and never dispose them.
+        _ = images.Handle;
         Add(images, Document, CreateDocument(false));
         Add(images, DirtyDocument, CreateDocument(true));
         Add(images, NewImage, CreateNewImage());
@@ -36,8 +39,10 @@ public static class AppIcons
 
     private static void Add(ImageList images, string key, Bitmap bitmap)
     {
-        // ImageList retains these images until its handle is created and disposed.
-        images.Images.Add(key, bitmap);
+        using (bitmap)
+        {
+            images.Images.Add(key, bitmap);
+        }
     }
 
     private static Bitmap CreateDocument(bool dirty)

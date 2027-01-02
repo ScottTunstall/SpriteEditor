@@ -86,7 +86,9 @@ public sealed partial class MainForm : Form
         _palette.SetPalette(CreateDefaultPalette());
         AddDocument(document);
         BuildMenus();
+        BuildTabMenu();
         BuildToolBar();
+        UpdateToolBarState();
         WireEvents();
         SelectTool(EditorTool.Paintbrush);
         RefreshRecentFiles();
@@ -96,6 +98,7 @@ public sealed partial class MainForm : Form
             _toolsWindow.ShowTools();
             _paletteWindow.ShowPalette();
             _canvas.FitToWindow();
+            FocusCanvas();
         };
     }
 
@@ -105,13 +108,37 @@ public sealed partial class MainForm : Form
     {
         _statusBar.ZoomRequested += (_, args) => _canvas.SetZoom(args.Zoom);
         _statusBar.ZoomToggleRequested += (_, _) => _canvas.ToggleFitToWindow();
-        _optionsBar.OptionsChanged += (_, _) => _statusBar.SetToolStatus(_canvas.GetStatusText());
-        _toolsWindow.ToolSelected += (_, _) => SelectTool(_toolsWindow.SelectedTool);
-        _palette.ColorsChanged += (_, _) => SynchronizeCanvasColors();
+        _optionsBar.OptionsChanged += (_, _) =>
+        {
+            _canvas.RefreshText();
+            _statusBar.SetToolStatus(_canvas.GetStatusText());
+        };
+        _optionsBar.ChoiceCompleted += (_, _) => FocusCanvas();
+        _optionsBar.FinishTextRequested += (_, _) =>
+        {
+            _canvas.FinishText();
+            FocusCanvas();
+        };
+
+        // Commands act on the image, so typed text has to become part of it first.
+        _toolBar.MouseDown += (_, _) => _canvas.FinishText();
+        _documentTabs.MouseDown += (_, _) => _canvas.FinishText();
+        _toolsWindow.ToolSelected += (_, _) =>
+        {
+            SelectTool(_toolsWindow.SelectedTool);
+            FocusCanvas();
+        };
+        _palette.ColorsChanged += (_, _) =>
+        {
+            SynchronizeCanvasColors();
+            FocusCanvas();
+        };
         _palette.LoadPaletteRequested += (_, _) => LoadPalette();
         _palette.SavePaletteRequested += (_, _) => SavePalette();
         _palette.CreatePaletteRequested += (_, _) => CreatePaletteFromImage();
         _documentTabs.SelectedIndexChanged += OnDocumentTabsSelected;
+        _documentTabs.CloseRequested += OnDocumentTabCloseRequested;
+        _documentTabs.MouseUp += OnDocumentTabsMouseUp;
 
         // Dragging the splitter takes keyboard focus; hand it back to the canvas.
         _split.MouseUp += (_, _) => _canvas.Focus();
@@ -127,7 +154,6 @@ public sealed partial class MainForm : Form
             _palette.SetColors(canvas.PrimaryColor, canvas.SecondaryColor);
             SynchronizeCanvasColors();
         };
-        canvas.TextRequested += (_, args) => OnCanvasTextRequested(canvas, args);
     }
 
     /// <summary>Updates the status bar when the active canvas cursor moves.</summary>
@@ -163,17 +189,11 @@ public sealed partial class MainForm : Form
         }
     }
 
-    /// <summary>Shows the text editor requested by the active canvas.</summary>
-    /// <param name="canvas">The canvas that raised the event.</param>
-    /// <param name="args">The location and color mode for the text request.</param>
-    private void OnCanvasTextRequested(CanvasControl canvas, TextRequestedEventArgs args)
+    // Take the keyboard back from the floating windows, so that the arrow keys reach the canvas.
+    private void FocusCanvas()
     {
-        if (!ReferenceEquals(canvas, _canvas))
-        {
-            return;
-        }
-
-        ShowText(args);
+        Activate();
+        _canvas.Focus();
     }
 
     private void SynchronizeCanvasColors()
@@ -187,7 +207,7 @@ public sealed partial class MainForm : Form
         }
     }
 
-    private void AddDocument(ImageDocument document)
+    private void AddDocument(ImageDocument document, int? index = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         DocumentEditor editor = _editorFactory.Create(document) ??
@@ -201,7 +221,7 @@ public sealed partial class MainForm : Form
         var tab = new DocumentTab(page, canvas, editor);
         page.Tag = tab;
         _canvasHost.Controls.Add(canvas);
-        _documentTabs.TabPages.Add(page);
+        InsertTabPage(page, index);
         WireCanvasEvents(canvas);
         AttachDocument(tab);
         canvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
@@ -226,8 +246,22 @@ public sealed partial class MainForm : Form
 
     }
 
+    private void InsertTabPage(TabPage page, int? index)
+    {
+        // Insert does nothing before the window exists, so only use it when a position is asked for.
+        if (index is { } position)
+        {
+            _documentTabs.TabPages.Insert(position, page);
+        }
+        else
+        {
+            _documentTabs.TabPages.Add(page);
+        }
+    }
+
     private void ActivateTab(DocumentTab tab)
     {
+        _canvas?.FinishText();
         _canvas = tab.Canvas;
         _editor = tab.Editor;
         ShowCanvas(tab.Canvas);
@@ -294,10 +328,36 @@ public sealed partial class MainForm : Form
         }
     }
 
+    /// <summary>Closes the document whose tab close button was clicked.</summary>
+    /// <param name="sender">The tab control that raised the event.</param>
+    /// <param name="e">The tab to close.</param>
+    private void OnDocumentTabCloseRequested(object? sender, TabControlEventArgs e)
+    {
+        if (e.TabPage?.Tag is DocumentTab tab)
+        {
+            CloseTab(tab);
+        }
+    }
+
+    private void CloseTab(DocumentTab tab)
+    {
+        DocumentTab? original = ActiveTab;
+        if (!ConfirmTabDiscardChanges(tab))
+        {
+            return;
+        }
+
+        CloseDocumentTab(tab);
+        RestoreOriginalTab(original);
+    }
+
     private void CloseDocumentTab(DocumentTab tab)
     {
         int index = _documentTabs.TabPages.IndexOf(tab.Page);
         DetachDocument(tab);
+
+        // Otherwise the tab menu would keep the closed image and its undo history in memory.
+        _menuTab = null;
         _suspendTabEvents = true;
         try
         {
@@ -353,9 +413,12 @@ public sealed partial class MainForm : Form
         return null;
     }
 
+    private DocumentTab? FindTab(string path) =>
+        GetDocumentTabs().Find(tab => tab.Document.IsStoredAt(path));
+
     private void UpdateTab(DocumentTab tab)
     {
-        _documentTabs.SetTabLabel(tab.Page, GetTabName(tab) + GetDirtySuffix(tab), GetTabImageKey(tab));
+        _documentTabs.SetTabLabel(tab.Page, GetTabName(tab), GetDirtySuffix(tab), GetTabImageKey(tab));
         tab.Page.ToolTipText = tab.Document.FilePath ?? "Untitled";
     }
 
@@ -510,6 +573,7 @@ public sealed partial class MainForm : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        FinishTextBeforeCommand(keyData);
         if (HandleWindowShortcut(keyData))
         {
             return true;
@@ -521,6 +585,15 @@ public sealed partial class MainForm : Form
         }
 
         return HandleRemainingCommandKey(keyData) || base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    // Control shortcuts act on the image, including when the focus is in the options bar.
+    private void FinishTextBeforeCommand(Keys keyData)
+    {
+        if (keyData.HasFlag(Keys.Control) && !keyData.HasFlag(Keys.Alt))
+        {
+            _canvas.FinishText();
+        }
     }
 
     private bool HandleWindowShortcut(Keys keyData)
@@ -611,10 +684,24 @@ public sealed partial class MainForm : Form
             return;
         }
 
-        _toolsWindow.Dispose();
-        _paletteWindow.Dispose();
-        _icons.Dispose();
         base.OnFormClosing(e);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _toolsWindow.Dispose();
+            _paletteWindow.Dispose();
+            _tabMenu.Dispose();
+        }
+
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            // The controls disposed above draw from this list.
+            _icons.Dispose();
+        }
     }
 
     private sealed class DocumentTab(TabPage page, CanvasControl canvas, DocumentEditor editor)
@@ -622,6 +709,7 @@ public sealed partial class MainForm : Form
         public TabPage Page { get; } = page;
         public CanvasControl Canvas { get; } = canvas;
         public DocumentEditor Editor { get; } = editor;
+        public SpritePalette? Palette { get; set; }
         public ImageDocument Document => Canvas.Document;
     }
 }

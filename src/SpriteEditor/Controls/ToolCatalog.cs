@@ -21,7 +21,7 @@ public static class ToolCatalog
         new ToolDefinition(EditorTool.ColorPicker, "Color Picker", "K", "Left-click samples primary; right-click samples secondary."),
         new ToolDefinition(EditorTool.CloneStamp, "Clone Stamp", "L", "Ctrl+click a source, then drag to clone pixels."),
         new ToolDefinition(EditorTool.Recolor, "Recolor", "R", "Drag to replace a clicked color. Choose sampling mode and tolerance in the tool bar."),
-        new ToolDefinition(EditorTool.Text, "Text", "T", "Click to enter text; it is rasterized as hard-edged pixels when finished."),
+        new ToolDefinition(EditorTool.Text, "Text", "T", "Click and type. Drag the handle to move; Esc or Finish applies the text."),
         new ToolDefinition(EditorTool.Line, "Line / Curve", "O", "Drag a line. Shift constrains it to 15-degree angles."),
         new ToolDefinition(EditorTool.Shapes, "Shapes", "O twice", "Drag a rectangle or ellipse. Choose filled/outline in the tool bar.")
     ]);

@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace SpriteEditor.Infrastructure;
 
 /// <summary>Per-user recent path list, capped at ten entries.</summary>
@@ -14,11 +12,8 @@ public sealed class RecentFilesStore
     /// <param name="fileName">The default file name, or null to use the standard name.</param>
     public RecentFilesStore(string? path = null, string? fileName = null)
     {
-        _path = path ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SpriteEditor",
-            fileName ?? "recent-files.json");
-        _files = Load();
+        _path = path ?? SettingsFile.GetDefaultPath(fileName ?? "recent-files.json");
+        _files = SettingsFile.Load<List<string>>(_path);
     }
 
     public IReadOnlyList<string> Files => _files.AsReadOnly();
@@ -45,39 +40,5 @@ public sealed class RecentFilesStore
         Save();
     }
 
-    private List<string> Load()
-    {
-        if (!File.Exists(_path))
-        {
-            return new List<string>();
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<List<string>>(File.ReadAllText(_path)) ?? new List<string>();
-        }
-        catch (JsonException)
-        {
-            return new List<string>();
-        }
-        catch (IOException)
-        {
-            return new List<string>();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return new List<string>();
-        }
-    }
-
-    private void Save()
-    {
-        string? directory = Path.GetDirectoryName(_path);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        File.WriteAllText(_path, JsonSerializer.Serialize(_files, new JsonSerializerOptions { WriteIndented = true }));
-    }
+    private void Save() => SettingsFile.Save(_path, _files);
 }

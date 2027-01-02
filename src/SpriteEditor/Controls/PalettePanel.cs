@@ -11,6 +11,7 @@ public sealed class PalettePanel : UserControl
     private readonly Button _primaryButton;
     private readonly Button _secondaryButton;
     private readonly Label _nameLabel = new();
+    private readonly Font _colorFont = new("Segoe UI", 8F);
 
     /// <summary>Creates the palette swatches and color controls.</summary>
     public PalettePanel()
@@ -69,7 +70,6 @@ public sealed class PalettePanel : UserControl
         root.Controls.Add(_swatches, 0, 3);
         Controls.Add(root);
         SetColors(Rgba.Black, Rgba.White);
-        Disposed += (_, _) => RecentMenu.Dispose();
     }
 
     public Rgba PrimaryColor { get; private set; }
@@ -99,6 +99,16 @@ public sealed class PalettePanel : UserControl
         finally
         {
             _swatches.ResumeLayout();
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            RecentMenu.Dispose();
+            _colorFont.Dispose();
         }
     }
 
@@ -141,10 +151,7 @@ public sealed class PalettePanel : UserControl
 
     private void SetSwatchColor(ColorSwatch swatch, MouseButtons button)
     {
-        bool primary = button != MouseButtons.Right;
-        Rgba primaryColor = primary ? swatch.Color : PrimaryColor;
-        Rgba secondaryColor = primary ? PrimaryColor : swatch.Color;
-        SetColors(primaryColor, secondaryColor);
+        SetChosenColor(button != MouseButtons.Right, swatch.Color);
     }
 
     private void NotifyColorsChanged() => ColorsChanged?.Invoke(this, EventArgs.Empty);
@@ -185,13 +192,13 @@ public sealed class PalettePanel : UserControl
         Margin = Padding.Empty
     };
 
-    private static Button CreateColorButton() => new()
+    private Button CreateColorButton() => new()
     {
         Size = new Size(100, 26),
         FlatStyle = FlatStyle.Flat,
         FlatAppearance = { BorderColor = DrawingColor.Black },
         Margin = new Padding(2),
-        Font = new Font("Segoe UI", 8F)
+        Font = _colorFont
     };
 
     private void ChooseColor(bool primary)

@@ -120,4 +120,35 @@ public sealed class ImageDocumentTests
         // assert
         Assert.IsType<ArgumentException>(exception);
     }
+
+    /// <summary>Verifies that differently written locations of one file are recognized.</summary>
+    [Fact]
+    public void Should_RecognizeFile_When_PathIsWrittenDifferently()
+    {
+        // arrange
+        var document = new ImageDocument(1, 1, Rgba.White);
+        document.MarkSaved(@"C:\sprites\hero.png");
+
+        // act
+        bool same = document.IsStoredAt(@"c:\Sprites\walk\..\HERO.PNG");
+        bool other = document.IsStoredAt(@"C:\sprites\villain.png");
+
+        // assert
+        Assert.True(same);
+        Assert.False(other);
+    }
+
+    /// <summary>Verifies that an image without a file matches no location.</summary>
+    [Fact]
+    public void Should_NotRecognizeFile_When_ImageHasNoPath()
+    {
+        // arrange
+        var document = new ImageDocument(1, 1, Rgba.White);
+
+        // act
+        bool same = document.IsStoredAt(@"C:\sprites\hero.png");
+
+        // assert
+        Assert.False(same);
+    }
 }

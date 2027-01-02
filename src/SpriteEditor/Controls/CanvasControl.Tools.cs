@@ -12,6 +12,7 @@ public sealed partial class CanvasControl
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
+        HideKeyboardCursor();
         InitializeMouseDown(e);
         PixelPoint imagePoint = ViewToImage(e.Location);
         UpdateMouseCursor(imagePoint);
@@ -24,6 +25,7 @@ public sealed partial class CanvasControl
         Focus();
         Capture = true;
         _startClient = e.Location;
+        _mouseLocation = e.Location;
         _activeButton = e.Button;
     }
 
@@ -35,7 +37,7 @@ public sealed partial class CanvasControl
 
     private void HandleMouseDown(MouseEventArgs e, PixelPoint imagePoint)
     {
-        if (TryBeginPan(e))
+        if (TryBeginPan(e) || TryBeginTextDrag(e, imagePoint))
         {
             return;
         }
@@ -110,22 +112,10 @@ public sealed partial class CanvasControl
             EditorTool.MoveSelection => BeginMoveSelection,
             EditorTool.CloneStamp => BeginClone,
             EditorTool.Recolor => BeginRecolor,
-            EditorTool.Text => RequestText,
+            EditorTool.Text => BeginText,
             _ => static _ => { }
         };
         action(imagePoint);
-    }
-
-    private void RequestText(PixelPoint imagePoint)
-    {
-        if (!_document.Pixels.Contains(imagePoint))
-        {
-            return;
-        }
-
-        TextRequested?.Invoke(this, new TextRequestedEventArgs(
-            imagePoint,
-            _activeButton == MouseButtons.Right));
     }
 
     /// <summary>Updates the cursor, tool preview, or pan position for a mouse move.</summary>
@@ -133,9 +123,11 @@ public sealed partial class CanvasControl
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        RefreshCursor();
+        _mouseLocation = e.Location;
+        HideKeyboardCursorOnMouseMove();
         PixelPoint imagePoint = ViewToImage(e.Location);
         UpdateMouseCursor(imagePoint);
+        RefreshCursor();
         if (HandlePanning(e))
         {
             return;
@@ -195,6 +187,7 @@ public sealed partial class CanvasControl
             EditorTool.MoveSelection => UpdateMoveSelectionTool,
             EditorTool.CloneStamp => CloneLineTool,
             EditorTool.Recolor => UpdateRecolorTool,
+            EditorTool.Text => DragText,
             _ => static _ => { }
         };
         action(imagePoint);
@@ -348,6 +341,11 @@ public sealed partial class CanvasControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (IsEditingText)
+        {
+            return;
+        }
+
         RefreshCursor();
         if (HandleSpaceKey(e))
         {
@@ -425,6 +423,7 @@ public sealed partial class CanvasControl
         }
 
         CancelActiveOperation();
+        HideKeyboardCursor();
         RefreshCursor();
         e.Handled = true;
     }
@@ -443,7 +442,9 @@ public sealed partial class CanvasControl
         RefreshCursor();
     }
 
-    private void RefreshCursor() => Cursor = ToolCursors.Get(GetCursorTool(), GetCursorState());
+    private void RefreshCursor() => Cursor = IsOverText(_mouseLocation)
+        ? Cursors.SizeAll
+        : ToolCursors.Get(GetCursorTool(), GetCursorState());
 
     // Holding Space pans with any tool.
     private EditorTool GetCursorTool() =>

@@ -52,17 +52,64 @@ public sealed partial class MainForm
     {
         RunUiAction(() =>
         {
-            PixelBuffer buffer = ImageFileService.Load(path);
-            ImageDocument document = ImageDocument.FromBuffer(buffer);
-            document.MarkSaved(path);
-            AddDocument(document);
+            bool loaded = ShowFile(path);
             _recentFiles.Add(path);
-            RefreshRecentFiles();
+            UpdateRecentFiles();
+            if (loaded)
+            {
+                OfferRememberedPalette(path);
+            }
         });
+    }
+
+    // A file is only ever open in one tab, so that there is only one set of edits to it.
+    // Returns whether the file was read, rather than its open tab just being shown.
+    private bool ShowFile(string path)
+    {
+        if (FindTab(path) is not { } tab)
+        {
+            AddDocument(LoadDocument(path));
+            return true;
+        }
+
+        SelectDocumentTab(tab);
+        if (!tab.Document.IsDirty || !ConfirmReload())
+        {
+            return false;
+        }
+
+        ReloadTab(tab, path);
+        return true;
+    }
+
+    private static ImageDocument LoadDocument(string path)
+    {
+        ImageDocument document = ImageDocument.FromBuffer(ImageFileService.Load(path));
+        document.MarkSaved(path);
+        return document;
+    }
+
+    private bool ConfirmReload() =>
+        MessageBox.Show(
+            this,
+            "This image is already open in a tab. Lose changes and reload?",
+            "Image already open",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+
+    private void ReloadTab(DocumentTab tab, string path)
+    {
+        // Load before closing anything, so that the edits survive if the file cannot be read.
+        ImageDocument document = LoadDocument(path);
+        AddDocument(document, _documentTabs.TabPages.IndexOf(tab.Page));
+        CloseDocumentTab(tab);
+        RestoreOriginalTab(FindTab(document));
     }
 
     private bool SaveCurrent()
     {
+        _canvas.FinishText();
         string? path = _canvas.Document.FilePath;
         return path is null ? SaveCurrentAs() : SaveToPath(path);
     }
@@ -82,6 +129,7 @@ public sealed partial class MainForm
 
     private void SaveAll()
     {
+        _canvas.FinishText();
         DocumentTab? original = ActiveTab;
         List<DocumentTab> dirtyTabs = GetDirtyTabs();
         try
@@ -135,12 +183,20 @@ public sealed partial class MainForm
 
     private bool SaveToPath(string path)
     {
+        if (IsOpenInAnotherTab(path))
+        {
+            ShowError(new InvalidOperationException(
+                $"{Path.GetFileName(path)} is open in another tab. Close that tab first, or use a different name."));
+            return false;
+        }
+
         try
         {
             ImageFileService.Save(path, _canvas.Document.Pixels);
             _canvas.Document.MarkSaved(path);
             _recentFiles.Add(path);
-            RefreshRecentFiles();
+            UpdateRecentFiles();
+            _spritePalettes.Set(path, ActiveTab?.Palette);
             UpdateDocumentChrome();
             return true;
         }
@@ -150,6 +206,9 @@ public sealed partial class MainForm
             return false;
         }
     }
+
+    private bool IsOpenInAnotherTab(string path) =>
+        FindTab(path) is { } tab && !ReferenceEquals(tab.Document, _canvas.Document);
 
     private void CloseImage()
     {
@@ -180,6 +239,7 @@ public sealed partial class MainForm
 
     private bool ConfirmTabDiscardChanges(DocumentTab tab)
     {
+        tab.Canvas.FinishText();
         if (!tab.Document.IsDirty)
         {
             return true;
@@ -191,6 +251,7 @@ public sealed partial class MainForm
 
     private bool ConfirmDiscardChanges()
     {
+        _canvas.FinishText();
         if (!_canvas.Document.IsDirty)
         {
             return true;
@@ -237,13 +298,15 @@ public sealed partial class MainForm
         LoadPalette(dialog.FileName);
     }
 
-    private void LoadPalette(string path)
+    // Loading a palette by hand starts afresh, so its sprite goes back to asking.
+    private void LoadPalette(string path, PaletteLoadChoice choice = PaletteLoadChoice.Ask)
     {
         RunUiAction(() =>
         {
             _palette.SetPalette(ImageFileService.LoadPalette(path));
             _recentPalettes.Add(path);
             RefreshRecentPalettes();
+            RememberPalette(new SpritePalette(Path.GetFullPath(path), choice));
         });
     }
 
@@ -275,7 +338,11 @@ public sealed partial class MainForm
 
     private void CreatePaletteFromImage()
     {
-        RunUiAction(() => _palette.SetPalette(PaletteReader.FromPixels(_canvas.Document.Pixels)));
+        RunUiAction(() =>
+        {
+            _palette.SetPalette(PaletteReader.FromPixels(_canvas.Document.Pixels));
+            RememberPalette(null);
+        });
     }
 
     private void ShowResizeDialog()

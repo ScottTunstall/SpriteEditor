@@ -75,4 +75,37 @@ public sealed class DocumentEditorTests
         // assert
         Assert.IsType<ArgumentOutOfRangeException>(exception);
     }
+
+    /// <summary>Verifies that plotting sets a single pixel that can be undone.</summary>
+    [Fact]
+    public void Should_SetOnePixel_When_PixelIsPlotted()
+    {
+        // arrange
+        var document = new ImageDocument(2, 1, Rgba.White);
+        var editor = new DocumentEditor(document);
+
+        // act
+        editor.PlotPixel(new PixelPoint(1, 0), Rgba.Black);
+
+        // assert
+        Assert.Equal(Rgba.White, document.Pixels[0, 0]);
+        Assert.Equal(Rgba.Black, document.Pixels[1, 0]);
+        Assert.True(document.CanUndo);
+    }
+
+    /// <summary>Verifies that plotting respects the selection.</summary>
+    [Fact]
+    public void Should_LeavePixel_When_PlottingOutsideSelection()
+    {
+        // arrange
+        var document = new ImageDocument(2, 1, Rgba.White);
+        var editor = new DocumentEditor(document);
+        editor.SetSelection(SelectionTools.FromRectangle(2, 1, new PixelRectangle(0, 0, 1, 1)));
+
+        // act
+        editor.PlotPixel(new PixelPoint(1, 0), Rgba.Black);
+
+        // assert
+        Assert.Equal(Rgba.White, document.Pixels[1, 0]);
+    }
 }

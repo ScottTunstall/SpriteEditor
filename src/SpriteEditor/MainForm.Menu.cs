@@ -8,6 +8,8 @@ public sealed partial class MainForm
 {
     private ToolStripMenuItem? _undoItem;
     private ToolStripMenuItem _redoItem = null!;
+    private ToolStripItem? _undoButton;
+    private ToolStripItem? _redoButton;
     private ToolStripMenuItem _cropItem = null!;
     private ToolStripMenuItem _pixelGridItem = null!;
     private ToolStripMenuItem _rulersItem = null!;
@@ -19,6 +21,7 @@ public sealed partial class MainForm
     {
         var menu = new MenuStrip { ImageList = _icons };
         MainMenuStrip = menu;
+        menu.MouseDown += (_, _) => _canvas.FinishText();
         var file = new ToolStripMenuItem("&File");
         var edit = new ToolStripMenuItem("&Edit");
         var view = new ToolStripMenuItem("&View");
@@ -72,7 +75,8 @@ public sealed partial class MainForm
             _canvas.RulersVisible = !_canvas.RulersVisible;
             _rulersItem.Checked = _canvas.RulersVisible;
         });
-        _splitItem = MenuItem("Sp&lit", Keys.None, (_, _) => ToggleSplit());
+        _splitItem = MenuItem("Sp&lit", Keys.Control | Keys.OemPipe, (_, _) => ToggleSplit());
+        _splitItem.ShortcutKeyDisplayString = "Ctrl+\\";
         view.DropDownItems.AddRange(
             MenuItem("Zoom &In", Keys.Control | Keys.Oemplus, (_, _) => _canvas.ZoomIn()),
             MenuItem("Zoom &Out", Keys.Control | Keys.OemMinus, (_, _) => _canvas.ZoomOut()),
@@ -175,18 +179,20 @@ public sealed partial class MainForm
     }
 
     private void RefreshRecentFiles() =>
-        RefreshRecentMenu(_recentFilesItem.DropDownItems, _recentFiles, OpenRecentFile, RefreshRecentFiles);
+        RefreshRecentMenu(_recentFilesItem.DropDownItems, _recentFiles, OpenRecentFile, UpdateRecentFiles);
 
     private void RefreshRecentPalettes() =>
         RefreshRecentMenu(_palette.RecentMenu.Items, _recentPalettes, OpenRecentPalette, RefreshRecentPalettes);
 
-    private static void RefreshRecentMenu(
+    private void RefreshRecentMenu(
         ToolStripItemCollection items,
         RecentFilesStore store,
         Action<string> open,
         Action refresh)
     {
+        ToolStripItem[] previous = items.Cast<ToolStripItem>().ToArray();
         items.Clear();
+        DisposeMenuItems(previous);
         if (store.Files.Count == 0)
         {
             items.Add(new ToolStripMenuItem("(empty)") { Enabled = false });
@@ -211,6 +217,31 @@ public sealed partial class MainForm
         items.Add(clear);
     }
 
+    private void DisposeMenuItems(ToolStripItem[] items)
+    {
+        void DisposeAll() => Array.ForEach(items, item => item.Dispose());
+
+        // One of these items may still be handling the click that led here, so let it finish first.
+        if (IsHandleCreated)
+        {
+            BeginInvoke(DisposeAll);
+        }
+        else
+        {
+            DisposeAll();
+        }
+    }
+
+    private void UpdateToolBarState()
+    {
+        // The toolbar is built after the menus, which already ask for a first update.
+        if (_undoButton is not null && _redoButton is not null)
+        {
+            _undoButton.Enabled = _canvas.Document.CanUndo;
+            _redoButton.Enabled = _canvas.Document.CanRedo;
+        }
+    }
+
     private void UpdateMenuState()
     {
         if (_undoItem is null)
@@ -220,6 +251,7 @@ public sealed partial class MainForm
 
         _undoItem.Enabled = _canvas.Document.CanUndo;
         _redoItem.Enabled = _canvas.Document.CanRedo;
+        UpdateToolBarState();
         _cropItem.Enabled = _canvas.Document.Selection?.GetBounds() is { IsEmpty: false };
         _saveAllItem.Enabled = _documentTabs.TabPages.Cast<TabPage>().Any(page =>
             page.Tag is DocumentTab { Document.IsDirty: true });

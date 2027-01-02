@@ -16,6 +16,12 @@ public sealed class DocumentEditor(ImageDocument document)
     public void FillSelection(Rgba color) => Document.Execute(transaction =>
         PixelPainter.Fill(transaction.Pixels, transaction.Selection, color));
 
+    /// <summary>Sets one pixel as an undoable action, leaving pixels outside any selection unchanged.</summary>
+    /// <param name="point">The pixel to set. Points outside the image are ignored.</param>
+    /// <param name="color">The color to give the pixel.</param>
+    public void PlotPixel(PixelPoint point, Rgba color) => Document.Execute(transaction =>
+        PixelPainter.DrawLine(transaction.Pixels, point, point, color, 1, transaction.Selection));
+
     /// <summary>Clears the current selection by making its pixels transparent.</summary>
     public void EraseSelection() => FillSelection(Rgba.Transparent);
 

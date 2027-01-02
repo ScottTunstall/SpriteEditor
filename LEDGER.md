@@ -40,8 +40,9 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 ### File and palettes
 
 - New, Open, Save, Save As, Save All, Close, and Exit.
-- Multiple images open simultaneously in main-window tabs. New/Open add a tab without discarding existing images; Close closes only the active tab; Save All saves every dirty image.
+- Multiple images open simultaneously in main-window tabs. New/Open add a tab without discarding existing images; a file is open in at most one tab, so reopening it shows that tab (offering to reload if it has unsaved changes) and Save As cannot overwrite a file open in another tab; Close closes only the active tab; a close button appears on the tab under the pointer and closes that tab; right-clicking a tab offers Copy Path, Open Containing Folder, Save, Save As, and Close for that tab; Save All saves every dirty image.
 - Recent-file list (up to ten entries) with Clear Recent.
+- Each recent sprite remembers the palette file last loaded while its tab was active (kept through Save and Save As, forgotten by From image). Opening the sprite names that palette and asks whether to load it, unless it is already loaded; the answers are Yes, Always yes, and No, and "Don't ask again" makes Yes or No permanent for that sprite, until a palette is loaded by hand for that sprite; a missing palette file is reported once and then forgotten. Sprites that leave the recent list are forgotten.
 - Print using the Windows printing dialog/print document pipeline.
 - PNG, BMP, JPEG, GIF, and TIFF loading; PNG, BMP, and JPEG saving. Other codecs are reported clearly as unsupported.
 - Palette loading compatible with LibreSprite documentation:
@@ -85,7 +86,9 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - Tools window toggled with F5 and tool shortcuts.
 - Floating palette toolbar toggled with F4, with primary/secondary color controls, left/right swatch behavior, and the Load, Recent, Save, and From image palette commands. It is owned by the main window rather than docked into the canvas layout.
 - Paint.net-style selection display (moving dashed outline; blue highlight with selection tools). Move Pixels carries the selection with the pixels, and an empty selection counts as no selection.
-- View > Split: editable canvas on the left and a live, read-only view of the active document on the right, initially actual size with its own zoom.
+- Number pad pixel editing on the canvas: 8/4/6/2 move a visible cell cursor (Ctrl moves 10), number pad Enter/Shift+Enter plot primary/secondary, number pad Del erases that pixel; mouse use or Esc hides the cursor. Works with Num Lock on or off; the separate arrows, Space, Enter, and Delete keys keep their usual meanings.
+- Text is typed on the canvas (no dialog) with live preview and caret. Tool options: previewing font list, pixel size, bold, italic, underline, strikethrough, left/center/right, Finish. Movable by handle or box; applied as one undoable action by Esc, Finish, clicking elsewhere, tool or tab change, or a command. Typing suppresses tool and editing shortcuts. Transparent pixels keep what is underneath.
+- View > Split (Ctrl+\): editable canvas on the left and a live, read-only view of the active document on the right, initially actual size with its own zoom.
 - Tool-specific paint.net mouse cursors, including variants for dragging, panning, zooming, and adding to or subtracting from a selection.
 - Tools and Palette window buttons at the right of the menu row, highlighted while the window is visible; Ctrl+Shift+click resets position and size.
 - Main-window document tab strip on the menu row, to the right of the menu, with independent per-document canvases and a paint.net-inspired icon toolbar/menu/tab icon set.
@@ -159,7 +162,7 @@ The core project has no WinForms dependency. The Windows project contains only p
 - [x] Solution build completed with zero warnings/errors.
 - [x] Roslynator.Analyzers 5.1.1 installed in the core, WinForms, and test projects; analyzer-enabled rebuild and tests passed.
 - [x] Solution-wide warnings-as-errors policy added and verified through restore, rebuild, and tests.
-- [x] Core automated tests completed (56 tests passing).
+- [x] Core automated tests completed (72 tests passing).
 - [x] Windows startup smoke check completed; interactive file/edit smoke testing remains a manual Windows step.
 - [x] Multi-document add/switch/close and floating-tool-icon smoke tests completed with a temporary WinForms harness.
 - [x] Zoom-to-window initial, repeated-fit, and resize measurements passed.
