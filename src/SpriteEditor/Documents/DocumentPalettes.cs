@@ -12,26 +12,31 @@ public sealed class DocumentPalettes
     private readonly IEditorDialogs _dialogs;
     private readonly SpritePaletteStore _links;
     private readonly RecentFilesStore _recent;
+    private readonly PreferencesStore _preferences;
 
     /// <summary>Creates the palette commands.</summary>
     /// <param name="workspace">The open images.</param>
     /// <param name="dialogs">The dialogs to ask questions with.</param>
     /// <param name="links">The record of which palette each sprite was last used with.</param>
     /// <param name="recent">The list of recent palette files.</param>
+    /// <param name="preferences">The user's choices, such as whether to be warned.</param>
     public DocumentPalettes(
         DocumentWorkspace workspace,
         IEditorDialogs dialogs,
         SpritePaletteStore links,
-        RecentFilesStore recent)
+        RecentFilesStore recent,
+        PreferencesStore preferences)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(links);
         ArgumentNullException.ThrowIfNull(recent);
+        ArgumentNullException.ThrowIfNull(preferences);
         _workspace = workspace;
         _dialogs = dialogs;
         _links = links;
         _recent = recent;
+        _preferences = preferences;
     }
 
     /// <summary>The palette that the first image starts with.</summary>
@@ -56,15 +61,18 @@ public sealed class DocumentPalettes
         }
     }
 
-    /// <summary>Loads a palette file for the active image and remembers it for that image.</summary>
+    /// <summary>
+    /// Loads a palette file for the active image and remembers it for that image, which goes back to asking when it is
+    /// opened. If the palette lacks any of the image's colors, the user is warned and can keep the present palette.
+    /// </summary>
     /// <param name="path">The palette file.</param>
-    /// <param name="choice">What to do the next time the image is opened. Loading by hand goes back to asking.</param>
-    public void Load(string path, PaletteLoadChoice choice = PaletteLoadChoice.Ask) => _dialogs.Try(() =>
+    public void Load(string path) => _dialogs.Try(() =>
     {
-        Apply(ImageFileService.LoadPalette(path));
-        _recent.Add(path);
-        RecentChanged?.Invoke(this, EventArgs.Empty);
-        Remember(new SpritePalette(Path.GetFullPath(path), choice));
+        ColorPalette palette = ImageFileService.LoadPalette(path);
+        if (ConfirmMismatch(palette))
+        {
+            Use(palette, new SpritePalette(Path.GetFullPath(path)));
+        }
     });
 
     /// <summary>Asks where to save the palette of the active image, and saves it.</summary>
@@ -164,6 +172,37 @@ public sealed class DocumentPalettes
         }
     }
 
+    /// <summary>Shows the settings, and applies any changes.</summary>
+    public void EditSettings()
+    {
+        var current = new EditorSettings(
+            _preferences.WarnAboutPaletteMismatch,
+            _links.Links.Where(link => link.Value.Choice != PaletteLoadChoice.Ask).ToDictionary());
+        if (_dialogs.EditSettings(current) is { } changed)
+        {
+            _dialogs.Try(() =>
+            {
+                _preferences.WarnAboutPaletteMismatch = changed.WarnAboutPaletteMismatch;
+                foreach (string sprite in current.SettledPalettes.Keys.Except(changed.SettledPalettes.Keys))
+                {
+                    AskAgain(sprite, current.SettledPalettes[sprite]);
+                }
+            });
+        }
+    }
+
+    private void AskAgain(string sprite, SpritePalette palette)
+    {
+        SpritePalette asking = palette with { Choice = PaletteLoadChoice.Ask };
+        _links.Set(sprite, asking);
+
+        // An open image would otherwise bring the old choice back the next time it is saved.
+        if (_workspace.Find(sprite) is { } open)
+        {
+            open.Palette = asking;
+        }
+    }
+
     /// <summary>Records the palette of an image under the file it was saved to.</summary>
     /// <param name="session">The saved image.</param>
     public void RememberSaved(DocumentSession session)
@@ -175,6 +214,34 @@ public sealed class DocumentPalettes
     /// <summary>Forgets the palettes of every sprite that is not listed.</summary>
     /// <param name="sprites">The full paths of the sprites to keep.</param>
     public void KeepOnly(IEnumerable<string> sprites) => _links.KeepOnly(sprites);
+
+    // The user has already agreed to this palette for this sprite, so there is no warning about its colors.
+    private void LoadRemembered(SpritePalette palette) =>
+        _dialogs.Try(() => Use(ImageFileService.LoadPalette(palette.Path), palette));
+
+    private void Use(ColorPalette palette, SpritePalette source)
+    {
+        Apply(palette);
+        _recent.Add(source.Path);
+        RecentChanged?.Invoke(this, EventArgs.Empty);
+        Remember(source);
+    }
+
+    private bool ConfirmMismatch(ColorPalette palette)
+    {
+        if (!_preferences.WarnAboutPaletteMismatch || palette.HasAllColors(Active.Document.Pixels))
+        {
+            return true;
+        }
+
+        PaletteMismatchAnswer answer = _dialogs.AskToUseMismatchedPalette();
+        if (!answer.ShowAgain)
+        {
+            _preferences.WarnAboutPaletteMismatch = false;
+        }
+
+        return answer.Continue;
+    }
 
     private void Apply(ColorPalette palette)
     {
@@ -208,7 +275,7 @@ public sealed class DocumentPalettes
         }
         else if (palette.Choice == PaletteLoadChoice.Always)
         {
-            Load(palette.Path, palette.Choice);
+            LoadRemembered(palette);
         }
         else
         {
@@ -219,13 +286,14 @@ public sealed class DocumentPalettes
     private void AskToLoad(string spriteName, string palettePath)
     {
         PaletteAnswer answer = _dialogs.AskToLoadPalette(spriteName, palettePath);
+        var palette = new SpritePalette(palettePath, answer.Choice);
         if (answer.Load)
         {
-            Load(palettePath, answer.Choice);
+            LoadRemembered(palette);
         }
         else
         {
-            Link(Active, new SpritePalette(palettePath, answer.Choice));
+            Link(Active, palette);
         }
     }
 

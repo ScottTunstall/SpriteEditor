@@ -4,7 +4,7 @@
 Something is probably selected, and you can only draw inside a selection. Press **Ctrl+D** to clear it.
 
 **My whole picture vanished.**
-You may have pressed Delete with nothing selected, which rubs out everything. Press **Ctrl+Z** to get it back.
+You may have used Cut with nothing selected, which takes everything. Press **Ctrl+Z** to get it back.
 
 **I can't find the Tools or Palette window.**
 Press **Ctrl+Shift+F5** for Tools, or **Ctrl+Shift+F4** for Palette.
@@ -26,6 +26,9 @@ SpriteEditor is made for sprites, so it only opens pictures with 256 colours or 
 
 **I chose a colour but got a different one.**
 You can only draw with the colours in your palette, so you got the closest one. To use the colours already in your picture, click **From image** in the Palette window. You can also load a different palette there.
+
+**I ticked "Don't show this again" or "Don't ask again", and now I want the message back.**
+Choose **File > Settings** and untick it.
 
 **The soft edges or shadows in my picture look different here.**
 SpriteEditor doesn't have partly see-through pixels. When you open or paste a picture, each one becomes either solid or completely see-through.

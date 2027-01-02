@@ -1,7 +1,10 @@
+using System.Runtime.InteropServices;
 using SpriteEditor.Controls;
 using SpriteEditor.Core.Applications;
+using SpriteEditor.Core.Geometry;
 using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
+using SpriteEditor.Core.Selection;
 using SpriteEditor.Dialogs;
 using SpriteEditor.Documents;
 using SpriteEditor.Infrastructure;
@@ -11,6 +14,8 @@ namespace SpriteEditor.Tests;
 /// <summary>Tests opening, saving, and closing images in the real main window, which is never shown.</summary>
 public sealed class MainFormTests : IDisposable
 {
+    private const int KeyDownMessage = 0x0100;
+
     private static readonly Rgba Red = CanvasDriver.Red;
     private static readonly Rgba Blue = CanvasDriver.Blue;
     private static readonly Rgba Olive = new(90, 91, 20, 255);
@@ -344,6 +349,277 @@ public sealed class MainFormTests : IDisposable
         // assert
         Assert.Equal(clearRecent ? [] : ["load palette for a.png?"], _dialogs.Asked);
         Assert.Equal(!clearRecent, Active.IsPaletteLoaded);
+    }
+
+    /// <summary>Verifies that a palette lacking some of the sprite's colors is only used if the user agrees.</summary>
+    /// <param name="use">Whether the user agrees.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_FollowAnswer_When_PaletteLacksColorsOfSprite(bool use)
+    {
+        // arrange
+        _form.Files.Open(CreateImage("a.png", Red));
+        ColorPalette previous = Active.Canvas.Palette;
+        _dialogs.UseMismatchedPalette = new PaletteMismatchAnswer(use, ShowAgain: true);
+
+        // act
+        _form.Palettes.Load(CreatePalette("blue.gpl", Blue));
+
+        // assert
+        Assert.Equal(["use mismatched palette?"], _dialogs.Asked);
+        Assert.Equal(!use, ReferenceEquals(previous, Active.Canvas.Palette));
+        Assert.Equal(use, Active.IsPaletteLoaded);
+        Assert.Equal(use ? ["blue.gpl"] : [], _form.Palettes.Recent.Select(Path.GetFileName));
+        Assert.Equal(Red, Active.Document.Pixels[0, 0]);
+    }
+
+    /// <summary>Verifies that there is no warning when the palette has every color, or the rest is transparent.</summary>
+    [Fact]
+    public void Should_NotWarn_When_PaletteHasEveryColorOfSprite()
+    {
+        // arrange
+        string path = GetPath("a.png");
+        ImageFileService.Save(path, new PixelBuffer(2, 1, Red) { [1, 0] = Rgba.Transparent });
+        _form.Files.Open(path);
+
+        // act
+        _form.Palettes.Load(CreatePalette("red.gpl", Red, Blue));
+
+        // assert
+        Assert.Empty(_dialogs.Asked);
+        Assert.True(Active.IsPaletteLoaded);
+    }
+
+    /// <summary>Verifies that the warning can be turned off for good, whichever answer is given with it.</summary>
+    /// <param name="use">The answer given when turning it off.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_LoadWithoutWarning_When_WarningWasTurnedOff(bool use)
+    {
+        // arrange
+        string palette = CreatePalette("blue.gpl", Blue);
+        _dialogs.UseMismatchedPalette = new PaletteMismatchAnswer(use, ShowAgain: false);
+        _form.Palettes.Load(palette);
+        _dialogs.Asked.Clear();
+
+        // act
+        _form.Palettes.Load(palette);
+        using MainForm next = CreateForm();
+        next.Palettes.Load(palette);
+
+        // assert
+        Assert.Empty(_dialogs.Asked);
+        Assert.True(Active.IsPaletteLoaded);
+        Assert.True(next.Workspace.Active.IsPaletteLoaded);
+    }
+
+    /// <summary>Verifies that a remembered palette is not warned about, because the user has already agreed to it.</summary>
+    /// <param name="choice">The choice made for the sprite.</param>
+    [Theory]
+    [InlineData(PaletteLoadChoice.Ask)]
+    [InlineData(PaletteLoadChoice.Always)]
+    public void Should_NotWarn_When_RememberedPaletteIsLoaded(PaletteLoadChoice choice)
+    {
+        // arrange
+        string sprite = CreateSpriteWithMismatchedPalette();
+        _dialogs.LoadPalette = new PaletteAnswer(true, choice);
+
+        // act
+        _form.Files.Open(sprite);
+        _form.Files.Close(Active);
+        Workspace.Activate(GetSession("Untitled"));
+        _form.Files.Open(sprite);
+
+        // assert
+        string[] question = ["load palette for a.png?"];
+        Assert.Equal(choice == PaletteLoadChoice.Always ? question : [.. question, .. question], _dialogs.Asked);
+        Assert.True(Active.IsPaletteLoaded);
+        Assert.False(Active.Canvas.Palette.HasAllColors(Active.Document.Pixels));
+    }
+
+    /// <summary>Verifies that the settings start with the warning on, and can turn it off and on again.</summary>
+    [Fact]
+    public void Should_WarnAgain_When_WarningIsTurnedOnInSettings()
+    {
+        // arrange
+        string palette = CreatePalette("blue.gpl", Blue);
+        var seen = new List<bool>();
+        _dialogs.ChangeSettings = settings =>
+        {
+            seen.Add(settings.WarnAboutPaletteMismatch);
+            return settings with { WarnAboutPaletteMismatch = !settings.WarnAboutPaletteMismatch };
+        };
+
+        // act
+        _form.Palettes.EditSettings();
+        _form.Palettes.Load(palette);
+        _form.Palettes.EditSettings();
+        _form.Palettes.Load(palette);
+
+        // assert
+        Assert.Equal([true, false], seen);
+        Assert.Equal(["settings", "settings", "use mismatched palette?"], _dialogs.Asked);
+    }
+
+    /// <summary>Verifies that unticking a sprite in the settings brings its question back, even after it is saved.</summary>
+    /// <param name="load">Whether the palette was always loaded, rather than never.</param>
+    /// <param name="cancel">Whether the settings are canceled instead.</param>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void Should_AskAboutPaletteAgain_When_SpriteIsUntickedInSettings(bool load, bool cancel)
+    {
+        // arrange
+        string sprite = CreateSpriteWithMismatchedPalette();
+        PaletteLoadChoice choice = load ? PaletteLoadChoice.Always : PaletteLoadChoice.Never;
+        _dialogs.LoadPalette = new PaletteAnswer(load, choice);
+        _form.Files.Open(sprite);
+        EditorSettings? shown = null;
+        _dialogs.ChangeSettings = settings =>
+        {
+            shown = settings;
+            return cancel ? null! : settings with { SettledPalettes = new Dictionary<string, SpritePalette>() };
+        };
+
+        // act
+        _form.Palettes.EditSettings();
+        _form.Files.Save(Active);
+        _form.Files.Close(Active);
+        Workspace.Activate(GetSession("Untitled"));
+        _dialogs.Asked.Clear();
+        _form.Files.Open(sprite);
+
+        // assert
+        Assert.Equal((sprite, choice), shown!.SettledPalettes.Select(pair => (pair.Key, pair.Value.Choice)).Single());
+        Assert.Equal(cancel ? [] : ["load palette for a.png?"], _dialogs.Asked);
+    }
+
+    /// <summary>Verifies that Settings is in the File menu.</summary>
+    [Fact]
+    public void Should_ShowSettings_When_MenuItemIsChosen()
+    {
+        // arrange
+        var file = (ToolStripMenuItem)_form.MainMenuStrip!.Items[0];
+
+        // act
+        file.DropDownItems.Cast<ToolStripItem>().Single(item => item.Text == "Se&ttings...").PerformClick();
+
+        // assert
+        Assert.Equal(["settings"], _dialogs.Asked);
+    }
+
+    /// <summary>Verifies that Del on the number pad erases what the magic wand selected, with Num Lock on.</summary>
+    /// <param name="selected">Whether anything is selected. If not, the image must be left alone.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Should_EraseOnlySelection_When_NumberPadDelIsPressed(bool selected)
+    {
+        // arrange
+        OpenSpriteWithRedCorner(selected);
+        var message = Message.Create(Active.Canvas.Handle, KeyDownMessage, (int)Keys.Decimal, 0);
+
+        // act
+        Active.Canvas.PreProcessMessage(ref message);
+
+        // assert
+        AssertOnlyCornerErased(selected);
+    }
+
+    /// <summary>Verifies that Delete erases the selection while a floating window has the keyboard.</summary>
+    /// <param name="window">The title of the floating window.</param>
+    /// <param name="key">The key to press.</param>
+    /// <param name="selected">Whether anything is selected. If not, the image must be left alone.</param>
+    [Theory]
+    [InlineData("Tools", Keys.Delete, true)]
+    [InlineData("Tools", Keys.Decimal, true)]
+    [InlineData("Tools", Keys.Delete, false)]
+    [InlineData("Palette", Keys.Delete, true)]
+    [InlineData("Palette", Keys.Decimal, true)]
+    [InlineData("Palette", Keys.Delete, false)]
+    public void Should_EraseOnlySelection_When_FloatingWindowHasKeyboard(string window, Keys key, bool selected)
+    {
+        // arrange
+        OpenSpriteWithRedCorner(selected);
+        Button button = FindAll<Button>(_form.OwnedForms.Single(form => form.Text == window)).First();
+
+        // act
+        SendMessage(button.Handle, KeyDownMessage, (int)key, 0);
+
+        // assert
+        AssertOnlyCornerErased(selected);
+    }
+
+    /// <summary>Verifies that Delete removes the selection too, and that pressing it again leaves the image alone.</summary>
+    [Fact]
+    public void Should_RemoveSelectionAndKeepRest_When_DeleteIsPressedTwice()
+    {
+        // arrange
+        OpenSpriteWithRedCorner(selected: true);
+        ToolStripMenuItem delete = FindDeleteCommand();
+
+        // act
+        delete.PerformClick();
+        delete.PerformClick();
+
+        // assert
+        Assert.Null(Active.Document.Selection);
+        AssertOnlyCornerErased(true);
+    }
+
+    /// <summary>Verifies that one undo brings back both the erased pixels and the selection.</summary>
+    [Fact]
+    public void Should_RestorePixelsAndSelection_When_DeleteIsUndone()
+    {
+        // arrange
+        OpenSpriteWithRedCorner(selected: true);
+        FindDeleteCommand().PerformClick();
+
+        // act
+        Active.Document.Undo();
+
+        // assert
+        AssertOnlyCornerErased(false);
+        Assert.Equal(1, Active.Document.Selection?.Count);
+    }
+
+    private ToolStripMenuItem FindDeleteCommand() => _form.MainMenuStrip!.Items.OfType<ToolStripMenuItem>()
+        .SelectMany(menu => menu.DropDownItems.OfType<ToolStripMenuItem>())
+        .Single(item => item.ShortcutKeys == Keys.Delete);
+
+    private void OpenSpriteWithRedCorner(bool selected)
+    {
+        Active.Document.Execute(transaction => transaction.Pixels[0, 0] = Red);
+        if (selected)
+        {
+            Active.Editor.SelectSimilar(PixelPoint.Zero, 0, contiguous: true, SelectionCombineMode.Replace);
+        }
+    }
+
+    private void AssertOnlyCornerErased(bool erased)
+    {
+        Assert.Equal(erased ? Rgba.Transparent : Red, Active.Document.Pixels[0, 0]);
+        Assert.Equal(Rgba.White, Active.Document.Pixels[1, 0]);
+        Assert.Equal(Rgba.White, Active.Document.Pixels[31, 31]);
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
+
+    // Leaves the sprite closed, and the blank image showing.
+    private string CreateSpriteWithMismatchedPalette()
+    {
+        string sprite = CreateImage("a.png", Red);
+        _form.Files.Open(sprite);
+        _dialogs.UseMismatchedPalette = new PaletteMismatchAnswer(true, ShowAgain: true);
+        _form.Palettes.Load(CreatePalette("blue.gpl", Blue));
+        _form.Files.Close(Active);
+        Workspace.Activate(GetSession("Untitled"));
+        _dialogs.Asked.Clear();
+        return sprite;
     }
 
     private MainForm CreateForm()

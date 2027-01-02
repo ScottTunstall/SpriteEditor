@@ -13,7 +13,7 @@ You can place single pixels using the number pad on the right of most full-size 
 | **Del** (the **.** key) | Rubs it out |
 | **Ctrl** with 8, 4, 6 or 2 | Moves ten pixels at a time |
 
-It works with Num Lock on or off. Press **Esc**, or go back to using the mouse, to hide the box.
+It works with Num Lock on or off. Press **Esc**, or go back to using the mouse, to hide the box. When the box isn't showing, **Del** rubs out the selected area instead.
 
 Only the number pad does this. The ordinary arrow, Enter and Delete keys do their usual jobs.
 

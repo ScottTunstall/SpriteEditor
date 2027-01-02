@@ -15,7 +15,6 @@ public sealed partial class ToolOptionsBar : ToolStrip
     private readonly ToolStripControlHost _shapeHost;
     private readonly ToolStripLabel _filledLabel;
     private readonly ToolStripControlHost _filledHost;
-    private readonly ToolStripLabel _contiguousLabel;
     private readonly ToolStripControlHost _contiguousHost;
     private readonly ToolStripLabel _recolorLabel;
     private readonly ToolStripControlHost _recolorHost;
@@ -88,7 +87,6 @@ public sealed partial class ToolOptionsBar : ToolStrip
             _options.Contiguous = contiguous.Checked;
             NotifyOptionsChanged();
         };
-        _contiguousLabel = new ToolStripLabel("Wand");
         _contiguousHost = new ToolStripControlHost(contiguous);
 
         var recolor = new ComboBox
@@ -112,7 +110,7 @@ public sealed partial class ToolOptionsBar : ToolStrip
             _toleranceLabel, _toleranceHost,
             _shapeLabel, _shapeHost,
             _filledLabel, _filledHost,
-            _contiguousLabel, _contiguousHost,
+            _contiguousHost,
             _recolorLabel, _recolorHost
         );
         AddTextItems();
@@ -149,7 +147,6 @@ public sealed partial class ToolOptionsBar : ToolStrip
         _shapeHost.Visible = shape;
         _filledLabel.Visible = shape;
         _filledHost.Visible = shape;
-        _contiguousLabel.Visible = contiguous;
         _contiguousHost.Visible = contiguous;
         _recolorLabel.Visible = recolor;
         _recolorHost.Visible = recolor;

@@ -56,6 +56,15 @@ public interface IEditorDialogs
     /// <returns>The answer.</returns>
     PaletteAnswer AskToLoadPalette(string spriteName, string palettePath);
 
+    /// <summary>Warns that a palette lacks some of the sprite's colors, and asks whether to use it anyway.</summary>
+    /// <returns>The answer.</returns>
+    PaletteMismatchAnswer AskToUseMismatchedPalette();
+
+    /// <summary>Lets the user look at the settings and change them.</summary>
+    /// <param name="current">The settings as they are now.</param>
+    /// <returns>The new settings, or null if the user cancels.</returns>
+    EditorSettings? EditSettings(EditorSettings current);
+
     /// <summary>Says that the palette a sprite was last used with is gone.</summary>
     /// <param name="spriteName">The name of the sprite.</param>
     /// <param name="palettePath">The path the palette had.</param>

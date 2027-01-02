@@ -34,6 +34,8 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
   - Animator/Animator Pro `.col` (768-byte 6-bit RGB or 776-byte Pro RGB with an 8-byte header; 256 entries in file order).
   - PNG and other image codecs supported by the app as color strips; read pixels left-to-right, top-to-bottom.
 - Palette save as `.gpl` and `.pal`; palette swatches set primary/secondary colors. Loading a palette changes available swatches, not existing image pixels.
+- Loading a palette by hand warns if it lacks any of the sprite's colors (transparent does not count). Yes continues; No, or closing the warning, keeps the present palette. "Don't show this again" turns the warning off for every sprite, with either answer. A sprite's remembered palette loads without this warning, because the user has already agreed to it.
+- File > Settings lists what has been turned off: the incompatible palette warning, and each sprite that always or never loads its remembered palette. Unticking one brings the question back.
 - `.hex` is intentionally not claimed as supported, matching the LibreSprite reference.
 
 ### Edit and selections
@@ -42,7 +44,7 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - A drag with any tool changes the image only when the button is released. Esc, or any other change to the image, gives the drag up.
 - Cut, Copy, Paste, and Paste into New Image, with a PNG copy on the clipboard so that transparent pixels survive; pasted transparent pixels leave the image underneath unchanged (the single-layer equivalent of the relevant paint.net clipboard behavior). An image larger than the canvas offers to enlarge it, which is undone together with the paste.
 - Selection shape copy/paste as JSON and replace/add/subtract/intersect/invert combination modes.
-- Erase Selection, Fill Selection, Invert Selection, Select All, and Deselect.
+- Erase Selection, Fill Selection, Invert Selection, Select All, and Deselect. Delete (Erase Selection) makes the selected pixels transparent and deselects, as one undoable action, and does nothing without a selection. It also works while the Tools or Palette window has the keyboard, as does number pad Del with Num Lock on or off when its cell cursor is hidden.
 - Rectangle, lasso, ellipse, and magic-wand selections, including add/subtract/intersect/invert and Shift constraints where applicable.
 - Selections constrain all editing operations.
 

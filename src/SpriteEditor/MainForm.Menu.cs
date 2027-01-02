@@ -40,6 +40,9 @@ public sealed partial class MainForm
             _saveAllItem,
             new ToolStripSeparator(),
             MenuItem("&Print...", Keys.Control | Keys.P, (_, _) => PrintCurrent()),
+            new ToolStripSeparator(),
+            MenuItem("Se&ttings...", Keys.None, (_, _) => Palettes.EditSettings()),
+            new ToolStripSeparator(),
             MenuItem("&Close", Keys.Control | Keys.W, (_, _) => Files.Close(Workspace.Active), AppIcons.Document),
             MenuItem("E&xit", Keys.Alt | Keys.F4, (_, _) => Close())
         );
@@ -58,7 +61,7 @@ public sealed partial class MainForm
             MenuItem("Copy Selection Shape", Keys.Control | Keys.Alt | Keys.Shift | Keys.C, (_, _) => CopySelectionShape()),
             BuildPasteSelectionMenu(),
             new ToolStripSeparator(),
-            MenuItem("&Erase Selection", Keys.Delete, (_, _) => RunUiAction(ActiveEditor.EraseSelection)),
+            MenuItem("&Erase Selection", Keys.Delete, (_, _) => EraseSelected()),
             CreateBackspaceMenuItem(),
             MenuItem("&Invert Selection", Keys.Control | Keys.I, (_, _) => RunUiAction(ActiveEditor.InvertSelection)),
             MenuItem("Select &All", Keys.Control | Keys.A, (_, _) => RunUiAction(ActiveEditor.SelectAll)),
@@ -208,7 +211,7 @@ public sealed partial class MainForm
     private void RefreshRecentPalettes() => RefreshRecentMenu(
         _palette.RecentMenu.Items,
         Palettes.Recent,
-        path => Palettes.Load(path),
+        Palettes.Load,
         Palettes.ClearRecent);
 
     private void RefreshRecentMenu(

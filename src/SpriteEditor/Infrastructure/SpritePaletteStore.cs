@@ -16,6 +16,9 @@ public sealed class SpritePaletteStore
         _links = new SpritePaletteLinks(SettingsFile.Load<Dictionary<string, SpritePalette>>(_path));
     }
 
+    /// <summary>The remembered palettes, by the full path of the sprite.</summary>
+    public IReadOnlyDictionary<string, SpritePalette> Links => _links.Links;
+
     /// <summary>Finds the palette last applied to a sprite.</summary>
     /// <param name="sprite">The path of the sprite.</param>
     /// <returns>The palette, or null if none is remembered.</returns>

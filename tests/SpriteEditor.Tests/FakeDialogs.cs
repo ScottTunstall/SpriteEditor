@@ -15,6 +15,11 @@ internal sealed class FakeDialogs : IEditorDialogs
     public UnsavedChangesAnswer SaveChanges { get; set; }
     public bool Reload { get; set; }
     public bool EnlargeCanvas { get; set; }
+    public PaletteMismatchAnswer UseMismatchedPalette { get; set; } = new(false, true);
+
+    /// <summary>Makes the changes in the Settings window. Without it, the user cancels.</summary>
+    public Func<EditorSettings, EditorSettings>? ChangeSettings { get; set; }
+
     public PaletteAnswer LoadPalette { get; set; } = new(false, PaletteLoadChoice.Ask);
 
     /// <inheritdoc/>
@@ -45,6 +50,12 @@ internal sealed class FakeDialogs : IEditorDialogs
     /// <inheritdoc/>
     public PaletteAnswer AskToLoadPalette(string spriteName, string palettePath) =>
         Answer($"load palette for {spriteName}?", LoadPalette);
+
+    /// <inheritdoc/>
+    public PaletteMismatchAnswer AskToUseMismatchedPalette() => Answer("use mismatched palette?", UseMismatchedPalette);
+
+    /// <inheritdoc/>
+    public EditorSettings? EditSettings(EditorSettings current) => Answer("settings", ChangeSettings?.Invoke(current));
 
     /// <inheritdoc/>
     public void ShowPaletteMissing(string spriteName, string palettePath) =>

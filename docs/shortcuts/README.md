@@ -47,12 +47,12 @@ For keys with more than one tool, press again within a second to get the next on
 | Ctrl+A | Select everything |
 | Ctrl+D or Enter | Clear the selection |
 | Ctrl+I | Select everything else instead |
-| Delete | Rub out the selection |
+| Delete | Rub out the selected area and clear the selection |
 | Backspace | Fill the selection with your main colour |
 | Ctrl+Alt+Shift+C | Copy the shape of the selection |
 | Ctrl+Alt+Shift+V | Paste the shape of the selection |
 
-If nothing is selected, Delete and Backspace change the whole picture.
+If nothing is selected, Delete does nothing, but Backspace fills the whole picture.
 
 ## Viewing
 

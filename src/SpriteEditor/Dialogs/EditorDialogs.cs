@@ -88,6 +88,16 @@ public sealed class EditorDialogs(IWin32Window owner) : IEditorDialogs
         PalettePrompt.Show(owner, spriteName, palettePath);
 
     /// <inheritdoc/>
+    public PaletteMismatchAnswer AskToUseMismatchedPalette() => PaletteMismatchPrompt.Show(owner);
+
+    /// <inheritdoc/>
+    public EditorSettings? EditSettings(EditorSettings current)
+    {
+        using var dialog = new SettingsDialog(current);
+        return dialog.ShowDialog(owner) == DialogResult.OK ? dialog.GetSettings() : null;
+    }
+
+    /// <inheritdoc/>
     public void ShowPaletteMissing(string spriteName, string palettePath) =>
         MessageBox.Show(
             owner,

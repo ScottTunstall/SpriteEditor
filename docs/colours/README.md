@@ -28,6 +28,7 @@ Each picture has its own palette and its own two colours. When you switch to ano
 When you open a picture, its own colours become its palette. If the palette you're using, or SpriteEditor's built-in one, already has them all, you get that instead. A new picture starts with the palette you're using.
 
 - **Load...** opens a palette file (`.gpl`, `.pal` or `.col`). You can also choose a picture with up to 256 colours, and its colours become the palette.
+  If the palette doesn't have all the colours in your picture, SpriteEditor warns you first. Choose **Yes** to use it anyway: your picture stays as it is, but you can only draw with the new palette's colours. Choose **No** to keep the palette you have. Tick **Don't show this again** to turn the warning off for every picture. You can turn it back on in [Settings](../files/README.md#settings).
 - **Recent** lists the palettes you've used lately.
 - **Save...** saves the current palette as a `.gpl` or `.pal` file.
 - **From image** makes a palette from the colours in the picture you're working on.
@@ -45,7 +46,7 @@ When you load a palette while working on a picture, SpriteEditor remembers the t
 
 If you change the palette with **From image**, or by merging or extending it when you paste, it no longer matches the file, so SpriteEditor stops remembering that file. Use **Save...** to keep the new palette.
 
-**Changed your mind?** Load any palette while that picture is open and it starts asking again.
+**Changed your mind?** Load any palette while that picture is open and it starts asking again. Or choose **File > Settings** and untick the picture.
 
 You won't be asked if you're already using that palette. SpriteEditor only remembers palettes for pictures in your **Open Recent** list, so **Clear Recent** clears them too.
 

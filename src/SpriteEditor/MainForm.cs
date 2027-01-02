@@ -94,7 +94,8 @@ public sealed partial class MainForm : Form
             Workspace,
             _dialogs,
             new SpritePaletteStore(Path.Combine(folder, "sprite-palettes.json")),
-            new RecentFilesStore(Path.Combine(folder, "recent-palettes.json")));
+            new RecentFilesStore(Path.Combine(folder, "recent-palettes.json")),
+            new PreferencesStore(Path.Combine(folder, "preferences.json")));
         Files = new DocumentFiles(
             Workspace,
             Palettes,
@@ -152,6 +153,12 @@ public sealed partial class MainForm : Form
             SelectTool(_toolsWindow.SelectedTool);
             FocusCanvas();
         };
+        foreach (Form window in new Form[] { _toolsWindow, _paletteWindow })
+        {
+            window.KeyPreview = true;
+            window.KeyDown += OnFloatingWindowKeyDown;
+        }
+
         _palette.ColorsChanged += (_, _) =>
         {
             ActiveCanvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
@@ -229,6 +236,17 @@ public sealed partial class MainForm : Form
     /// <param name="e">The event data.</param>
     private void OnCanvasColorsChanged(object? sender, EventArgs e) =>
         _palette.SetColors(ActiveCanvas.PrimaryColor, ActiveCanvas.SecondaryColor);
+
+    /// <summary>Lets Delete act on the image while the Tools or Palette window has the keyboard.</summary>
+    /// <param name="sender">The floating window.</param>
+    /// <param name="e">The key event data.</param>
+    private void OnFloatingWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyData is Keys.Delete or Keys.Decimal)
+        {
+            e.Handled = EraseSelected();
+        }
+    }
 
     private void ShowToolStatus() => _statusBar.SetToolStatus(ActiveCanvas.GetStatusText());
 
@@ -425,7 +443,21 @@ public sealed partial class MainForm : Form
             return true;
         }
 
-        return TryHandleToolShortcut(keyData);
+        // With Num Lock on, the number pad's Del key sends this instead of Delete.
+        return keyData == Keys.Decimal ? EraseSelected() : TryHandleToolShortcut(keyData);
+    }
+
+    // Erasing clears the selection, so without this check a second key press would erase the whole image.
+    private bool EraseSelected()
+    {
+        if (ActiveCanvas.Document.Selection is null)
+        {
+            return false;
+        }
+
+        ActiveCanvas.FinishText();
+        RunUiAction(ActiveEditor.EraseAndDeselect);
+        return true;
     }
 
     private bool HandleEditShortcut(Keys keyData)

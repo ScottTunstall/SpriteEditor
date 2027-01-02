@@ -51,6 +51,13 @@ You can open GIF and TIFF files but not save them. Use **Save As** and choose PN
 
 Choose **File > Print** (Ctrl+P). The picture is enlarged or shrunk to fit the page.
 
+## Settings
+
+If you told SpriteEditor not to show a message again, choose **File > Settings** to change your mind. Untick a box to see that message again, then click **OK**.
+
+- **Don't warn me when a palette is incompatible with the sprite** is the warning you get when you load a palette that doesn't have all the colours in your picture.
+- **Don't ask about the palette when I open these sprites** lists the pictures that always or never load [the palette they were last used with](../colours/README.md#spriteeditor-remembers-your-palette). If a line is too long to read, drag the edge of the window to make it bigger.
+
 ---
 
 [All sections](../../README.md#user-guide) · Next: [Drawing and painting](../drawing/README.md)

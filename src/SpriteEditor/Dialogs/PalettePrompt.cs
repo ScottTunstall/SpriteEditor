@@ -21,12 +21,10 @@ public static class PalettePrompt
         var always = new TaskDialogButton("&Always yes");
         var no = new TaskDialogButton("&No");
 
-        // Windows cuts off the end of a long path, so give the palette's name a line of its own.
-        string palette = $"{Path.GetFileName(palettePath)}\n{Path.GetDirectoryName(palettePath)}";
         var page = new TaskDialogPage
         {
             Caption = "Load palette",
-            Text = $"{spriteName} was last used with this palette:\n\n{palette}\n\nDo you want to load it?",
+            Text = $"{spriteName} was last used with this palette:\n\n{palettePath}\n\nDo you want to load it?",
             Icon = TaskDialogIcon.Information,
             Buttons = { yes, always, no },
             DefaultButton = yes,

@@ -24,6 +24,13 @@ public sealed class DocumentEditor(ImageDocument document)
     /// <summary>Clears the current selection by making its pixels transparent.</summary>
     public void EraseSelection() => FillSelection(Rgba.Transparent);
 
+    /// <summary>Makes the selected pixels transparent and clears the selection, as one undoable action.</summary>
+    public void EraseAndDeselect() => Document.Execute(transaction =>
+    {
+        PixelPainter.Fill(transaction.Pixels, transaction.Selection, Rgba.Transparent);
+        transaction.SetSelection(null);
+    });
+
     /// <summary>Selects every pixel in the image.</summary>
     public void SelectAll() => Document.Execute(transaction =>
         transaction.SetSelection(SelectionMask.Full(Document.Pixels.Width, Document.Pixels.Height)));
