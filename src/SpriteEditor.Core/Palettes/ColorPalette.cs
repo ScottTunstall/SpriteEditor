@@ -5,6 +5,7 @@ namespace SpriteEditor.Core.Palettes;
 /// <summary>An immutable, ordered collection of palette colors.</summary>
 public sealed class ColorPalette
 {
+    private const int MaximumColors = 256;
     private readonly Rgba[] _solidColors;
 
     /// <summary>Creates a palette containing the supplied colors.</summary>
@@ -19,7 +20,7 @@ public sealed class ColorPalette
             throw new ArgumentException("A palette must contain at least one color.", nameof(entries));
         }
 
-        if (materialized.Length > 256)
+        if (materialized.Length > MaximumColors)
         {
             throw new ArgumentException("A palette cannot contain more than 256 colors.", nameof(entries));
         }
@@ -40,6 +41,23 @@ public sealed class ColorPalette
         color.A == 0 || _solidColors.Length == 0
             ? Rgba.Transparent
             : _solidColors.MinBy(candidate => candidate.GetSquaredDistance(color));
+
+    /// <summary>Checks whether an image could have been drawn with this palette.</summary>
+    /// <param name="pixels">The image to check.</param>
+    /// <returns>true when every color is in the palette or transparent.</returns>
+    public bool HasAllColors(PixelBuffer pixels)
+    {
+        ArgumentNullException.ThrowIfNull(pixels);
+        return pixels.DistinctColors().All(color => GetClosest(color) == color);
+    }
+
+    /// <summary>Chooses a palette for an image: this one if it has every color, or else the image's own colors.</summary>
+    /// <param name="pixels">The image that needs a palette.</param>
+    /// <returns>The palette. An image with too many colors to make a palette from also gets this one.</returns>
+    public ColorPalette ChooseFor(PixelBuffer pixels) =>
+        HasAllColors(pixels) || pixels.DistinctColors().Skip(MaximumColors).Any()
+            ? this
+            : PaletteReader.FromPixels(pixels);
 
     /// <summary>Copies an image, changing each color to the closest one in the palette.</summary>
     /// <param name="pixels">The image to copy.</param>

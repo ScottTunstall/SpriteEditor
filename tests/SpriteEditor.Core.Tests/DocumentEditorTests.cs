@@ -110,4 +110,37 @@ public sealed class DocumentEditorTests
         // assert
         Assert.Equal(Rgba.White, document.Pixels[1, 0]);
     }
+
+    /// <summary>Verifies that the image shows through the transparent parts of what is pasted.</summary>
+    [Fact]
+    public void Should_KeepImageUnderneath_When_PastedPixelsAreTransparent()
+    {
+        // arrange
+        var document = new ImageDocument(4, 1, Rgba.White);
+        var editor = new DocumentEditor(document);
+        var clipboard = new PixelBuffer(3, 1, Rgba.Black) { [1, 0] = Rgba.Transparent };
+
+        // act
+        editor.Paste(clipboard, new PixelPoint(1, 0));
+
+        // assert
+        Assert.Equal([Rgba.White, Rgba.Black, Rgba.White, Rgba.Black], document.Pixels.ToArray());
+    }
+
+    /// <summary>Verifies that pasting stays inside the image and the selection.</summary>
+    [Fact]
+    public void Should_PasteOnlyInsideSelection_When_PastedPixelsReachBeyondIt()
+    {
+        // arrange
+        var document = new ImageDocument(4, 1, Rgba.White);
+        document.Execute(transaction =>
+            transaction.SetSelection(SelectionTools.FromRectangle(4, 1, new PixelRectangle(2, 0, 2, 1))));
+        var editor = new DocumentEditor(document);
+
+        // act
+        editor.Paste(new PixelBuffer(6, 2, Rgba.Black), new PixelPoint(-1, 0));
+
+        // assert
+        Assert.Equal([Rgba.White, Rgba.White, Rgba.Black, Rgba.Black], document.Pixels.ToArray());
+    }
 }

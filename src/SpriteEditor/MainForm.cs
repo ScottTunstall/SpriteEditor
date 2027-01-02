@@ -73,7 +73,7 @@ public sealed partial class MainForm : Form
             ImageList = _icons,
             Padding = new Padding(2)
         };
-        _palette = new PalettePanel(CreateDefaultPalette());
+        _palette = new PalettePanel(DefaultPalette);
         _statusBar = new EditorStatusBar { Dock = DockStyle.Bottom };
         _toolsWindow = new ToolsWindow { Owner = this };
         _paletteWindow = new PaletteWindow(_palette) { Owner = this };
@@ -129,7 +129,7 @@ public sealed partial class MainForm : Form
         };
         _palette.ColorsChanged += (_, _) =>
         {
-            SynchronizeCanvasColors();
+            _canvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
             FocusCanvas();
         };
         _palette.LoadPaletteRequested += (_, _) => LoadPalette();
@@ -148,11 +148,7 @@ public sealed partial class MainForm : Form
         canvas.CursorMoved += (_, _) => OnCanvasCursorMoved(canvas);
         canvas.ZoomChanged += (_, _) => OnCanvasZoomChanged(canvas);
         canvas.ToolStatusChanged += (_, _) => OnCanvasToolStatusChanged(canvas);
-        canvas.ColorsChanged += (_, _) =>
-        {
-            _palette.SetColors(canvas.PrimaryColor, canvas.SecondaryColor);
-            SynchronizeCanvasColors();
-        };
+        canvas.ColorsChanged += (_, _) => _palette.SetColors(canvas.PrimaryColor, canvas.SecondaryColor);
     }
 
     /// <summary>Updates the status bar when the active canvas cursor moves.</summary>
@@ -195,27 +191,21 @@ public sealed partial class MainForm : Form
         _canvas.Focus();
     }
 
-    // Every tab draws with the palette shown in the Palette window.
     private void ApplyPalette(ColorPalette palette)
     {
-        _palette.SetPalette(palette);
-        foreach (DocumentTab tab in GetDocumentTabs())
-        {
-            tab.Canvas.SetPalette(palette);
-        }
-
-        SynchronizeCanvasColors();
+        _canvas.SetPalette(palette);
+        ShowPalette(_canvas);
     }
 
-    private void SynchronizeCanvasColors()
+    // Each image has its own palette and drawing colors. The Palette window shows those of the active image.
+    private void ShowPalette(CanvasControl canvas)
     {
-        foreach (TabPage page in _documentTabs.TabPages)
+        if (!ReferenceEquals(_palette.Palette, canvas.Palette))
         {
-            if (page.Tag is DocumentTab tab)
-            {
-                tab.Canvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
-            }
+            _palette.SetPalette(canvas.Palette);
         }
+
+        _palette.SetColors(canvas.PrimaryColor, canvas.SecondaryColor);
     }
 
     private void AddDocument(ImageDocument document, int? index = null)
@@ -229,7 +219,10 @@ public sealed partial class MainForm : Form
             ImageKey = AppIcons.Document
         };
         var canvas = new CanvasControl(document, editor, _optionsBar.Options, _palette.Palette) { Dock = DockStyle.Fill };
-        var tab = new DocumentTab(page, canvas, editor);
+
+        // A new image starts with the palette in use, so remember the same palette file for it.
+        SpritePalette? palette = GetPaletteInUse();
+        var tab = new DocumentTab(page, canvas, editor) { Palette = palette, LoadedPalettePath = palette?.Path };
         page.Tag = tab;
         _canvasHost.Controls.Add(canvas);
         InsertTabPage(page, index);
@@ -276,7 +269,7 @@ public sealed partial class MainForm : Form
         _canvas = tab.Canvas;
         _editor = tab.Editor;
         ShowCanvas(tab.Canvas);
-        tab.Canvas.SetColors(_palette.PrimaryColor, _palette.SecondaryColor);
+        ShowPalette(tab.Canvas);
         SelectTool(_selectedTool);
         UpdateDocumentChrome();
         if (tab.Canvas.IsHandleCreated)
@@ -720,7 +713,12 @@ public sealed partial class MainForm : Form
         public TabPage Page { get; } = page;
         public CanvasControl Canvas { get; } = canvas;
         public DocumentEditor Editor { get; } = editor;
+
+        /// <summary>The palette file remembered for the image, whether or not it is in use.</summary>
         public SpritePalette? Palette { get; set; }
+
+        /// <summary>The file that the palette in use came from, if any.</summary>
+        public string? LoadedPalettePath { get; set; }
         public ImageDocument Document => Canvas.Document;
     }
 }

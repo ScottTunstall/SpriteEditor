@@ -95,6 +95,78 @@ public sealed class ColorPaletteTests
         Assert.Equal(new Rgba(20, 20, 20, 255), pixels[0, 0]);
     }
 
+    /// <summary>Verifies that an image matches only when every solid color is in the palette.</summary>
+    /// <param name="red">The red channel of one pixel.</param>
+    /// <param name="alpha">The alpha channel of that pixel.</param>
+    /// <param name="expected">Whether the image should match.</param>
+    [Theory]
+    [InlineData(255, 255, true)]
+    [InlineData(254, 255, false)]
+    [InlineData(254, 0, true)]
+    public void Should_CheckEveryColor_When_ImageIsCompared(byte red, byte alpha, bool expected)
+    {
+        // arrange
+        ColorPalette palette = Create(Rgba.Black, Red);
+        var pixels = new PixelBuffer(3, 1, Rgba.Black) { [2, 0] = new Rgba(red, 0, 0, alpha) };
+
+        // act
+        bool matches = palette.HasAllColors(pixels);
+
+        // assert
+        Assert.Equal(expected, matches);
+    }
+
+    /// <summary>Verifies that an image keeps the current palette when it can be drawn with it.</summary>
+    [Fact]
+    public void Should_KeepPalette_When_ImageHasNoOtherColors()
+    {
+        // arrange
+        ColorPalette palette = Create(Rgba.Black, Rgba.White, Red);
+
+        // act
+        ColorPalette chosen = palette.ChooseFor(new PixelBuffer(2, 1, Rgba.White));
+
+        // assert
+        Assert.Same(palette, chosen);
+    }
+
+    /// <summary>Verifies that an image with other colors gets a palette of exactly its own colors.</summary>
+    [Fact]
+    public void Should_UseOwnColors_When_ImageHasOtherColors()
+    {
+        // arrange
+        ColorPalette palette = Create(Rgba.Black, Rgba.White);
+
+        // act
+        ColorPalette chosen = palette.ChooseFor(new PixelBuffer(2, 1, Red) { [1, 0] = Rgba.White });
+
+        // assert
+        Assert.Equal([Red, Rgba.White], chosen.Entries.Select(entry => entry.Color));
+    }
+
+    /// <summary>Verifies that an image with too many colors for a palette keeps the current one.</summary>
+    /// <param name="colors">The number of colors in the image.</param>
+    /// <param name="expected">The expected number of palette colors.</param>
+    [Theory]
+    [InlineData(256, 256)]
+    [InlineData(257, 1)]
+    public void Should_KeepPalette_When_ImageHasTooManyColors(int colors, int expected)
+    {
+        // arrange
+        ColorPalette palette = Create(Rgba.White);
+        var pixels = new PixelBuffer(colors, 1);
+        for (int x = 0; x < colors; x++)
+        {
+            pixels[x, 0] = new Rgba((byte)x, (byte)(x / 256), 9, 255);
+        }
+
+        // act
+        ColorPalette chosen = palette.ChooseFor(pixels);
+
+        // assert
+        Assert.Equal(expected, chosen.Entries.Count);
+    }
+
     private static ColorPalette Create(params Rgba[] colors) =>
         new("Test", colors.Select(color => new PaletteEntry(color, "Color")));
 }

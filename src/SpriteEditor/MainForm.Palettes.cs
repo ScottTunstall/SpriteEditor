@@ -1,21 +1,22 @@
+using SpriteEditor.Core.Imaging;
 using SpriteEditor.Core.Palettes;
 using SpriteEditor.Dialogs;
 using SpriteEditor.Infrastructure;
 
 namespace SpriteEditor;
 
-// Remembers the palette file applied to each recent sprite, and offers it when the sprite is opened again.
+// Gives each opened sprite a palette: the file it was last used with, or else its own colors.
 public sealed partial class MainForm
 {
+    private static readonly ColorPalette DefaultPalette = CreateDefaultPalette();
     private readonly SpritePaletteStore _spritePalettes = new();
-    private string? _loadedPalettePath;
 
     // The palette belongs to the sprite being edited when it was loaded, not to every open sprite.
     private void RememberPalette(SpritePalette? palette)
     {
-        _loadedPalettePath = palette?.Path;
         if (ActiveTab is { } tab)
         {
+            tab.LoadedPalettePath = palette?.Path;
             SetSpritePalette(tab, palette);
         }
     }
@@ -29,23 +30,49 @@ public sealed partial class MainForm
         }
     }
 
-    private void OfferRememberedPalette(string spritePath)
+    private SpritePalette? GetPaletteInUse() =>
+        ActiveTab?.LoadedPalettePath is { } path ? new SpritePalette(path) : null;
+
+    private void ChoosePalette(DocumentTab tab, string spritePath)
     {
-        if (ActiveTab is not { } tab || _spritePalettes.Find(spritePath) is not { } palette)
+        tab.Palette = _spritePalettes.Find(spritePath);
+        if (tab.Palette is { Choice: not PaletteLoadChoice.Never } palette && !IsPaletteLoaded(tab))
+        {
+            OfferPalette(tab, Path.GetFileName(spritePath), palette);
+        }
+
+        if (!IsPaletteLoaded(tab))
+        {
+            UseOwnColors(tab);
+        }
+    }
+
+    private static bool IsPaletteLoaded(DocumentTab tab) =>
+        tab.Palette is { } palette &&
+        string.Equals(palette.Path, tab.LoadedPalettePath, StringComparison.OrdinalIgnoreCase);
+
+    // Without this, the colors already in the image might not be available for drawing. The default palette
+    // is used if it has them all, so that a nearly blank image does not end up with only one or two colors.
+    private void UseOwnColors(DocumentTab tab)
+    {
+        if (tab.Canvas.Palette.HasAllColors(tab.Document.Pixels))
         {
             return;
         }
 
-        tab.Palette = palette;
-        if (!IsSettled(palette))
+        // A palette that the user turned down stays remembered, but one being replaced does not.
+        if (IsPaletteLoaded(tab))
         {
-            OfferPalette(tab, Path.GetFileName(spritePath), palette);
+            tab.Palette = null;
         }
-    }
 
-    private bool IsSettled(SpritePalette palette) =>
-        palette.Choice == PaletteLoadChoice.Never ||
-        string.Equals(palette.Path, _loadedPalettePath, StringComparison.OrdinalIgnoreCase);
+        tab.LoadedPalettePath = null;
+        ApplyPalette(DefaultPalette.ChooseFor(tab.Document.Pixels));
+
+        // The colors chosen for the previous image mean nothing here.
+        tab.Canvas.SetColors(Rgba.Black, Rgba.White);
+        ShowPalette(tab.Canvas);
+    }
 
     private void OfferPalette(DocumentTab tab, string spriteName, SpritePalette palette)
     {

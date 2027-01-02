@@ -55,9 +55,9 @@ public sealed partial class MainForm
             bool loaded = ShowFile(path);
             _recentFiles.Add(path);
             UpdateRecentFiles();
-            if (loaded)
+            if (loaded && ActiveTab is { } tab)
             {
-                OfferRememberedPalette(path);
+                ChoosePalette(tab, path);
             }
         });
     }

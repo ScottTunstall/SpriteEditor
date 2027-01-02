@@ -1,5 +1,6 @@
 using SpriteEditor.Core.Geometry;
 using SpriteEditor.Core.Imaging;
+using SpriteEditor.Core.Palettes;
 using SpriteEditor.Core.Selection;
 using SpriteEditor.Infrastructure;
 
@@ -24,7 +25,7 @@ public sealed partial class MainForm
             }
 
             using var bitmap = ImageFileService.ToBitmap(buffer);
-            Clipboard.SetImage(bitmap);
+            Clipboard.SetDataObject(ClipboardImage.ToData(bitmap), copy: true);
         });
     }
 
@@ -38,12 +39,28 @@ public sealed partial class MainForm
                 return;
             }
 
+            clipboard = OfferRemap(clipboard);
             ImageDocument document = _canvas.Document;
             PixelPoint location = GetPasteLocation(document, clipboard);
             location = EnlargeDocumentIfRequested(document, clipboard, location);
             _editor.Paste(clipboard, location);
         });
     }
+
+    // Returns the pixels to paste, changed to palette colors if the user wants that.
+    private PixelBuffer OfferRemap(PixelBuffer pixels)
+    {
+        ColorPalette palette = _canvas.Palette;
+        return palette.HasAllColors(pixels) || !ConfirmRemap() ? pixels : palette.Apply(pixels);
+    }
+
+    private bool ConfirmRemap() =>
+        MessageBox.Show(
+            this,
+            "The palette doesn't match. Remap the colours?",
+            "Paste",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question) == DialogResult.Yes;
 
     private static PixelPoint GetPasteLocation(ImageDocument document, PixelBuffer clipboard) =>
         new(
@@ -104,9 +121,14 @@ public sealed partial class MainForm
                 return;
             }
 
+            clipboard = OfferRemap(clipboard);
             var document = new ImageDocument(clipboard.Width, clipboard.Height, Rgba.Transparent);
             document.Execute(transaction => transaction.ReplacePixels(clipboard));
             AddDocument(document);
+            if (ActiveTab is { } tab)
+            {
+                UseOwnColors(tab);
+            }
         });
     }
 
@@ -202,16 +224,5 @@ public sealed partial class MainForm
             ? document.Pixels[source.X, source.Y]
             : Rgba.Transparent;
 
-    private static PixelBuffer? ReadClipboardImage()
-    {
-        if (!Clipboard.ContainsImage())
-        {
-            return null;
-        }
-
-        using var image = Clipboard.GetImage() ??
-            throw new InvalidOperationException("The clipboard did not contain a readable image.");
-        using var bitmap = new Bitmap(image);
-        return ImageFileService.ToBuffer(bitmap);
-    }
+    private static PixelBuffer? ReadClipboardImage() => ClipboardImage.FromData(Clipboard.GetDataObject());
 }

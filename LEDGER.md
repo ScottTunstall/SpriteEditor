@@ -57,7 +57,7 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 ### Edit and selections
 
 - Undo/redo with per-document history and dirty-state tracking.
-- Cut, Copy, Paste, and Paste into New Image (the single-layer equivalent of the relevant paint.net clipboard behavior).
+- Cut, Copy, Paste, and Paste into New Image, with a PNG copy on the clipboard so that transparent pixels survive; pasted transparent pixels leave the image underneath unchanged (the single-layer equivalent of the relevant paint.net clipboard behavior).
 - Selection shape copy/paste as JSON and replace/add/subtract/intersect/invert combination modes.
 - Erase Selection, Fill Selection, Invert Selection, Select All, and Deselect.
 - Rectangle, lasso, ellipse, and magic-wand selections, including add/subtract/intersect/invert and Shift constraints where applicable.
@@ -75,7 +75,8 @@ The editor is therefore a single-layer RGBA sprite editor. Menu items that only 
 - Rectangle Select, Lasso Select, Ellipse Select, Magic Wand.
 - Move Pixels (drag, copy-move, and arrow-key nudge) and Move Selection (drag).
 - Zoom and Pan (including Space-to-pan).
-- Drawing only uses colors from the current palette, which all tabs share, plus transparent. Colors that are mixed, picked, or cloned become the closest palette color. Moving and pasting pixels, and loading a palette, leave the image's own colors as they are.
+- Each image has its own palette and drawing colors, shown in the Palette window while it is active. An opened image uses its remembered palette file; otherwise the palette in use if it has all the image's colors, then the default palette on the same condition, then the image's own colors. New images start with the palette in use.
+- Drawing only uses colors from the image's palette, plus transparent. Colors that are mixed, picked, or cloned become the closest palette color. Moving pixels and loading a palette leave the image's own colors as they are. Pasting colors that the palette lacks asks "The palette doesn't match. Remap the colours?"; No keeps them.
 - Paint Bucket and a linear Gradient. The gradient dithers in a 4x4 pattern between the two colors and the palette colors that lie close to the straight path between them.
 - Paintbrush (hard, fixed size), Eraser, and one-pixel Pencil.
 - Color Picker, Clone Stamp, and Recolor with both sampling modes and tolerance.
@@ -178,8 +179,8 @@ Each test project has its own `stryker-config.json`. Many surviving faults on th
 - [x] Solution build completed with zero warnings/errors.
 - [x] Roslynator.Analyzers 5.1.1 installed in the core, WinForms, and test projects; analyzer-enabled rebuild and tests passed.
 - [x] Solution-wide warnings-as-errors policy added and verified through restore, rebuild, and tests.
-- [x] Core automated tests completed (175 tests passing).
-- [x] Canvas tests completed for all 19 tools, number pad editing, and image and palette files, covering mouse buttons, modifier keys, selections, undo, and Esc (219 tests passing).
+- [x] Core automated tests completed (184 tests passing).
+- [x] Canvas tests completed for all 19 tools, number pad editing, and image and palette files, covering mouse buttons, modifier keys, selections, undo, and Esc (224 tests passing).
 - [x] Windows startup smoke check completed; interactive file/edit smoke testing remains a manual Windows step.
 - [x] Multi-document add/switch/close and floating-tool-icon smoke tests completed with a temporary WinForms harness.
 - [x] Zoom-to-window initial, repeated-fit, and resize measurements passed.

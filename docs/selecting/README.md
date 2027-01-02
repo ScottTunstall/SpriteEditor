@@ -40,7 +40,12 @@ If nothing is selected, Move Pixels moves the whole picture.
 - **Ctrl+V** pastes into the middle of the picture. If something is selected, only the part that lands inside the selection appears.
 - **Ctrl+Alt+V** pastes into a new picture of its own.
 
-What you paste becomes part of the picture straight away. To move it afterwards, select it and use Move Pixels.
+The picture shows through any see-through parts of what you paste. What you paste becomes part of the picture straight away. To move it afterwards, select it and use Move Pixels.
+
+If what you're pasting has colours that aren't in the picture's palette, you're asked: **The palette doesn't match. Remap the colours?**
+
+- **Yes** changes each colour to the closest one in your palette.
+- **No** pastes the colours as they are. You won't be able to draw with the new ones unless you add them to the palette with **From image**.
 
 If what you're pasting is too big, you're asked whether to make the picture larger.
 

@@ -94,6 +94,7 @@ public sealed partial class CanvasControl : Control
     public ImageDocument Document => _document;
     private ToolOptions Options { get; }
     public EditorTool Tool => _tool;
+    public ColorPalette Palette => _palette;
     public Rgba PrimaryColor => _primaryColor;
     public Rgba SecondaryColor => _secondaryColor;
     public double Zoom => _zoom;

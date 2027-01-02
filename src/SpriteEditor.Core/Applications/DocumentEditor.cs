@@ -229,7 +229,7 @@ public sealed class DocumentEditor(ImageDocument document)
     /// <summary>Turns the image halfway around.</summary>
     public void Rotate180() => Transform(ImageTransforms.Rotate180(Document.Pixels));
 
-    /// <summary>Places copied pixels at a point in the image.</summary>
+    /// <summary>Places copied pixels at a point in the image. Transparent ones leave the image showing through.</summary>
     /// <param name="clipboard">The pixels to paste.</param>
     /// <param name="location">The point where the pasted pixels begin.</param>
     public void Paste(PixelBuffer clipboard, PixelPoint location)
@@ -253,7 +253,7 @@ public sealed class DocumentEditor(ImageDocument document)
         for (int x = 0; x < clipboard.Width; x++)
         {
             PixelPoint destination = location.Offset(x, y);
-            if (CanPaste(transaction.Pixels, transaction.Selection, destination))
+            if (clipboard[x, y].A > 0 && CanPaste(transaction.Pixels, transaction.Selection, destination))
             {
                 transaction.Pixels[destination.X, destination.Y] = clipboard[x, y];
             }

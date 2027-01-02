@@ -23,12 +23,14 @@ Each button shows the colour's code, such as `#FF0000` for red. If it says **Tra
 
 A palette is a set of colours, shown as the small squares. **You can only draw with the colours in your palette**, plus see-through.
 
-Loading a palette changes the colours you can draw with. It doesn't change what's already in your picture.
+Each picture has its own palette and its own two colours. When you switch to another picture, the Palette window switches too. Loading a palette changes the colours you can draw with in the current picture. It doesn't change what's already there.
+
+When you open a picture, its own colours become its palette. If the palette you're using, or SpriteEditor's built-in one, already has them all, you get that instead. A new picture starts with the palette you're using.
 
 - **Load...** opens a palette file (`.gpl`, `.pal` or `.col`). You can also choose a picture with up to 256 colours, and its colours become the palette.
 - **Recent** lists the palettes you've used lately.
 - **Save...** saves the current palette as a `.gpl` or `.pal` file.
-- **From image** makes a palette from the colours in the picture you're working on. Do this after opening a sprite to carry on with its own colours.
+- **From image** makes a palette from the colours in the picture you're working on.
 
 ## SpriteEditor remembers your palette
 
@@ -38,12 +40,12 @@ When you load a palette while working on a picture, SpriteEditor remembers the t
 
 - **Yes** loads it this time.
 - **Always yes** loads it every time you open this picture, without asking.
-- **No** leaves your colours as they are.
+- **No** doesn't load it. The picture is opened as if it had no remembered palette.
 - **Don't ask again** makes your Yes or No permanent for this picture.
 
 **Changed your mind?** Load any palette while that picture is open and it starts asking again.
 
-You won't be asked if that palette is already loaded. SpriteEditor only remembers palettes for pictures in your **Open Recent** list, so **Clear Recent** clears them too.
+You won't be asked if you're already using that palette. SpriteEditor only remembers palettes for pictures in your **Open Recent** list, so **Clear Recent** clears them too.
 
 ---
 
